@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gym Log</title>
+<title>Tom's Training</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gym Log">
+<meta name="apple-mobile-web-app-title" content="Tom's Training">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -41,7 +41,13 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .legend{font-size:12px;color:var(--mut);margin:0 0 10px}
-nav{position:fixed;left:0;right:0;bottom:0;background:#12151bf2;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
+.big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:18px 16px;margin-bottom:12px;cursor:pointer;font:inherit}
+.big:active{background:#20242d}
+.big .ic{font-size:30px;width:44px;text-align:center}
+.big .t{font-size:20px;font-weight:700}
+.big .d{font-size:13px;color:var(--mut);margin-top:2px}
+.back{background:none;border:0;color:var(--acc);font-size:16px;padding:4px 0 8px;cursor:pointer}
+nav{display:none;position:fixed;left:0;right:0;bottom:0;background:#12151bf2;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 0;font-size:13px;cursor:pointer}
 nav button.on{color:var(--acc);font-weight:650}
 .saved{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--ok);opacity:0;transition:opacity .3s}
@@ -70,7 +76,7 @@ var DEFAULT_PLAN={
  Fri:{title:'Arms + Finisher',ex:[['Cable curl',3,'10-12'],['Dips',3,'8-12'],['Preacher curl',3,'10-12'],['Rope pushdown',3,'12-15']]}
 };
 var S={plan:null,sessions:{}};
-var tab='today', selDay=null, openHist={}, col=null, ready=false;
+var tab='home', selDay=null, openHist={}, col=null, ready=false;
 var app=document.getElementById('app');
 
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){var v=attrs[k];if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}(kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
@@ -164,7 +170,7 @@ function viewToday(){
   var tk=todayKey(), td=todayDay();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
   var root=h('div');
-  root.appendChild(h('h1',{text:'Today'}));
+  root.appendChild(h('h1',{text:'Workouts'}));
   root.appendChild(h('div',{class:'sub',text:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}));
   var chips=h('div',{class:'days'});
   DAYS.forEach(function(d){chips.appendChild(h('div',{class:'chip'+(d===selDay?' on':'')+(d===td?' today':''),text:d,onclick:function(){selDay=d;render();}}));});
@@ -208,13 +214,13 @@ function viewToday(){
 
 function viewPlan(){
   var root=h('div');
-  root.appendChild(h('h1',{text:'Weekly plan'}));
+  root.appendChild(h('h1',{text:'Schedule'}));
   root.appendChild(h('div',{class:'sub',text:'Mon to Fri, chest / shoulders / arms. Edit anything.'}));
   DAYS.forEach(function(d){
     var p=planFor(d), card=h('div',{class:'card'});
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
-    card.appendChild(h('div',{class:'small',text:FULL[d]}));
+    card.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[h('div',{class:'small',text:FULL[d]}),h('button',{class:'btn pri',text:'Start workout',onclick:function(){selDay=d;tab='today';render();window.scrollTo(0,0);}})]));
     card.appendChild(title);
     p.ex.forEach(function(x,i){
       card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'x',text:'✕',onclick:function(){S.plan[d].ex.splice(i,1);savePlan();render();}})]));
@@ -244,7 +250,7 @@ function viewPlan(){
 
 function viewHistory(){
   var root=h('div');
-  root.appendChild(h('h1',{text:'History'}));
+  root.appendChild(h('h1',{text:'Activity History'}));
   var keys=Object.keys(S.sessions).sort().reverse().filter(function(k){var s=S.sessions[k];return (s.exercises||[]).some(function(e){return e.sets&&e.sets.some(function(x){return x.w||x.r})})||s.cardio;});
   // progress per exercise
   var prog={};
@@ -280,13 +286,25 @@ function viewHistory(){
   return root;
 }
 
+function viewHome(){
+  var root=h('div');
+  var td=todayDay(), p=DAYS.indexOf(td)>=0?planFor(td):null;
+  root.appendChild(h('h1',{text:"Tom's Training",style:'font-size:28px;margin:18px 0 2px'}));
+  root.appendChild(h('div',{class:'sub',style:'margin-bottom:22px',text:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}));
+  function btn(ic,t,d,go){return h('button',{class:'big',onclick:function(){tab=go;render();window.scrollTo(0,0);}},[h('div',{class:'ic',text:ic}),h('div',{},[h('div',{class:'t',text:t}),h('div',{class:'d',text:d})])]);}
+  root.appendChild(btn('📅','Schedule','Your weekly plan, edit exercises','plan'));
+  root.appendChild(btn('📈','Activity History','Past sessions and weight progress','hist'));
+  root.appendChild(btn('🏋️','Workouts',p?'Today: '+p.title:'Rest day, or pick a workout','today'));
+  return root;
+}
 function render(){
   var y=window.scrollY;
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
-  else app.appendChild(tab==='today'?viewToday():tab==='plan'?viewPlan():viewHistory());
-  var nav=document.getElementById('nav');nav.innerHTML='';
-  [['today','🏋️ Today'],['plan','📅 Plan'],['hist','📈 History']].forEach(function(t){nav.appendChild(h('button',{class:tab===t[0]?'on':'',text:t[1],onclick:function(){tab=t[0];render();window.scrollTo(0,0);}}));});
+  else{
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:'‹ Home',onclick:function(){tab='home';render();window.scrollTo(0,0);}}));
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='plan'?viewPlan():viewHistory());
+  }
   window.scrollTo(0,y);
 }
 init();
