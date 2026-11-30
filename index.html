@@ -49,12 +49,12 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .back{background:none;border:0;color:var(--acc);font-size:16px;padding:4px 0 8px;cursor:pointer}
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .hdate{color:var(--mut);font-size:14px;margin-bottom:18px}
-.hero{--u:min(1vw,3.9px);position:relative;width:100%;height:calc(var(--u)*80)}
-.htitle{position:absolute;left:0;right:0;top:calc(var(--u)*3);height:calc(var(--u)*22);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*11.5);line-height:.95;letter-spacing:-.02em;text-transform:uppercase;text-align:center}
-.ab{position:absolute;width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;border:0;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit;padding:0;box-shadow:0 6px 18px #0008}
+.hero{--u:min(1vw,3.9px);position:relative;width:100%;height:calc(var(--u)*110)}
+.htitle{position:absolute;left:0;right:0;top:calc(var(--u)*3);height:calc(var(--u)*22);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*12.5);line-height:.95;letter-spacing:-.02em;text-transform:uppercase;text-align:center}
+.ab{position:absolute;width:calc(var(--u)*32);height:calc(var(--u)*32);border-radius:18%;border:0;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit;padding:0;box-shadow:0 6px 18px #0008}
 .ab:active{transform:scale(.94)}
-.aic{font-size:calc(var(--u)*8);line-height:1}
-.alb{font-size:calc(var(--u)*3.5);font-weight:800;line-height:1.1;text-align:center;max-width:80%}
+.aic{font-size:calc(var(--u)*10);line-height:1}
+.alb{font-size:calc(var(--u)*4.2);font-weight:800;line-height:1.1;text-align:center;max-width:80%}
 .c1{background:#ffd60a}.c2{background:#19d3ff}.c3{background:#ff5a1f}
 .hcap{color:var(--mut);font-size:14px;margin-top:6px;text-align:center}
 nav{display:none;position:fixed;left:0;right:0;bottom:0;background:#12151bf2;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
@@ -301,15 +301,15 @@ function viewHome(){
   var wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'hdate',text:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}));
   var hero=h('div',{class:'hero'});
-  hero.appendChild(h('div',{class:'htitle'},[h('span',{text:"TOM'S"}),h('span',{text:'TRAINING'})]));
+  hero.appendChild(h('div',{class:'htitle'},[h('span',{text:'WORKOUT'}),h('span',{text:'TRACKER'})]));
   // arc positions relative to title centre: [x,y] in u; 8, 6 and 4 o'clock
   function ab(ic,t,go,cls,x,y){
-    var b=h('button',{class:'ab '+cls,style:'left:calc(50% + var(--u)*'+(x-13)+');top:calc(var(--u)*'+(14+y-13)+')',onclick:function(){tab=go;render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:ic}),h('div',{class:'alb',text:t})]);
+    var b=h('button',{class:'ab '+cls,style:'left:calc(50% + var(--u)*'+(x-16)+');top:calc(var(--u)*'+(20+y-16)+')',onclick:function(){tab=go;render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:ic}),h('div',{class:'alb',text:t})]);
     return b;
   }
-  hero.appendChild(ab('📅','Schedule','plan','c1',-29.4,26));
-  hero.appendChild(ab('🏋️','Workouts','today','c3',0,52));
-  hero.appendChild(ab('📈','Activity History','hist','c2',29.4,26));
+  hero.appendChild(ab('📅','Schedule','plan','c1',-28.6,32));
+  hero.appendChild(ab('🏋️','Workouts','today','c3',0,69));
+  hero.appendChild(ab('📈','Activity History','hist','c2',28.6,32));
   wrap.appendChild(hero);
   wrap.appendChild(h('div',{class:'hcap',text:p?'Today: '+p.title:'Rest day. Tap Workouts to pick one anyway.'}));
   return wrap;
