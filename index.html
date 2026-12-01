@@ -151,6 +151,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:12px 0;color:var(--txt);font-size:13px;background:var(--cardA);border-radius:14px;padding:12px 8px}
 .mmap-legend span{display:inline-flex;align-items:center;gap:7px}
 .mmap-dot{width:13px;height:13px;border-radius:50%;background:#f4d34e;display:inline-block}
+.mmap-dot.cool{background:#4f9be8}
+.mmap-level.rest{background:#4f9be8;color:#fff}
+.mmap-titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mmap-toggle{border:0;border-radius:18px;padding:8px 14px;font-size:13px;font-weight:700;background:#f47a2a;color:#160e09}
+.mmap-toggle.on{background:#4f9be8;color:#fff}
 .mmap-dot.medium{background:#f47a2a}.mmap-dot.high{background:#c92f3c}
 .mmap-summary{font-size:13px;color:var(--mut);text-align:center;margin:8px 0 12px}
 .mmap-card{margin-top:14px;padding:14px 13px}
@@ -205,7 +210,7 @@ var QUOTES=['Show up. The rest is reps.','One more set than last time.','Small w
 
 var S={plan:null,sessions:{},settings:JSON.parse(JSON.stringify(DEF_SET))};
 var confirmRm=null, addScope=0;
-var tab='home', setTab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false, muscleMode='day', muscleDateKey=null;
+var tab='home', setTab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false, muscleMode='day', muscleDateKey=null, muscleUnworked=false;
 var app=document.getElementById('app');
 
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){var v=attrs[k];if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}(kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
@@ -736,7 +741,7 @@ var MM_BACK=[
 ];
 function mmMix(a,b,t){var x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16),r=[16,8,0].map(function(sh){var u=(x>>sh)&255,v=(y>>sh)&255;return Math.round(u+(v-u)*t);});return '#'+r.map(function(n){return ('0'+n.toString(16)).slice(-2);}).join('');}
 function mmHeatColor(h){var A='#f7dc4f',B='#f58427',C='#d12f3b';return h<.5?mmMix(A,B,h/.5):mmMix(B,C,(h-.5)/.5);}
-function mmHeatDefs(heat){var o='';for(var m in heat){if(!(heat[m]>0))continue;var c=mmHeatColor(heat[m]);o+='<radialGradient id="mmH_'+m+'" cx=".42" cy=".38" r=".85"><stop offset="0" stop-color="'+mmMix(c,'#ffffff',.38)+'"/><stop offset=".55" stop-color="'+c+'"/><stop offset="1" stop-color="'+mmMix(c,'#000000',.28)+'"/></radialGradient>';}return o;}
+function mmHeatDefs(heat){var o='';for(var m in heat){if(m==='__cool'||!(heat[m]>0))continue;var c=heat.__cool?'#4f9be8':mmHeatColor(heat[m]);o+='<radialGradient id="mmH_'+m+'" cx=".42" cy=".38" r=".85"><stop offset="0" stop-color="'+mmMix(c,'#ffffff',.38)+'"/><stop offset=".55" stop-color="'+c+'"/><stop offset="1" stop-color="'+mmMix(c,'#000000',.28)+'"/></radialGradient>';}return o;}
 function mmMir(d){return d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g,function(m,x,y){return (Math.round((200-parseFloat(x))*100)/100)+' '+y;});}
 function mmOpen(d){return d.replace(/(-?[\d.]+)[ ,](-?[\d.]+)/g,function(m,x,y){x=parseFloat(x);y=parseFloat(y);if(y>=210)x-=0.07*(y-210);return (Math.round(x*100)/100)+' '+y;});}
 function muscleSvg(side,heat){
@@ -767,7 +772,7 @@ function viewMuscleMap(){
   function fmt(k){return parseKey(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
   var selected=muscleDateKey, selectedDate=parseKey(selected), weekStart=new Date(selectedDate);weekStart.setDate(selectedDate.getDate()-((selectedDate.getDay()+6)%7));weekStart.setHours(12,0,0,0);
   var fortnightStart=new Date(selectedDate);fortnightStart.setDate(selectedDate.getDate()-13);
-  root.appendChild(h('h1',{text:'Muscle Map'}));
+  root.appendChild(h('div',{class:'mmap-titlerow'},[h('h1',{text:'Muscle Map'}),h('button',{class:'mmap-toggle'+(muscleUnworked?' on':''),text:muscleUnworked?'Not worked':'Worked','aria-label':'Switch between worked and not worked muscles',onclick:function(){muscleUnworked=!muscleUnworked;render();}})]));
   root.appendChild(h('div',{class:'sub mmap-head',text:'Your training, mapped across every muscle group'}));
   var tabs=h('div',{class:'mmap-tabs'});
   [['day','Day'],['week','Week'],['fortnight','14 days']].forEach(function(x){
@@ -799,17 +804,28 @@ function viewMuscleMap(){
   var T=mode==='day'?6:mode==='week'?14:24, heat={};
   Object.keys(counts).forEach(function(m){var n=Object.keys(sessionsByMuscle[m]||{}).length;heat[m]=Math.min(1,(counts[m]+1.5*Math.max(0,n-1))/T);});
   function level(m){var v=heat[m]||0;return v>=.67?'High':v>=.34?'Medium':v>0?'Low':'';}
+  var ALLM=['chest','shoulders','triceps','biceps','upperBack','lats','traps','rearDelts','abs','obliques','quads','hamstrings','glutes','calves','lowerBack','forearms'];
+  var mapHeat=heat;
+  if(muscleUnworked){mapHeat={__cool:true};ALLM.forEach(function(m){if(!(heat[m]>0))mapHeat[m]=1;});}
   var panels=h('div',{class:'mmap-views'});
-  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,heat);p.appendChild(h('div',{class:'small',text:side==='front'?'FRONT':'BACK'}));panels.appendChild(p);});
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.appendChild(h('div',{class:'small',text:side==='front'?'FRONT':'BACK'}));panels.appendChild(p);});
   root.appendChild(panels);
-  root.appendChild(h('div',{class:'mmap-legend'},[
+  root.appendChild(h('div',{class:'mmap-legend'},muscleUnworked?[h('span',{},[h('i',{class:'mmap-dot cool'}),'Not worked in this period'])]:[
     h('span',{},[h('i',{class:'mmap-dot'}),'Low']),
     h('span',{},[h('i',{class:'mmap-dot medium'}),'Medium']),
     h('span',{},[h('i',{class:'mmap-dot high'}),'High'])
   ]));
   var names=[['chest','Chest'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
   var ranked=names.map(function(x){return {key:x[0],name:x[1],score:heat[x[0]]||0,sessions:Object.keys(sessionsByMuscle[x[0]]||{}).length};}).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
-  var card=h('div',{class:'card mmap-card'},[h('h3',{text:mode==='fortnight'?'Muscle groups trained':'Muscles worked'})]);
+  var card=h('div',{class:'card mmap-card'},[h('h3',{text:muscleUnworked?'Muscles not worked':mode==='fortnight'?'Muscle groups trained':'Muscles worked'})]);
+  if(muscleUnworked){
+    var rest=names.filter(function(x){return !(heat[x[0]]>0);});
+    if(!rest.length)card.appendChild(h('div',{class:'small',text:'Every muscle group has been worked in this period.'}));
+    else rest.forEach(function(x){card.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x[1]}),h('span',{class:'mmap-level rest',text:'Rest'})]));});
+    root.appendChild(card);
+    root.appendChild(h('div',{class:'mmap-note',text:'ⓘ  Muscles with no logged sets in this period'}));
+    return root;
+  }
   if(!ranked.length)card.appendChild(h('div',{class:'small',text:mode==='day'?'No completed sets logged for this day yet.':'No completed strength sets in this period yet.'}));
   else ranked.forEach(function(x){var lv=level(x.key);card.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x.name}),h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]));});
   root.appendChild(card);
