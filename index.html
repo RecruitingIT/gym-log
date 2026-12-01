@@ -249,9 +249,9 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 
 /* ---------- logic ---------- */
 function planFor(day){var p=S.plan&&S.plan[day];return p||DEFAULT_PLAN[day];}
-function lastFor(name,beforeKey){
+function lastFor(name,beforeKey,round){
   var keys=Object.keys(S.sessions).filter(function(k){return k<beforeKey}).sort().reverse();
-  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var ex=(ses.exercises||[]).filter(function(e){return e.name===name})[0];
+  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var list=(ses.exercises||[]).filter(function(e){return e.name===name});var ex=list.filter(function(e){return (e.round||1)===(round||1)})[0]||list[0];
     if(ex&&ex.sets&&ex.sets.some(function(s){return s.w||s.r}))return {date:keys[i],sets:ex.sets,unit:ses.unit||'kg'};}
   return null;
 }
@@ -375,13 +375,15 @@ function viewToday(){
   }
 
   ses.exercises.forEach(function(ex){
-    var last=lastFor(ex.name,tk);
+    var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
+    var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
-    card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===ex.name?null:ex.name);render();}}));
-    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name}),h('div',{class:'tgt',text:ex.target+' reps'})]));
-    if(confirmRm===ex.name){
+    card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===rid?null:rid);render();}}));
+    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',text:ex.target+' reps'})]));
+    if(confirmRm===rid){
       var logged=ex.sets.some(function(x){return x.w||x.r});
       function dropIt(alsoPlan){
+        if(rnd>1){ses.exercises=ses.exercises.filter(function(e){return e!==ex});saveSession(key);confirmRm=null;render();return;}
         ses.exercises=ses.exercises.filter(function(e){return e.name!==ex.name});
         ses.removed=(ses.removed||[]);if(ses.removed.indexOf(ex.name)<0)ses.removed.push(ex.name);
         saveSession(key);
@@ -390,12 +392,13 @@ function viewToday(){
       }
       card.appendChild(h('div',{class:'rmbox'},[
         h('div',{class:'small',text:logged?'Remove '+ex.name+'? Sets logged for it today will be deleted.':'Remove '+ex.name+'?'}),
-        h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[
+        h('div',{class:'row',style:'justify-content:center;margin-top:8px'},(rnd>1?[
+          h('button',{class:'btn pri',text:'Remove round',onclick:function(){dropIt(false)}})]:[
           h('button',{class:'btn pri',text:'Just today',onclick:function(){dropIt(false)}}),
-          h('button',{class:'btn',text:'Schedule too',onclick:function(){dropIt(true)}}),
-          h('button',{class:'btn',text:'Cancel',onclick:function(){confirmRm=null;render();}})])]));
+          h('button',{class:'btn',text:'Schedule too',onclick:function(){dropIt(true)}})]).concat([
+          h('button',{class:'btn',text:'Cancel',onclick:function(){confirmRm=null;render();}})]))]));
     }
-    if(ex.done&&confirmRm!==ex.name){
+    if(ex.done&&confirmRm!==rid){
       card.className='card done';
       var done=h('div',{class:'dsum'});
       ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
@@ -403,6 +406,12 @@ function viewToday(){
       card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[
         h('span',{class:'ok',text:'✓ Submitted'}),
         h('button',{class:'edit',text:'Edit',onclick:function(){ex.done=false;saveSession(key);render();}})]));
+      var isLastRound=!ses.exercises.some(function(e){return e.name===ex.name&&(e.round||1)>rnd;});
+      if(isLastRound)card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'btn',text:'+ Add another round',onclick:function(){
+        var ls=ex.sets.filter(function(x){return x.w||x.r}).pop();
+        var i=ses.exercises.indexOf(ex);
+        ses.exercises.splice(i+1,0,{name:ex.name,target:ex.target,round:rnd+1,sets:ls?[{w:ls.w,r:ls.r,e:0}]:[]});
+        saveSession(key);render();}})]));
       root.appendChild(card);return;
     }
     card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
@@ -422,7 +431,8 @@ function viewToday(){
     });
     var addBtn=h('button',{class:'btn',text:'+ Add set',onclick:function(){
       var prev=ex.sets[ex.sets.length-1];
-      var base=prev?{w:prev.w,r:prev.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
+      var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
+      var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
       ex.sets.push(base);saveSession(key);render();}});
     card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[addBtn,submitBtn]));
     root.appendChild(card);
@@ -526,7 +536,7 @@ function viewHistory(){
     if(openHist[k]){
       (s.exercises||[]).forEach(function(e){
         var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
-        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name,style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg')}).join(' · ')})]));
+        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name+((e.round||1)>1?' (round '+e.round+')':''),style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg')}).join(' · ')})]));
       });
       var ct=cardioText(s);
       if(ct)card.appendChild(h('div',{class:'small',style:'margin-top:8px',text:'Cardio: '+ct}));
@@ -583,11 +593,11 @@ function fld(label,ctrl,note){var f=h('div',{class:'fld'},[h('label',{text:label
 function eyeSelect(cur,fn){var s=h('select',{class:'sel'});EYES.forEach(function(e){var o=h('option',{value:e[0],text:e[1]});if(e[0]===cur)o.selected=true;s.appendChild(o);});s.addEventListener('change',function(){fn(s.value);});return s;}
 function csvEsc(v){v=v==null?'':String(v);if(/^[=+@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function buildCsv(){
-  var rows=[['date','day','focus','type','exercise','set','weight','unit','reps','effort','minutes','distance','distance_unit','notes']];
+  var rows=[['date','day','focus','type','exercise','round','set','weight','unit','reps','effort','minutes','distance','distance_unit','notes']];
   Object.keys(S.sessions).sort().forEach(function(k){
     var s=S.sessions[k],d=s.date||k.slice(0,10),u=s.unit||'kg';
-    cardioList(s).forEach(function(c){rows.push([d,s.day,s.title,'cardio',c.type||CARDIO[0],'','','','','',c.min||'',c.dist||'',c.dist?(c.du||'km'):'',s.note||'']);});
-    (s.exercises||[]).forEach(function(e){(e.sets||[]).forEach(function(x,i){if(!(x.w||x.r))return;rows.push([d,s.day,s.title,'strength',e.name,i+1,x.w,u,x.r,x.e?EFF[x.e]:'','','','',s.note||'']);});});
+    cardioList(s).forEach(function(c){rows.push([d,s.day,s.title,'cardio',c.type||CARDIO[0],'','','','','','',c.min||'',c.dist||'',c.dist?(c.du||'km'):'',s.note||'']);});
+    (s.exercises||[]).forEach(function(e){(e.sets||[]).forEach(function(x,i){if(!(x.w||x.r))return;rows.push([d,s.day,s.title,'strength',e.name,e.round||1,i+1,x.w,u,x.r,x.e?EFF[x.e]:'','','','',s.note||'']);});});
   });
   return rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n');
 }
