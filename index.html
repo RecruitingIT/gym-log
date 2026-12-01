@@ -63,6 +63,11 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .dnav:active{background:#251603}
 .dtxt{flex:1;text-align:center;font-weight:800;font-size:23px;line-height:1.15}
 .dtxt .dd{color:#ffd2a8}.dtxt .df{color:#fff}
+.ctr .bigh{text-align:center}
+.ctr .ex-h{flex-direction:column;align-items:center;gap:2px;text-align:center}
+.ctr .card>.ex-n{text-align:center}
+.ctr .last,.ctr .hint,.ctr .small{text-align:center}
+.ctr .card>.btn{display:block;margin:8px auto 0}
 .back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer}
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .hdate{color:var(--mut);font-size:14px;margin-bottom:18px}
@@ -207,7 +212,7 @@ function getSession(key,day){
 function viewToday(){
   var tk=todayKey(), td=todayDay();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
-  var root=h('div');
+  var root=h('div',{class:'ctr'});
   root.appendChild(h('h1',{class:'bigh',text:'DAILY WORKOUT TRACKER'}));
   function navDay(step){var i=selDay?DAYS.indexOf(selDay):(step>0?-1:DAYS.length);selDay=DAYS[(i+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
   function banner(txt){
