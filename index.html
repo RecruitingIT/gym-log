@@ -114,8 +114,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .tile{height:84px;border-radius:14px;border:2px solid var(--txtA);color:#fff;font-weight:700;font-size:15px;cursor:pointer;text-shadow:0 1px 4px #000a;font-family:inherit}
 .tile.on{border-color:#fff}
 .note{font-size:13px;color:var(--mut);margin-top:6px}
-.rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;min-width:190px;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 18px;border-radius:99px;border:1.5px solid var(--txtA);box-shadow:0 6px 18px #000a;font-weight:800;font-size:20px;color:#fff}
-.rest button{background:none;border:0;color:#fffc;font-size:16px;cursor:pointer;padding:2px 4px}
+.rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;width:min(92vw,520px);height:max(25vh,150px);flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:32px;border:2px solid rgba(255,255,255,.35);box-shadow:0 10px 30px #000b;color:#fff;cursor:pointer}
+.rest #restL{font-size:18px;font-weight:700;letter-spacing:.2em;opacity:.9}
+.rest #restT{font-size:clamp(56px,20vw,96px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.rest button{position:absolute;top:10px;right:14px;background:none;border:0;color:#fffd;font-size:22px;cursor:pointer;padding:6px 10px}
 .saved{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--ok);opacity:0;transition:opacity .3s}
 .saved.show{opacity:1}
 .hist-h{display:flex;justify-content:space-between;cursor:pointer}
@@ -127,7 +129,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 <body>
 <div id="app"></div>
 <div class="saved" id="saved">Saved</div>
-<div id="rest" class="rest" style="display:none"><span id="restT"></span><button id="restX" aria-label="Dismiss timer">✕</button></div>
+<div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Dismiss timer">✕</button></div>
 <script>
 (function(){
 var DAYS=['Mon','Tue','Wed','Thu','Fri'];
@@ -150,7 +152,7 @@ var LIB={
  'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:45,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
 var SCHEMES={
  coffee:{name:'Deep Coffee',g0:'#251603',g1:'#4a2509',acc:'#B84512',accD:'#7d2f0a'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -218,10 +220,10 @@ function updRest(){
   var left=restEnd-Date.now();
   if(left<=0){stopRest();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
   var sec=Math.ceil(left/1000), pct=Math.max(0,Math.min(100,left/restTotal*100));
-  document.getElementById('restT').textContent='Rest '+Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
-  document.getElementById('rest').style.background='linear-gradient(90deg,var(--acc) '+pct+'%,var(--cardA) '+pct+'%)';
+  document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
+  document.getElementById('rest').style.background='linear-gradient(90deg,#ff7a1a '+pct+'%,#b34700 '+pct+'%)';
 }
-document.getElementById('restX').addEventListener('click',stopRest);
+document.getElementById('rest').addEventListener('click',stopRest);
 
 /* ---------- storage ---------- */
 var timers={};
@@ -247,6 +249,7 @@ function mergeSettings(o){S.settings=Object.assign({},clone(DEF_SET),o||{});}
 function loadLocal(){
   var p=lsGet('gl-plan');if(p){try{S.plan=JSON.parse(p)}catch(e){}}
   var st=lsGet('gl-settings');if(st){try{mergeSettings(JSON.parse(st))}catch(e){}}
+  if(!lsGet('gl-rest60')){if(S.settings.restSecs===45){S.settings.restSecs=60;lsSet('gl-settings',JSON.stringify(S.settings));}lsSet('gl-rest60','1');}
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('gl-s-')===0){S.sessions[k.slice(5)]=JSON.parse(localStorage.getItem(k));}}}catch(e){}
 }
 function dataOf(d){return typeof d.data==='function'?d.data():d.data;}
