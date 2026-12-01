@@ -68,7 +68,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .subbtn{position:absolute;top:8px;left:8px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
 .subbtn:disabled{opacity:.45;cursor:default}
 .subbtn.on{background:linear-gradient(135deg,var(--acc),var(--accD));border-color:var(--acc);color:#fff;font-weight:650}
-.set .n.okn{color:var(--ok);font-weight:700}
+.set.entered input{opacity:.5;background:transparent;border-color:transparent}
+.set.entered .eff{opacity:.5}
+.set.entered .n,.set.entered .x{opacity:.5}
 .ctr .card>.ex-h{padding:0 70px}
 .actrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:10px}
 .rmx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mut);font-size:18px;padding:8px 10px;cursor:pointer}
@@ -446,13 +448,15 @@ function viewToday(){
       var kg=h('input',{type:'number',inputmode:'decimal',step:'0.5',placeholder:u,value:s.w||''});
       var rp=h('input',{type:'number',inputmode:'numeric',placeholder:'reps',value:s.r||''});
       var nEl=h('div',{class:'n',text:String(i+1)});
-      function updN(){var ok=s.ok!==false&&(s.w||s.r);nEl.textContent=ok?'✓':String(i+1);nEl.className='n'+(ok?' okn':'');}
+      var rowEl=h('div',{class:'set'},[nEl]);
+      function updN(){var ok=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(ok?' entered':'');}
       updN();
       kg.addEventListener('input',function(){s.w=kg.value;s.ok=false;saveSession(key);updN();refreshBtns();});
       rp.addEventListener('input',function(){s.r=rp.value;s.ok=false;saveSession(key);updN();refreshBtns();});
       var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){s.e=((s.e||0)+1)%6;eb.className='eff'+(s.e?' e'+s.e:'');eb.textContent=s.e?EFF[s.e]:'Rate';saveSession(key);}});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){ex.sets.splice(i,1);saveSession(key);render();}});
-      card.appendChild(h('div',{class:'set'},[nEl,kg,rp,eb,rm]));
+      [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});
+      card.appendChild(rowEl);
     });
     refreshBtns();
     card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[addBtn]));
