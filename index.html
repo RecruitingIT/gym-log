@@ -61,6 +61,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer;font-family:inherit}
 .crow{display:flex;gap:8px;margin-top:8px}
 .crow .sel{flex:1}
+.card.done{border-color:rgba(61,220,151,.5)}
+.dsum{font-size:14px;color:var(--txt);text-align:center;margin-top:6px;line-height:1.6}
+.ok{color:var(--ok);font-size:13px;font-weight:600}
+.edit{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 8px;font-family:inherit}
 .rmx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mut);font-size:18px;padding:8px 10px;cursor:pointer}
 .rmbox{margin:8px 0 10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .crow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -391,22 +395,36 @@ function viewToday(){
           h('button',{class:'btn',text:'Schedule too',onclick:function(){dropIt(true)}}),
           h('button',{class:'btn',text:'Cancel',onclick:function(){confirmRm=null;render();}})])]));
     }
+    if(ex.done&&confirmRm!==ex.name){
+      card.className='card done';
+      var done=h('div',{class:'dsum'});
+      ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
+      card.appendChild(done);
+      card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[
+        h('span',{class:'ok',text:'✓ Submitted'}),
+        h('button',{class:'edit',text:'Edit',onclick:function(){ex.done=false;saveSession(key);render();}})]));
+      root.appendChild(card);return;
+    }
     card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg)card.appendChild(h('div',{class:'hint',text:sg}));
     card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
+    var submitBtn=h('button',{class:'btn pri',text:'Submit',onclick:function(){ex.done=true;saveSession(key);render();}});
+    function refreshSubmit(){submitBtn.style.display=ex.sets.some(function(x){return x.w||x.r})?'':'none';}
+    refreshSubmit();
     ex.sets.forEach(function(s,i){
       var kg=h('input',{type:'number',inputmode:'decimal',step:'0.5',placeholder:u,value:s.w||''});
       var rp=h('input',{type:'number',inputmode:'numeric',placeholder:'reps',value:s.r||''});
-      kg.addEventListener('input',function(){s.w=kg.value;saveSession(key);});
-      rp.addEventListener('input',function(){s.r=rp.value;saveSession(key);});
+      kg.addEventListener('input',function(){s.w=kg.value;saveSession(key);refreshSubmit();});
+      rp.addEventListener('input',function(){s.r=rp.value;saveSession(key);refreshSubmit();});
       var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){s.e=((s.e||0)+1)%6;eb.className='eff'+(s.e?' e'+s.e:'');eb.textContent=s.e?EFF[s.e]:'Rate';saveSession(key);}});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){ex.sets.splice(i,1);saveSession(key);render();}});
       card.appendChild(h('div',{class:'set'},[h('div',{class:'n',text:String(i+1)}),kg,rp,eb,rm]));
     });
-    card.appendChild(h('button',{class:'btn',text:'+ Add set',onclick:function(){
+    var addBtn=h('button',{class:'btn',text:'+ Add set',onclick:function(){
       var prev=ex.sets[ex.sets.length-1];
       var base=prev?{w:prev.w,r:prev.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
-      ex.sets.push(base);saveSession(key);render();}}));
+      ex.sets.push(base);saveSession(key);render();}});
+    card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[addBtn,submitBtn]));
     root.appendChild(card);
   });
   var ac=h('div',{class:'card'});
