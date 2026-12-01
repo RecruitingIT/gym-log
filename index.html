@@ -61,6 +61,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer;font-family:inherit}
 .crow{display:flex;gap:8px;margin-top:8px}
 .crow .sel{flex:1}
+.rmx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mut);font-size:18px;padding:8px 10px;cursor:pointer}
+.rmbox{margin:8px 0 10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .crow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .clab{font-size:12px;color:var(--mut);margin-top:10px}
 /* home */
@@ -147,6 +149,7 @@ var LAYOUTS=[['arc','Arc'],['triangle','Triangle'],['row','Row'],['stack','Stack
 var QUOTES=['Show up. The rest is reps.','One more set than last time.','Small weights, big habit.','Progress is quiet until it isn\'t.','You don\'t need motivation, you need a start.','Today\'s effort is tomorrow\'s baseline.','Slow reps, steady gains.','Beat yesterday\'s log.','Consistency beats intensity.','Warm up, lock in, lift.','The bar doesn\'t care how you feel.','Earn the rest day.','Strong is built one session at a time.','Do the boring reps well.','Leave nothing unlogged.','Tired is temporary, the log is forever.','Add a little, often.','Form first, weight second.','Train today, thank yourself later.','Every rep builds who you\'re becoming.','No zero days.','Cardio first, then earn the iron.','Make the next set count.','Sweat now, shine later.'];
 
 var S={plan:null,sessions:{},settings:JSON.parse(JSON.stringify(DEF_SET))};
+var confirmRm=null, addScope=0;
 var tab='home', setTab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false;
 var app=document.getElementById('app');
 
@@ -284,7 +287,7 @@ function getSession(key,day){
   }
   var ses2=S.sessions[key];
   var p2=planFor(day);
-  p2.ex.forEach(function(x){if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
+  p2.ex.forEach(function(x){if((ses2.removed||[]).indexOf(x[0])>=0)return;if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
   return {key:key,ses:ses2};
 }
 
@@ -314,6 +317,15 @@ function eyeText(kind,custom){
 }
 
 /* ---------- views ---------- */
+function exPicker(){
+  var n=h('select',{class:'sel'});
+  n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
+  Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+  n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+  var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
+  n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
+  return {sel:n,cust:cust,get:function(){return (n.value==='__other'?cust.value:n.value).trim();}};
+}
 function viewToday(){
   var tk=todayKey(), td=todayDay(), u=U();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
@@ -360,8 +372,25 @@ function viewToday(){
 
   ses.exercises.forEach(function(ex){
     var last=lastFor(ex.name,tk);
-    var card=h('div',{class:'card'});
+    var card=h('div',{class:'card',style:'position:relative'});
+    card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===ex.name?null:ex.name);render();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name}),h('div',{class:'tgt',text:ex.target+' reps'})]));
+    if(confirmRm===ex.name){
+      var logged=ex.sets.some(function(x){return x.w||x.r});
+      function dropIt(alsoPlan){
+        ses.exercises=ses.exercises.filter(function(e){return e.name!==ex.name});
+        ses.removed=(ses.removed||[]);if(ses.removed.indexOf(ex.name)<0)ses.removed.push(ex.name);
+        saveSession(key);
+        if(alsoPlan&&S.plan&&S.plan[selDay]){S.plan[selDay].ex=S.plan[selDay].ex.filter(function(x){return x[0]!==ex.name});savePlan();}
+        confirmRm=null;render();
+      }
+      card.appendChild(h('div',{class:'rmbox'},[
+        h('div',{class:'small',text:logged?'Remove '+ex.name+'? Sets logged for it today will be deleted.':'Remove '+ex.name+'?'}),
+        h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[
+          h('button',{class:'btn pri',text:'Just today',onclick:function(){dropIt(false)}}),
+          h('button',{class:'btn',text:'Schedule too',onclick:function(){dropIt(true)}}),
+          h('button',{class:'btn',text:'Cancel',onclick:function(){confirmRm=null;render();}})])]));
+    }
     card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg)card.appendChild(h('div',{class:'hint',text:sg}));
     card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
@@ -380,6 +409,27 @@ function viewToday(){
       ex.sets.push(base);saveSession(key);render();}}));
     root.appendChild(card);
   });
+  var ac=h('div',{class:'card'});
+  ac.appendChild(h('div',{class:'ex-n',text:'Add an exercise'}));
+  var pk=exPicker(), arp=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12'}), amsg=h('div',{class:'small',style:'margin-top:6px'});
+  var b0=h('button',{class:'sg'+(addScope?'':' on'),text:'Today only'}), b1=h('button',{class:'sg'+(addScope?' on':''),text:'Add to schedule too'});
+  b0.addEventListener('click',function(){addScope=0;b0.className='sg on';b1.className='sg';});
+  b1.addEventListener('click',function(){addScope=1;b1.className='sg on';b0.className='sg';});
+  ac.appendChild(h('div',{style:'margin-top:8px'},[pk.sel]));ac.appendChild(pk.cust);
+  ac.appendChild(h('div',{style:'margin-top:8px'},[arp]));
+  ac.appendChild(h('div',{class:'seg',style:'margin-top:8px'},[b0,b1]));
+  ac.appendChild(h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
+    var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
+    if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+' is already in today\'s workout.';return;}
+    var tg=arp.value.trim()||'8-12';
+    ses.exercises.push({name:nm,target:tg,sets:[]});
+    ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});
+    saveSession(key);
+    if(addScope&&S.plan&&S.plan[selDay]&&!S.plan[selDay].ex.some(function(x){return x[0]===nm})){S.plan[selDay].ex.push([nm,3,tg]);savePlan();}
+    render();
+  }}));
+  ac.appendChild(amsg);
+  root.appendChild(ac);
   var nc=h('div',{class:'card'});
   nc.appendChild(h('div',{class:'ex-n',text:'Notes'}));
   var nt=h('input',{type:'text',placeholder:'How did it feel? Anything to remember?',value:ses.note||'',style:'margin-top:8px;text-align:left'});
