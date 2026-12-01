@@ -185,6 +185,7 @@ var LIB={
  'Biceps':['Barbell curl','Dumbbell curl','Hammer curl','Preacher curl','Incline dumbbell curl','Cable curl','Concentration curl','Reverse curl'],
  'Triceps':['Triceps pushdown','Rope pushdown','Skullcrusher','Overhead triceps extension','Close-grip bench press','Triceps dips','Kickbacks'],
  'Back':['Lat pulldown','Pull-ups','Seated cable row','Bent-over row','One-arm dumbbell row','T-bar row','Straight-arm pulldown'],
+ 'Legs':['Squat','Leg press','Lunges','Leg extension','Leg curl','Romanian deadlift','Hip thrust','Standing calf raise','Seated calf raise'],
  'Core':['Plank','Hanging leg raise','Cable crunch','Russian twist','Ab wheel'],
  'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
@@ -390,10 +391,21 @@ function eyeText(kind,custom){
 }
 
 /* ---------- views ---------- */
+function topExercises(){
+  var cnt={};
+  try{Object.keys(S.sessions||{}).forEach(function(k){var seen={};((S.sessions[k]||{}).exercises||[]).forEach(function(ex){
+    if(!ex||!ex.name||seen[ex.name])return;if(!(ex.sets||[]).some(function(x){return x.w||x.r;}))return;seen[ex.name]=1;cnt[ex.name]=(cnt[ex.name]||0)+1;});});}catch(e){}
+  return Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||(a<b?-1:1);}).slice(0,8);
+}
+function exOptions(n){
+  var fav=topExercises();
+  if(fav.length){var fg=h('optgroup',{label:'★ Favourites'});fav.forEach(function(nm){fg.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(fg);}
+  Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+}
 function exPicker(){
   var n=h('select',{class:'sel'});
   n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
-  Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+  exOptions(n);
   n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
   var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
   n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
@@ -578,7 +590,7 @@ function viewPlan(){
     });
     var n=h('select',{class:'sel',style:'margin-top:8px'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
-    Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+    exOptions(n);
     n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
     n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
