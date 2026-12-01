@@ -821,7 +821,7 @@ function viewMuscleMap(){
   if(muscleUnworked){
     var rest=names.filter(function(x){return !(heat[x[0]]>0);});
     if(!rest.length)card.appendChild(h('div',{class:'small',text:'Every muscle group has been worked in this period.'}));
-    else rest.forEach(function(x){card.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x[1]}),h('span',{class:'mmap-level rest',text:'Rest'})]));});
+    else rest.forEach(function(x){card.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x[1]})]));});
     root.appendChild(card);
     root.appendChild(h('div',{class:'mmap-note',text:'ⓘ  Muscles with no logged sets in this period'}));
     return root;
