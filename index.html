@@ -449,7 +449,7 @@ function viewToday(){
     card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
     function pending(){return ex.sets.some(function(x){return x.ok===false&&(x.w||x.r)});}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(x.w||x.r)});}
-    var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);startRest();render();}});
+    var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);stopRest();render();}});
     var addBtn=h('button',{class:'btn',text:'+ Add set',onclick:function(){
       if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&(x.w||x.r))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
@@ -675,7 +675,7 @@ function viewSettings(){
     card.appendChild(fld('Colour scheme',grid));
   }else if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();}),'Past weights are converted for display, so your history stays comparable.'));
-    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();}),'Counts down after you tap Enter on a set or Submit on an exercise. Tap ✕ to dismiss it.'));
+    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();}),'Counts down after you tap Enter on a set. Submitting the exercise cancels it, or tap ✕ to dismiss it.'));
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();}),'Cardio distances you have already logged are converted for display.'));
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
   }else{
