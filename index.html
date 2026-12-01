@@ -54,6 +54,7 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer}
 .dot.on{background:var(--acc)}
+.sel{width:100%;background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:16px}
 .back{background:none;border:0;color:var(--acc);font-size:16px;padding:4px 0 8px;cursor:pointer}
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .hdate{color:var(--mut);font-size:14px;margin-bottom:18px}
@@ -92,6 +93,15 @@ var DEFAULT_PLAN={
  Wed:{title:'Arms',ex:[['Barbell curl',3,'8-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',3,'10-12'],['Overhead triceps extension',3,'10-12']]},
  Thu:{title:'Chest + Shoulders',ex:[['Incline barbell press',4,'6-10'],['Machine chest press',3,'10-12'],['Arnold press',3,'8-12'],['Cable lateral raise',3,'12-15']]},
  Fri:{title:'Arms + Finisher',ex:[['Cable curl',3,'10-12'],['Dips',3,'8-12'],['Preacher curl',3,'10-12'],['Rope pushdown',3,'12-15']]}
+};
+var LIB={
+ 'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Decline press','Machine chest press','Cable fly','Pec deck','Dumbbell fly','Push-ups','Dips'],
+ 'Shoulders':['Seated dumbbell press','Barbell overhead press','Arnold press','Machine shoulder press','Lateral raise','Cable lateral raise','Front raise','Rear delt fly','Face pull','Upright row','Shrugs'],
+ 'Biceps':['Barbell curl','Dumbbell curl','Hammer curl','Preacher curl','Incline dumbbell curl','Cable curl','Concentration curl','Reverse curl'],
+ 'Triceps':['Triceps pushdown','Rope pushdown','Skullcrusher','Overhead triceps extension','Close-grip bench press','Triceps dips','Kickbacks'],
+ 'Back':['Lat pulldown','Pull-ups','Seated cable row','Bent-over row','One-arm dumbbell row','T-bar row','Straight-arm pulldown'],
+ 'Core':['Plank','Hanging leg raise','Cable crunch','Russian twist','Ab wheel'],
+ 'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
 var S={plan:null,sessions:{}};
 var tab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false;
@@ -253,13 +263,19 @@ function viewPlan(){
     p.ex.forEach(function(x,i){
       card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'x',text:'✕',onclick:function(){S.plan[d].ex.splice(i,1);savePlan();render();}})]));
     });
-    var n=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:8px'});
+    var n=h('select',{class:'sel',style:'margin-top:8px'});
+    n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
+    Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+    n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+    var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
+    n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
+    function getName(){return (n.value==='__other'?cust.value:n.value).trim();}
     var r=h('div',{class:'row',style:'margin-top:6px'});
     var sets=h('input',{type:'number',inputmode:'numeric',placeholder:'Sets',value:'3',style:'width:70px'});
     var reps=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12',style:'flex:1'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!n.value.trim())return;S.plan[d].ex.push([n.value.trim(),parseInt(sets.value,10)||3,reps.value||'8-12']);savePlan();render();}});
+    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);savePlan();render();}});
     r.appendChild(sets);r.appendChild(reps);r.appendChild(add);
-    card.appendChild(n);card.appendChild(r);
+    card.appendChild(n);card.appendChild(cust);card.appendChild(r);
     root.appendChild(card);
   });
   var bk=h('div',{class:'card'});
