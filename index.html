@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gym Log</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#251603">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,17 +13,19 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--bg:#0f1115;--card:#181b22;--line:#262a33;--txt:#eef0f4;--mut:#8b93a3;--acc:#ff6a3d;--ok:#3ddc97}
+:root{--bg:#251603;--card:#33200a;--line:#6b3c16;--txt:#f6ebdd;--mut:#c9a98a;--acc:#B84512;--acc2:#ee8450;--ok:#3ddc97}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html{background:#251603}
+html,body{margin:0;min-height:100%;color:var(--txt);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,#251603 0%,#4a2509 55%,#B84512 140%)}
 #app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:4px 0 2px}
 .sub{color:var(--mut);font-size:14px;margin-bottom:12px}
 .days{display:flex;gap:6px;margin:10px 0 14px;overflow-x:auto}
 .chip{flex:1;min-width:44px;padding:8px 0;text-align:center;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:13px;cursor:pointer}
-.chip.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+.chip.on{background:linear-gradient(135deg,#B84512,#7d2f0a);color:#fff;border-color:var(--acc);font-weight:600}
 .chip.today{border-color:var(--acc)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.card{background:linear-gradient(135deg,#3b2209 0%,#2a1705 100%);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .ex-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ex-n{font-weight:650;font-size:17px}
 .tgt{color:var(--mut);font-size:13px;white-space:nowrap}
@@ -31,18 +33,18 @@ h1{font-size:22px;margin:4px 0 2px}
 .hint{color:var(--ok);font-size:13px;margin:0 0 8px}
 .set{display:grid;grid-template-columns:24px 1fr 1fr 78px 26px;gap:6px;align-items:center;margin-bottom:6px}
 .set .n{color:var(--mut);font-size:13px;text-align:center}
-input{width:100%;background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px 8px;font-size:16px;text-align:center}
+input{width:100%;background:#1a0e02;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px 8px;font-size:16px;text-align:center}
 input:focus{outline:2px solid var(--acc);border-color:transparent}
 .lbl{display:grid;grid-template-columns:24px 1fr 1fr 78px 26px;gap:6px;color:var(--mut);font-size:11px;text-align:center;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
-.eff{border:0;border-radius:9px;padding:10px 0;font-size:13px;font-weight:650;color:#fff;background:#2a2f3a;cursor:pointer}
+.eff{border:0;border-radius:9px;padding:10px 0;font-size:13px;font-weight:650;color:#fff;background:#4a2d12;cursor:pointer}
 .e1{background:#2e9e6b}.e2{background:#6aa84f;}.e3{background:#d99a1f}.e4{background:#e5662b}.e5{background:#c8352f}
 .x{background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer;padding:0}
-.btn{background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn{background:linear-gradient(135deg,#3b2209,#2a1705);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,#B84512,#7d2f0a);border-color:var(--acc);color:#fff;font-weight:600}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .legend{font-size:12px;color:var(--mut);margin:0 0 10px}
 .big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:18px 16px;margin-bottom:12px;cursor:pointer;font:inherit}
-.big:active{background:#20242d}
+.big:active{background:#4a2a0d}
 .big .ic{font-size:30px;width:44px;text-align:center}
 .big .t{font-size:20px;font-weight:700}
 .big .d{font-size:13px;color:var(--mut);margin-top:2px}
@@ -54,19 +56,20 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer}
 .dot.on{background:var(--acc)}
-.sel{width:100%;background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:16px}
-.back{background:none;border:0;color:var(--acc);font-size:16px;padding:4px 0 8px;cursor:pointer}
+.sel{width:100%;background:#1a0e02;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:16px}
+.back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer}
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .hdate{color:var(--mut);font-size:14px;margin-bottom:18px}
 .hero{--u:min(1vw,3.9px);position:relative;width:100%;height:calc(var(--u)*110)}
 .htitle{position:absolute;left:0;right:0;top:calc(var(--u)*3);height:calc(var(--u)*22);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:calc(var(--u)*12.5);line-height:.95;letter-spacing:-.02em;text-transform:uppercase;text-align:center}
-.ab{position:absolute;width:calc(var(--u)*32);height:calc(var(--u)*32);border-radius:18%;border:0;color:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit;padding:0;box-shadow:0 6px 18px #0008}
+.ab{position:absolute;width:calc(var(--u)*32);height:calc(var(--u)*32);border-radius:18%;border:0;color:#f6ebdd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit;padding:0;box-shadow:0 6px 18px #0008}
 .ab:active{transform:scale(.94)}
 .aic{font-size:calc(var(--u)*10);line-height:1}
 .alb{font-size:calc(var(--u)*4.2);font-weight:800;line-height:1.1;text-align:center;max-width:80%}
-.c1{background:#ffd60a}.c2{background:#19d3ff}.c3{background:#ff5a1f}
+.c1{background:linear-gradient(135deg,#251603 0%,#B84512 100%)}.c2{background:linear-gradient(135deg,#B84512 0%,#251603 100%)}.c3{background:linear-gradient(180deg,#d4571a 0%,#6f2a09 100%)}
+.ab{border:1.5px solid #f6ebdd55}
 .hcap{color:var(--mut);font-size:14px;margin-top:6px;text-align:center}
-nav{display:none;position:fixed;left:0;right:0;bottom:0;background:#12151bf2;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
+nav{display:none;position:fixed;left:0;right:0;bottom:0;background:#251603f2;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px)}
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 0;font-size:13px;cursor:pointer}
 nav button.on{color:var(--acc);font-weight:650}
 .saved{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--ok);opacity:0;transition:opacity .3s}
@@ -281,7 +284,7 @@ function viewPlan(){
   var bk=h('div',{class:'card'});
   bk.appendChild(h('div',{class:'ex-n',text:'Backup'}));
   bk.appendChild(h('div',{class:'small',text:'Data lives on this phone. Copy a backup now and then, paste it back to restore.'}));
-  var ta=h('textarea',{rows:'3',placeholder:'Paste backup here to restore',style:'width:100%;margin-top:8px;background:#0f1115;color:#eef0f4;border:1px solid #262a33;border-radius:9px;padding:8px;font-size:14px'});
+  var ta=h('textarea',{rows:'3',placeholder:'Paste backup here to restore',style:'width:100%;margin-top:8px;background:#1a0e02;color:#f6ebdd;border:1px solid #6b3c16;border-radius:9px;padding:8px;font-size:14px'});
   var msg=h('div',{class:'small',style:'margin-top:6px'});
   var br=h('div',{class:'row',style:'margin-top:8px'},[
     h('button',{class:'btn',text:'Copy backup',onclick:function(){var t=JSON.stringify({plan:S.plan,sessions:S.sessions});ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'})}catch(e){msg.textContent='Select the text above and copy it.'}}}),
