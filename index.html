@@ -124,6 +124,30 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .small{font-size:13px;color:var(--mut)}
 .pe{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .pe:last-child{border:0}
+
+/* four-button home grid */
+.homewrap{gap:0}
+.home-title{margin:0 0 24px;width:100%}
+.home-grid{width:min(100%,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.home-grid .ab{position:relative;width:100%;height:auto;aspect-ratio:1/1;border-radius:18px;gap:8px}
+.home-grid .aic{font-size:clamp(32px,9vw,46px)}
+.home-grid .alb{font-size:clamp(14px,4vw,17px);max-width:90%}
+.mmap-head{margin-bottom:12px}
+.mmap-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+.mmap-tabs .sg{font-size:12px;padding:10px 5px;min-width:0}
+.mmap-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.mmap-panel{min-width:0;text-align:center;background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1px solid var(--line);border-radius:12px;padding:8px 4px}
+.mmap-panel svg{display:block;width:100%;height:auto;max-height:370px}
+.mmap-panel .small{margin-top:4px}
+.muscle-shape{stroke:var(--g0);stroke-width:1.5;stroke-linejoin:round;fill:var(--line);transition:fill .2s}
+.muscle-shape.l1{fill:#a64b20}.muscle-shape.l2{fill:#e87932}.muscle-shape.l3{fill:#ffb06b}
+.muscle-shape.attn{fill:#e87932}.muscle-shape.attn2{fill:#a64b20}
+.mmap-legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:12px 0;color:var(--mut);font-size:12px}
+.mmap-legend span{display:inline-flex;align-items:center;gap:5px}
+.mmap-dot{width:10px;height:10px;border-radius:3px;background:var(--line);display:inline-block}
+.mmap-dot.trained{background:#e87932}.mmap-dot.high{background:#ffb06b}
+.mmap-summary{font-size:13px;color:var(--mut);text-align:center;margin:8px 0 12px}
+@media(max-width:360px){.mmap-views{gap:5px}.mmap-panel{padding:6px 2px}.mmap-panel .small{font-size:11px}}
 </style>
 </head>
 <body>
@@ -167,7 +191,7 @@ var QUOTES=['Show up. The rest is reps.','One more set than last time.','Small w
 
 var S={plan:null,sessions:{},settings:JSON.parse(JSON.stringify(DEF_SET))};
 var confirmRm=null, addScope=0;
-var tab='home', setTab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false;
+var tab='home', setTab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false, muscleMode='recent';
 var app=document.getElementById('app');
 
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){var v=attrs[k];if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}(kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
@@ -604,39 +628,90 @@ function viewHome(){
   if(top)wrap.appendChild(h('div',{class:'hdate'+(st.eyeTop==='quote'?' eq':''),text:top}));
   var title=(st.title||'').trim()||'WORKOUT TRACKER';
   var len=title.length, fs=len<=16?12.5:len<=26?9.5:7.5;
-  function mkTitle(){return h('div',{class:'htitle',style:'font-size:calc(var(--u)*'+fs+')',text:title});}
-  var B=[['📅','Schedule','plan','c1'],['🏋️','Workouts','today','c3'],['📈','Activity History','hist','c2']];
-  function mk(b,extra,style){return h('button',{class:'ab '+b[3]+(extra?' '+extra:''),style:style||'',onclick:function(){tab=b[2];render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:b[0]}),h('div',{class:'alb',text:b[1]})]);}
-  var lay=st.layout;
-  if(lay==='triangle'){
-    var box=h('div',{class:'flow',style:'width:100%;display:flex;flex-direction:column;align-items:center'});
-    box.appendChild(mkTitle());
-    box.appendChild(h('div',{class:'lrow'},[mk(B[1],'','width:calc(var(--u)*34);height:calc(var(--u)*34)')]));
-    box.appendChild(h('div',{class:'lrow'},[mk(B[0],'','width:calc(var(--u)*34);height:calc(var(--u)*34)'),mk(B[2],'','width:calc(var(--u)*34);height:calc(var(--u)*34)')]));
-    wrap.appendChild(box);
-  }else if(lay==='row'){
-    var box2=h('div',{class:'flow row3',style:'width:100%;display:flex;flex-direction:column;align-items:center'});
-    box2.appendChild(mkTitle());
-    box2.appendChild(h('div',{class:'lrow'},[mk(B[0]),mk(B[1]),mk(B[2])]));
-    wrap.appendChild(box2);
-  }else if(lay==='stack'){
-    var box3=h('div',{class:'flow stack',style:'display:flex;flex-direction:column;align-items:center'});
-    box3.appendChild(mkTitle());
-    box3.appendChild(mk(B[1]));box3.appendChild(mk(B[0]));box3.appendChild(mk(B[2]));
-    wrap.appendChild(box3);
-  }else{
-    var hero=h('div',{class:'hero'});
-    hero.appendChild(mkTitle());
-    function pos(b,x,y){return mk(b,'','left:calc(50% + var(--u)*'+(x-16)+');top:calc(var(--u)*'+(20+y-16)+')');}
-    hero.appendChild(pos(B[0],-28.6,32));hero.appendChild(pos(B[1],0,69));hero.appendChild(pos(B[2],28.6,32));
-    wrap.appendChild(hero);
-  }
+  wrap.appendChild(h('div',{class:'htitle home-title',style:'font-size:calc(var(--u)*'+fs+')',text:title}));
+  var B=[['📅','Schedule','plan','c1'],['🏋️','Workouts','today','c3'],['📈','Activity History','hist','c2'],['💪','Muscle Map','muscle','c1']];
+  var grid=h('div',{class:'home-grid'});
+  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(){tab=b[2];render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:b[0]}),h('div',{class:'alb',text:b[1]})]));});
+  wrap.appendChild(grid);
   var bot=eyeText(st.eyeBottom,st.customBottom);
   if(bot)wrap.appendChild(h('div',{class:'hcap'+(st.eyeBottom==='quote'?' eq':''),text:bot}));
   return wrap;
 }
 
+/* ---------- muscle map ---------- */
+function muscleTargets(name,group){
+  var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
+  function add(){for(var i=0;i<arguments.length;i++)if(a.indexOf(arguments[i])<0)a.push(arguments[i]);}
+  if(g==='chest'||/bench press|chest press|pec deck|chest fly|cable fly|dumbbell fly|push.?up/.test(n))add('chest','triceps','shoulders');
+  if(g==='shoulders'||/shoulder press|overhead press|arnold press|lateral raise|front raise|upright row/.test(n))add('shoulders','triceps');
+  if(/rear delt|face pull/.test(n))add('rearDelts','upperBack');
+  if(g==='biceps'||/curl/.test(n))add('biceps','forearms');
+  if(g==='triceps'||/triceps|skullcrusher|kickback/.test(n))add('triceps');
+  if(g==='back'||/lat pulldown|pull.?up|seated cable row|bent.?over row|dumbbell row|t.?bar row|straight.?arm pulldown/.test(n))add('lats','upperBack','biceps');
+  if(/shrug/.test(n))add('traps');
+  if(g==='core'||/plank|leg raise|cable crunch|russian twist|ab wheel/.test(n))add('abs','obliques');
+  if(/squat|leg press|lunge|leg extension/.test(n))add('quads','glutes');
+  if(/deadlift|romanian|rdl|leg curl|hamstring/.test(n))add('hamstrings','glutes','lowerBack');
+  if(/calf raise|calves/.test(n))add('calves');
+  if(/glute|hip thrust|bridge/.test(n))add('glutes');
+  return a;
+}
+function muscleGroup(name){
+  for(var g in LIB)if(LIB[g].indexOf(name)>=0)return g;
+  return '';
+}
+function muscleSvg(side,counts,attention,hasAny){
+  var shapes=side==='front'?
+    [['shoulders','M62 82 Q48 77 37 91 L45 111 Q55 108 66 103 Z'],['shoulders','M138 82 Q152 77 163 91 L155 111 Q145 108 134 103 Z'],['chest','M67 105 Q82 99 98 108 L98 139 Q80 143 66 129 Z'],['chest','M102 108 Q118 99 133 105 L134 129 Q120 143 102 139 Z'],['biceps','M36 105 Q25 111 22 139 L33 165 Q43 160 47 137 Z'],['biceps','M164 105 Q175 111 178 139 L167 165 Q157 160 153 137 Z'],['triceps','M22 141 L33 165 L29 190 L17 184 Z'],['triceps','M178 141 L167 165 L171 190 L183 184 Z'],['abs','M79 145 L98 143 L98 203 L80 198 Z'],['abs','M102 143 L121 145 L120 198 L102 203 Z'],['quads','M70 211 Q84 207 98 213 L96 293 Q83 303 68 288 Z'],['quads','M102 213 Q116 207 130 211 L132 288 Q117 303 104 293 Z'],['calves','M72 301 L95 300 L91 365 L77 365 Z'],['calves','M105 300 L128 301 L123 365 L109 365 Z']]:
+    [['traps','M75 78 Q100 64 125 78 L119 108 L81 108 Z'],['rearDelts','M61 87 Q48 79 37 92 L46 115 L67 107 Z'],['rearDelts','M139 87 Q152 79 163 92 L154 115 L133 107 Z'],['upperBack','M72 105 Q100 96 128 105 L123 160 L77 160 Z'],['lats','M73 145 L97 155 L92 206 L65 192 Z'],['lats','M127 145 L103 155 L108 206 L135 192 Z'],['triceps','M37 111 L48 119 L39 169 L25 160 Z'],['triceps','M163 111 L152 119 L161 169 L175 160 Z'],['glutes','M75 207 L98 205 L98 249 Q84 256 72 242 Z'],['glutes','M102 205 L125 207 L128 242 Q116 256 102 249 Z'],['hamstrings','M72 253 Q85 250 98 255 L95 310 L77 310 Z'],['hamstrings','M102 255 Q115 250 128 253 L123 310 L105 310 Z'],['calves','M77 315 L95 315 L91 365 L79 365 Z'],['calves','M105 315 L123 315 L121 365 L109 365 Z']];
+  var html='<svg viewBox="0 0 200 390" role="img" aria-label="'+side+' muscle groups"><circle cx="100" cy="36" r="22" fill="var(--line)" stroke="var(--g0)" stroke-width="2"/><path d="M84 58 L116 58 L124 78 Q144 78 153 93 L169 178 L151 190 L139 155 L137 205 L130 211 L135 249 L128 310 L123 370 L105 370 L100 316 L95 370 L77 370 L72 310 L65 249 L70 211 L63 205 L61 155 L49 190 L31 178 L47 93 Q56 78 76 78 Z" fill="var(--cardB)" stroke="var(--line)" stroke-width="2"/>';
+  shapes.forEach(function(p){var m=p[0],c=counts[m]||0,cl='muscle-shape';if(attention){if(hasAny)cl+=' '+(c===0?'attn':c===1?'attn2':'');}else if(c>0)cl+=' '+(c>=4?'l3':c>=2?'l2':'l1');html+='<path class="'+cl+'" data-muscle="'+m+'" d="'+p[1]+'"/>';});
+  html+='</svg>';return html;
+}
+function viewMuscleMap(){
+  var root=h('div'), mode=muscleMode||'recent', now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  root.appendChild(h('h1',{text:'Muscle Map'}));
+  root.appendChild(h('div',{class:'sub mmap-head',text:'See which muscle groups your workouts have targeted'}));
+  var keys=Object.keys(S.sessions).filter(function(k){return hasData(S.sessions[k]);}).sort();
+  var latest=keys.length?keys[keys.length-1]:null;
+  var startWeek=new Date(today);startWeek.setDate(today.getDate()-((today.getDay()+6)%7));
+  var startFortnight=new Date(today);startFortnight.setDate(today.getDate()-13);
+  var counts={},sessionsByMuscle={};
+  function dateFor(k,s){return new Date((s.date||k.slice(0,10))+'T12:00:00');}
+  keys.forEach(function(k){
+    var ses=S.sessions[k],dt=dateFor(k,ses),include=mode==='recent'?k===latest:mode==='week'?dt>=startWeek&&dt<=today:dt>=startFortnight&&dt<=today;
+    if(!include)return;
+    (ses.exercises||[]).forEach(function(ex){
+      var sets=(ex.sets||[]).filter(function(x){return x.w||x.r;}).length;if(!sets)return;
+      muscleTargets(ex.name,muscleGroup(ex.name)).forEach(function(m){counts[m]=(counts[m]||0)+sets;sessionsByMuscle[m]=(sessionsByMuscle[m]||0)+1;});
+    });
+  });
+  var any=Object.keys(counts).length>0;
+  var tabs=h('div',{class:'mmap-tabs'});
+  [['recent','Recent Session'],['week','This Week'],['attention','Needs Attention']].forEach(function(x){
+    tabs.appendChild(h('button',{class:'sg'+(mode===x[0]?' on':''),text:x[1],onclick:function(){muscleMode=x[0];render();window.scrollTo(0,0);}}));
+  });
+  root.appendChild(tabs);
+  var summary=mode==='recent'?(latest?'Showing '+(S.sessions[latest].title||S.sessions[latest].day||'latest workout')+' · '+dateFor(latest,S.sessions[latest]).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'No sessions logged yet'):mode==='week'?'Training logged since Monday': 'Least-trained areas over the last 14 days';
+  root.appendChild(h('div',{class:'mmap-summary',text:summary}));
+  var panels=h('div',{class:'mmap-views'});
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,counts,mode==='attention',any);p.appendChild(h('div',{class:'small',text:side==='front'?'FRONT':'BACK'}));panels.appendChild(p);});
+  root.appendChild(panels);
+  root.appendChild(h('div',{class:'mmap-legend'},[
+    h('span',{},[h('i',{class:'mmap-dot'}),'Not trained']),
+    h('span',{},[h('i',{class:'mmap-dot trained'}),mode==='attention'?'Needs more work':'Trained']),
+    h('span',{},[h('i',{class:'mmap-dot high'}),mode==='attention'?'Least trained':'More sets'])
+  ]));
+  if(!any)root.appendChild(h('div',{class:'small',text:mode==='recent'?'Log some completed sets to see the muscles used in your latest session.':'No completed strength sets in this period yet.'}));
+  if(mode==='attention'&&any){
+    var ranked=['chest','shoulders','biceps','triceps','upperBack','lats','traps','rearDelts','abs','obliques','quads','hamstrings','glutes','calves','lowerBack','forearms'].map(function(m){return [m,sessionsByMuscle[m]||0];}).sort(function(a,b){return a[1]-b[1];});
+    root.appendChild(h('div',{class:'card',style:'margin-top:12px'},[h('div',{class:'ex-n',text:'Least trained muscle groups'}),h('div',{class:'small',text:ranked.slice(0,5).map(function(x){return x[0].replace(/([A-Z])/g,' $1').replace(/^./,function(c){return c.toUpperCase();})+' ('+x[1]+' sessions)';}).join(' · ')})]));
+  }
+  return root;
+}
+
 /* ---------- settings ---------- */
+
 function seg(opts,cur,fn){var r=h('div',{class:'seg'});opts.forEach(function(o){r.appendChild(h('button',{class:'sg'+(String(o[0])===String(cur)?' on':''),text:o[1],onclick:function(){fn(o[0]);}}));});return r;}
 function fld(label,ctrl,note){var f=h('div',{class:'fld'},[h('label',{text:label}),ctrl]);if(note)f.appendChild(h('div',{class:'note',text:note}));return f;}
 function eyeSelect(cur,fn){var s=h('select',{class:'sel'});EYES.forEach(function(e){var o=h('option',{value:e[0],text:e[1]});if(e[0]===cur)o.selected=true;s.appendChild(o);});s.addEventListener('change',function(){fn(s.value);});return s;}
@@ -671,7 +746,7 @@ function viewSettings(){
     cb.addEventListener('input',function(){st.customBottom=cb.value;saveSettings();});
     var bw=h('div',{},[eyeSelect(st.eyeBottom,function(v){st.eyeBottom=v;saveSettings();render();}),cb]);
     card.appendChild(fld('Line below the buttons',bw));
-    card.appendChild(fld('Button layout',seg(LAYOUTS,st.layout,function(v){st.layout=v;saveSettings();render();})));
+
   }else if(setTab==='look'){
     var grid=h('div',{class:'tiles'});
     Object.keys(SCHEMES).forEach(function(k){var c=SCHEMES[k];grid.appendChild(h('button',{class:'tile'+(k===st.scheme?' on':''),style:'background:linear-gradient(135deg,'+c.g0+','+c.g1+' 55%,'+c.acc+')',text:c.name,onclick:function(){st.scheme=k;saveSettings();applyScheme();render();}}));});
@@ -712,7 +787,7 @@ function render(){
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:'‹ Home',onclick:function(){tab='home';render();window.scrollTo(0,0);}}));
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='plan'?viewPlan():tab==='settings'?viewSettings():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='plan'?viewPlan():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='home';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   window.scrollTo(0,y);
