@@ -508,6 +508,7 @@ function viewToday(){
     }
     if(ex.done&&confirmRm!==rid){
       card.className='card done';
+      var tgEl=card.querySelector('.tgt');if(tgEl)tgEl.remove();
       var done=h('div',{class:'dsum'});
       ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
       card.appendChild(done);
