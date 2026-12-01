@@ -61,7 +61,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer;font-family:inherit}
 .crow{display:flex;gap:8px;margin-top:8px}
 .crow .sel{flex:1}
-.crow input{width:92px;flex:none}
+.crow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .clab{font-size:12px;color:var(--mut);margin-top:10px}
 /* home */
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;--u:min(1vw,3.9px)}
@@ -133,7 +133,7 @@ var LIB={
  'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
 var SCHEMES={
  coffee:{name:'Deep Coffee',g0:'#251603',g1:'#4a2509',acc:'#B84512',accD:'#7d2f0a'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -174,6 +174,12 @@ function applyScheme(){
 
 /* ---------- units ---------- */
 function U(){return S.settings.units==='lb'?'lb':'kg';}
+function D(){return S.settings.distUnit==='mi'?'mi':'km';}
+function dconv(v,from,to){
+  if(v===''||v==null||from===to)return v;
+  var n=parseFloat(v);if(isNaN(n))return v;
+  return String(Math.round((from==='km'?n*0.621371:n/0.621371)*100)/100);
+}
 function conv(v,from,to){
   if(v===''||v==null||from===to)return v;
   var n=parseFloat(v);if(isNaN(n))return v;
@@ -258,10 +264,12 @@ function suggest(last,tgt){
   return '';
 }
 function cardioList(s){
-  if(s.cardios)return s.cardios.filter(function(c){return c.min});
+  if(s.cardios)return s.cardios.filter(function(c){return c.min||c.dist});
   return s.cardio?[{type:s.cardioType||CARDIO[0],min:s.cardio}]:[];
 }
-function cardioText(s){return cardioList(s).map(function(c){return (c.type||CARDIO[0])+' '+c.min+' min'}).join(', ');}
+function cardioText(s){return cardioList(s).map(function(c){
+  var parts=[];if(c.min)parts.push(c.min+' min');if(c.dist)parts.push(dconv(c.dist,c.du||'km',D())+' '+D());
+  return (c.type||CARDIO[0])+(parts.length?' '+parts.join(' · '):'');}).join('; ');}
 function cardiosOf(ses){
   if(!ses.cardios){ses.cardios=[];if(ses.cardio)ses.cardios.push({type:ses.cardioType||CARDIO[0],min:ses.cardio});}
   return ses.cardios;
@@ -327,9 +335,10 @@ function viewToday(){
   root.appendChild(banner([[FULL[selDay],'dd'],[' · '+p.title,'df']]));
 
   /* cardio */
-  var arr=cardiosOf(ses), filled=arr.filter(function(c){return c.min}).length, n=Math.max(S.settings.cardioCount,filled);
+  var arr=cardiosOf(ses), filled=arr.filter(function(c){return c.min||c.dist}).length, n=Math.max(S.settings.cardioCount,filled);
   if(n>0){
-    for(var ci=0;ci<n;ci++){if(!arr[ci])arr[ci]={type:CARDIO[0],min:''};}
+    for(var ci=0;ci<n;ci++){if(!arr[ci])arr[ci]={type:CARDIO[0],min:'',dist:'',du:D()};}
+    arr.forEach(function(c){if(c.dist&&(c.du||'km')!==D()){c.dist=dconv(c.dist,c.du||'km',D());c.du=D();saveSession(key);}else if(!c.du){c.du=D();}});
     var cc=h('div',{class:'card'});
     cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
     var lastKey=Object.keys(S.sessions).filter(function(k){return k<tk&&cardioList(S.sessions[k]).length}).sort().reverse()[0];
@@ -341,7 +350,10 @@ function viewToday(){
       ct.addEventListener('change',function(){c.type=ct.value;saveSession(key);});
       var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Minutes',value:c.min||''});
       cm.addEventListener('input',function(){c.min=cm.value;saveSession(key);});
-      cc.appendChild(h('div',{class:'crow'},[ct,cm]));
+      var cd=h('input',{type:'number',inputmode:'decimal',step:'0.01',placeholder:'Distance ('+D()+')',value:c.dist||''});
+      cd.addEventListener('input',function(){c.dist=cd.value;c.du=D();saveSession(key);});
+      cc.appendChild(h('div',{class:'crow'},[ct]));
+      cc.appendChild(h('div',{class:'crow2'},[cm,cd]));
     });
     root.appendChild(cc);
   }
@@ -503,11 +515,11 @@ function fld(label,ctrl,note){var f=h('div',{class:'fld'},[h('label',{text:label
 function eyeSelect(cur,fn){var s=h('select',{class:'sel'});EYES.forEach(function(e){var o=h('option',{value:e[0],text:e[1]});if(e[0]===cur)o.selected=true;s.appendChild(o);});s.addEventListener('change',function(){fn(s.value);});return s;}
 function csvEsc(v){v=v==null?'':String(v);if(/^[=+@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
 function buildCsv(){
-  var rows=[['date','day','focus','type','exercise','set','weight','unit','reps','effort','minutes','notes']];
+  var rows=[['date','day','focus','type','exercise','set','weight','unit','reps','effort','minutes','distance','distance_unit','notes']];
   Object.keys(S.sessions).sort().forEach(function(k){
     var s=S.sessions[k],d=s.date||k.slice(0,10),u=s.unit||'kg';
-    cardioList(s).forEach(function(c){rows.push([d,s.day,s.title,'cardio',c.type||CARDIO[0],'','','','','',c.min,s.note||'']);});
-    (s.exercises||[]).forEach(function(e){(e.sets||[]).forEach(function(x,i){if(!(x.w||x.r))return;rows.push([d,s.day,s.title,'strength',e.name,i+1,x.w,u,x.r,x.e?EFF[x.e]:'','',s.note||'']);});});
+    cardioList(s).forEach(function(c){rows.push([d,s.day,s.title,'cardio',c.type||CARDIO[0],'','','','','',c.min||'',c.dist||'',c.dist?(c.du||'km'):'',s.note||'']);});
+    (s.exercises||[]).forEach(function(e){(e.sets||[]).forEach(function(x,i){if(!(x.w||x.r))return;rows.push([d,s.day,s.title,'strength',e.name,i+1,x.w,u,x.r,x.e?EFF[x.e]:'','','','',s.note||'']);});});
   });
   return rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n');
 }
@@ -539,6 +551,7 @@ function viewSettings(){
     card.appendChild(fld('Colour scheme',grid));
   }else if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();}),'Past weights are converted for display, so your history stays comparable.'));
+    card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();}),'Cardio distances you have already logged are converted for display.'));
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
   }else{
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
