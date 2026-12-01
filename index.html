@@ -65,6 +65,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .dsum{font-size:14px;color:var(--txt);text-align:center;margin-top:6px;line-height:1.6}
 .ok{color:var(--ok);font-size:13px;font-weight:600}
 .edit{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 8px;font-family:inherit}
+.subbtn{position:absolute;top:8px;left:8px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+.subbtn:active{color:var(--txt);border-color:var(--acc)}
+.ctr .card>.ex-h{padding:0 70px}
 .actrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:10px}
 .rmx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mut);font-size:18px;padding:8px 10px;cursor:pointer}
 .rmbox{margin:8px 0 10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
@@ -379,6 +382,7 @@ function viewToday(){
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
+    var subHolder=card;
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===rid?null:rid);render();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',text:ex.target+' reps'})]));
     if(confirmRm===rid){
@@ -418,9 +422,9 @@ function viewToday(){
     card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg)card.appendChild(h('div',{class:'hint',text:sg}));
     card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
-    var submitBtn=h('button',{class:'btn pri',text:'Submit',onclick:function(){ex.done=true;saveSession(key);render();}});
+    var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){ex.done=true;saveSession(key);render();}});
     function refreshSubmit(){submitBtn.style.display=ex.sets.some(function(x){return x.w||x.r})?'':'none';}
-    refreshSubmit();
+    refreshSubmit();card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
       var kg=h('input',{type:'number',inputmode:'decimal',step:'0.5',placeholder:u,value:s.w||''});
       var rp=h('input',{type:'number',inputmode:'numeric',placeholder:'reps',value:s.r||''});
@@ -435,7 +439,7 @@ function viewToday(){
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
       var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
       ex.sets.push(base);saveSession(key);render();}});
-    card.appendChild(h('div',{class:'actrow'},[h('div',{style:'justify-self:start'},[submitBtn]),addBtn,h('div')]));
+    card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[addBtn]));
     root.appendChild(card);
   });
   var ac=h('div',{class:'card'});
