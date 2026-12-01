@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gym Log</title>
+<script src="supabase.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#251603">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -296,29 +297,90 @@ function loadLocal(){
   try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('gl-s-')===0){S.sessions[k.slice(5)]=JSON.parse(localStorage.getItem(k));}}}catch(e){}
 }
 function dataOf(d){return typeof d.data==='function'?d.data():d.data;}
+/* ---------- cloud sync (Supabase) ---------- */
+var SB_URL='https://otglhbqbrvibsodoobvf.supabase.co', SB_KEY='sb_publishable_VsXFgiq99s3-DPUiodeAxg_K_zeSA8W';
+var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
+function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
+function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
+function localDoc(id){if(id==='plan')return {days:S.plan};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
+function cloudPush(id,data){
+  if(!sb||!cloud.user||!data)return;
+  function fail(){var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
+  try{sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
+    if(r.error)fail();else{pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
+  },fail);}catch(e){fail();}
+}
+function applyRemote(id,data){
+  if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));}
+  else if(id==='settings'){mergeSettings(data);lsSet('gl-settings',JSON.stringify(S.settings));}
+  else if(id.indexOf('s-')===0){S.sessions[id.slice(2)]=data;lsSet('gl-s-'+id.slice(2),JSON.stringify(data));}
+}
+function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k]))a.push('s-'+k);});return a;}
+async function cloudPull(){
+  var r=await sb.from('gl_docs').select('doc_id,data');
+  if(r.error)throw r.error;
+  var pend=pendingGet(), remote={}, changed=false;
+  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;var before=JSON.stringify(localDoc(d.doc_id));applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
+  localIds().forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
+  return changed;
+}
+function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
+async function cloudStart(user){
+  cloud.user=user;
+  col={doc:function(id){return {set:function(d){cloudPush(id,d);}};}};
+  try{var ch=await withTimeout(cloudPull(),8000);cloud.state='ok';return ch;}catch(e){cloud.state='err';return false;}
+}
 async function init(){
   loadLocal();applyScheme();
-  render();
   try{
-    var user=await claude.use('user'), db=await claude.use('db');
-    if(!user||!db){fin();return;}
-    var id=await user.id();
-    col=db.collection('data/users/'+id);
-    var got=false;
-    var t=setTimeout(function(){if(!got)fin();},10000);
-    col.onSnapshot(function(snap){
-      if(got)return;got=true;clearTimeout(t);
-      var docs=snap.docs||[];
-      if(!snap.docs&&snap.forEach){docs=[];snap.forEach(function(d){docs.push(d)});}
-      docs.forEach(function(d){
-        var data=dataOf(d)||{};
-        if(d.id==='plan'&&data.days){S.plan=data.days;}
-        else if(d.id==='settings'){mergeSettings(data);}
-        else if(d.id.indexOf('s-')===0){S.sessions[d.id.slice(2)]=data;}
+    if(window.supabase){
+      sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      var sess=(await sb.auth.getSession()).data.session;
+      fin();
+      if(sess&&sess.user){var ch=await cloudStart(sess.user);if(ch){applyScheme();render();}}
+      document.addEventListener('visibilitychange',async function(){
+        if(document.visibilityState!=='visible'||!cloud.user)return;
+        var ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
+        try{var c2=await withTimeout(cloudPull(),8000);cloud.state='ok';if(c2){applyScheme();render();}}catch(e){cloud.state='err';}
       });
-      applyScheme();fin();
-    },function(){if(!got){got=true;fin();}});
-  }catch(e){fin();}
+      return;
+    }
+  }catch(e){}
+  fin();
+}
+function cloudCard(card){
+  card.appendChild(h('div',{class:'ex-n',text:'Cloud sync'}));
+  var msg=h('div',{class:'note',text:cloud.msg||''});
+  if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
+  else if(cloud.user){
+    card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
+    card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
+      h('button',{class:'btn pri',text:'Sync now',onclick:async function(){try{var c=await withTimeout(cloudPull(),8000);cloud.state='ok';cloud.msg='Synced.';if(c)applyScheme();}catch(e){cloud.state='err';cloud.msg='Sync failed. Check your connection.';}render();}}),
+      h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;cloud.step='email';cloud.msg='';render();}})]));
+  }else{
+    card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
+    var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email'});
+    card.appendChild(h('div',{style:'margin-top:10px'},[em]));
+    if(cloud.step==='code'){
+      var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Code from the email',autocomplete:'one-time-code',style:'margin-top:8px'});
+      card.appendChild(cd);
+      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
+        h('button',{class:'btn pri',text:'Verify and sync',onclick:async function(){
+          cloud.email=em.value.trim();
+          var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});
+          if(r.error||!r.data||!r.data.user){cloud.msg='That code did not work. Check it and try again.';render();return;}
+          cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();}}),
+        h('button',{class:'btn',text:'Resend',onclick:function(){cloud.step='email';render();}})]));
+    }else{
+      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Email me a code',onclick:async function(){
+        cloud.email=em.value.trim();if(!cloud.email){cloud.msg='Enter your email first.';render();return;}
+        var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:true}});
+        if(r.error){cloud.msg='Could not send the code: '+r.error.message;}else{cloud.step='code';cloud.msg='Code sent. Check your email.';}
+        render();}})]));
+    }
+  }
+  card.appendChild(msg);
+  card.appendChild(h('div',{style:'height:14px'}));
 }
 function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 
@@ -898,8 +960,9 @@ function viewSettings(){
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
     var msg=h('div',{class:'note'});
     function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
+    cloudCard(card);
     card.appendChild(h('div',{class:'ex-n',text:'Export and backup'}));
-    card.appendChild(h('div',{class:'note',text:'Your data lives on this phone. Export it now and then.'}));
+    card.appendChild(h('div',{class:'note',text:'A copy is also kept on this phone. You can export a backup too.'}));
     card.appendChild(h('div',{class:'row',style:'margin:12px 0 10px'},[
       h('button',{class:'btn pri',text:'Download CSV',onclick:function(){dl('workout-log.csv',buildCsv(),'text/csv');msg.textContent='If nothing downloads, use Copy CSV instead.';}}),
       h('button',{class:'btn',text:'Copy CSV',onclick:function(){copyText(buildCsv());}}),
