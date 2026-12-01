@@ -114,6 +114,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .tile{height:84px;border-radius:14px;border:2px solid var(--txtA);color:#fff;font-weight:700;font-size:15px;cursor:pointer;text-shadow:0 1px 4px #000a;font-family:inherit}
 .tile.on{border-color:#fff}
 .note{font-size:13px;color:var(--mut);margin-top:6px}
+.rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;min-width:190px;display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 18px;border-radius:99px;border:1.5px solid var(--txtA);box-shadow:0 6px 18px #000a;font-weight:800;font-size:20px;color:#fff}
+.rest button{background:none;border:0;color:#fffc;font-size:16px;cursor:pointer;padding:2px 4px}
 .saved{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:12px;color:var(--ok);opacity:0;transition:opacity .3s}
 .saved.show{opacity:1}
 .hist-h{display:flex;justify-content:space-between;cursor:pointer}
@@ -125,6 +127,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 <body>
 <div id="app"></div>
 <div class="saved" id="saved">Saved</div>
+<div id="rest" class="rest" style="display:none"><span id="restT"></span><button id="restX" aria-label="Dismiss timer">✕</button></div>
 <script>
 (function(){
 var DAYS=['Mon','Tue','Wed','Thu','Fri'];
@@ -147,7 +150,7 @@ var LIB={
  'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:45,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
 var SCHEMES={
  coffee:{name:'Deep Coffee',g0:'#251603',g1:'#4a2509',acc:'#B84512',accD:'#7d2f0a'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -201,6 +204,24 @@ function conv(v,from,to){
   var r=from==='kg'?n*2.20462:n/2.20462;
   return String(to==='kg'?Math.round(r*2)/2:Math.round(r));
 }
+
+/* ---------- rest timer ---------- */
+var restEnd=0, restTotal=0, restTick=null;
+function stopRest(){restEnd=0;clearInterval(restTick);restTick=null;document.getElementById('rest').style.display='none';}
+function startRest(){
+  var secs=+S.settings.restSecs;if(!secs)return;
+  restTotal=secs*1000;restEnd=Date.now()+restTotal;
+  var el=document.getElementById('rest');el.style.display='flex';
+  clearInterval(restTick);restTick=setInterval(updRest,200);updRest();
+}
+function updRest(){
+  var left=restEnd-Date.now();
+  if(left<=0){stopRest();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
+  var sec=Math.ceil(left/1000), pct=Math.max(0,Math.min(100,left/restTotal*100));
+  document.getElementById('restT').textContent='Rest '+Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
+  document.getElementById('rest').style.background='linear-gradient(90deg,var(--acc) '+pct+'%,var(--cardA) '+pct+'%)';
+}
+document.getElementById('restX').addEventListener('click',stopRest);
 
 /* ---------- storage ---------- */
 var timers={};
@@ -428,9 +449,9 @@ function viewToday(){
     card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
     function pending(){return ex.sets.some(function(x){return x.ok===false&&(x.w||x.r)});}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(x.w||x.r)});}
-    var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);render();}});
+    var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);startRest();render();}});
     var addBtn=h('button',{class:'btn',text:'+ Add set',onclick:function(){
-      if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&(x.w||x.r))x.ok=true;});saveSession(key);render();return;}
+      if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&(x.w||x.r))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw)rw.querySelector('input').focus();return;}
       var prev=ex.sets[ex.sets.length-1];
@@ -654,6 +675,7 @@ function viewSettings(){
     card.appendChild(fld('Colour scheme',grid));
   }else if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();}),'Past weights are converted for display, so your history stays comparable.'));
+    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();}),'Counts down after you tap Enter on a set or Submit on an exercise. Tap ✕ to dismiss it.'));
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();}),'Cardio distances you have already logged are converted for display.'));
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
   }else{
