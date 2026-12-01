@@ -875,8 +875,20 @@ function viewSettings(){
   return root;
 }
 
+var histDepth=false, ignorePop=false;
+window.addEventListener('popstate',function(){
+  if(ignorePop){ignorePop=false;return;}
+  if(histDepth){histDepth=false;tab='home';render();window.scrollTo(0,0);}
+});
+function syncHistory(){
+  try{
+    if(tab!=='home'&&!histDepth){history.pushState({gl:1},'');histDepth=true;}
+    else if(tab==='home'&&histDepth){histDepth=false;ignorePop=true;history.back();}
+  }catch(e){}
+}
 function render(){
   var y=window.scrollY;
+  if(ready)syncHistory();
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
