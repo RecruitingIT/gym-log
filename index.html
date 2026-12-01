@@ -151,9 +151,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-legend{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:12px 0;color:var(--txt);font-size:13px;background:var(--cardA);border-radius:14px;padding:12px 8px}
 .mmap-legend span{display:inline-flex;align-items:center;gap:7px}
 .mmap-dot{width:13px;height:13px;border-radius:50%;background:#f4d34e;display:inline-block}
-.cdone{cursor:pointer}
-.cdone-row{display:flex;gap:6px;margin:4px 0}
-.cdone-row input{flex:1;min-width:0;opacity:.5;text-align:center;-webkit-text-fill-color:currentColor;pointer-events:none}
 .mmap-dot.cool{background:#4f9be8}
 .mmap-level.rest{background:#4f9be8;color:#fff}
 .mmap-titlerow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -447,13 +444,17 @@ function viewToday(){
     var cc=h('div',{class:'card'});
     var cdone=!!ses.cardioDone&&filled>0;
     if(cdone){
-      cc.classList.add('cdone');
+      cc.className='card done';
+      cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
+      var dsum=h('div',{class:'dsum'});
       arr.slice(0,n).forEach(function(c){if(!(c.min||c.dist))return;
-        function g(v){return h('input',{type:'text',disabled:true,value:v});}
-        cc.appendChild(h('div',{class:'cdone-row'},[g(c.type||CARDIO[0]),g(c.min?c.min+' min':'Minutes'),g(c.dist?c.dist+' '+D():'Distance')]));
+        var parts=[];if(c.min)parts.push(c.min+' min');if(c.dist)parts.push(c.dist+' '+D());
+        dsum.appendChild(h('div',{text:(c.type||CARDIO[0])+': '+parts.join(' · ')}));
       });
-      cc.appendChild(h('div',{class:'small',style:'text-align:center;margin-top:6px',text:'Cardio submitted · tap to edit'}));
-      cc.addEventListener('click',function(){ses.cardioDone=false;saveSession(key);render();});
+      cc.appendChild(dsum);
+      cc.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[
+        h('span',{class:'ok',text:'✓ Submitted'}),
+        h('button',{class:'edit',text:'Edit',onclick:function(){ses.cardioDone=false;saveSession(key);render();}})]));
     }else{
     cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
     var lastKey=Object.keys(S.sessions).filter(function(k){return k<tk&&cardioList(S.sessions[k]).length}).sort().reverse()[0];
