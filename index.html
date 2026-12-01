@@ -457,6 +457,11 @@ function viewToday(){
       cc.appendChild(h('div',{class:'crow'},[ct]));
       cc.appendChild(h('div',{class:'crow2'},[cm,cd]));
     });
+    var sub=h('button',{class:'btn pri',style:'margin-top:10px;width:100%',text:'Submit cardio',onclick:function(){
+      if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+      saveSession(key);flash();sub.textContent='Submitted ✓';setTimeout(function(){sub.textContent='Submit cardio';},1500);
+    }});
+    cc.appendChild(sub);
     root.appendChild(cc);
   }
 
