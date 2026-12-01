@@ -57,6 +57,12 @@ input:focus{outline:2px solid var(--acc);border-color:transparent}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer}
 .dot.on{background:var(--acc)}
 .sel{width:100%;background:#1a0e02;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:11px 8px;font-size:16px}
+.bigh{font-size:32px;font-weight:900;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px}
+.dayban{display:flex;align-items:center;gap:6px;background:linear-gradient(135deg,#B84512,#7d2f0a);border:1px solid #f6ebdd44;border-radius:16px;padding:10px 8px;margin:0 0 14px;box-shadow:0 4px 14px #0006}
+.dnav{width:48px;height:48px;flex:none;border:0;border-radius:12px;background:#25160366;color:#f6ebdd;font-size:32px;line-height:1;cursor:pointer;padding:0}
+.dnav:active{background:#251603}
+.dtxt{flex:1;text-align:center;font-weight:800;font-size:23px;line-height:1.15}
+.dtxt .dd{color:#ffd2a8}.dtxt .df{color:#fff}
 .back{background:none;border:0;color:var(--acc2);font-size:16px;padding:4px 0 8px;cursor:pointer}
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .hdate{color:var(--mut);font-size:14px;margin-bottom:18px}
@@ -202,17 +208,22 @@ function viewToday(){
   var tk=todayKey(), td=todayDay();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
   var root=h('div');
-  root.appendChild(h('h1',{text:'Workouts'}));
-  root.appendChild(h('div',{class:'sub',text:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}));
-  var chips=h('div',{class:'days'});
-  DAYS.forEach(function(d){chips.appendChild(h('div',{class:'chip'+(d===selDay?' on':'')+(d===td?' today':''),text:d,onclick:function(){selDay=d;render();}}));});
-  root.appendChild(chips);
-  if(!selDay){root.appendChild(h('div',{class:'card'},[h('div',{class:'ex-n',text:'Rest day 😴'}),h('div',{class:'small',text:'Weekend off. Pick a day above if you want to train anyway.'})]));return root;}
+  root.appendChild(h('h1',{class:'bigh',text:'DAILY WORKOUT TRACKER'}));
+  function navDay(step){var i=selDay?DAYS.indexOf(selDay):(step>0?-1:DAYS.length);selDay=DAYS[(i+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
+  function banner(txt){
+    var t=h('div',{class:'dtxt'});
+    txt.forEach(function(x){t.appendChild(h('span',{class:x[1],text:x[0]}));});
+    var bn=h('div',{class:'dayban'},[h('button',{class:'dnav',text:'‹',onclick:function(){navDay(-1)}}),t,h('button',{class:'dnav',text:'›',onclick:function(){navDay(1)}})]);
+    var sx=0,sy=0;
+    bn.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+    bn.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)navDay(dx<0?1:-1);},{passive:true});
+    return bn;
+  }
+  if(!selDay){root.appendChild(banner([['Weekend','dd'],[' · Rest day 😴','df']]));root.appendChild(h('div',{class:'small',text:'Use the arrows to pick a day if you want to train anyway.'}));return root;}
   var p=planFor(selDay), g=getSession(tk,selDay), ses=g.ses, key=g.key;
-  root.appendChild(h('div',{class:'ex-n',text:FULL[selDay]+' · '+p.title}));
-  root.appendChild(h('div',{class:'legend',text:'Tap the effort button on each set to cycle: Easy → Good → Hard → Grind → Fail.'}));
+  root.appendChild(banner([[FULL[selDay],'dd'],[' · '+p.title,'df']]));
   var cc=h('div',{class:'card'});
-  cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'}),h('div',{class:'tgt',text:'Do this first'})]));
+  cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
   var lastC=null;Object.keys(S.sessions).filter(function(k){return k<tk&&S.sessions[k].cardio}).sort().reverse().slice(0,1).forEach(function(k){lastC=S.sessions[k];});
   if(lastC)cc.appendChild(h('div',{class:'last',text:'Last: '+(lastC.cardioType||CARDIO[0])+', '+lastC.cardio+' min'}));
   var ct=h('select',{class:'sel',style:'margin-top:6px'});
