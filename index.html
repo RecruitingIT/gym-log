@@ -65,6 +65,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .dsum{font-size:14px;color:var(--txt);text-align:center;margin-top:6px;line-height:1.6}
 .ok{color:var(--ok);font-size:13px;font-weight:600}
 .edit{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;cursor:pointer;padding:6px 8px;font-family:inherit}
+.actrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:10px}
 .rmx{position:absolute;top:4px;right:6px;background:none;border:0;color:var(--mut);font-size:18px;padding:8px 10px;cursor:pointer}
 .rmbox{margin:8px 0 10px;padding:10px;border:1px dashed var(--line);border-radius:10px}
 .crow2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -434,7 +435,7 @@ function viewToday(){
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
       var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
       ex.sets.push(base);saveSession(key);render();}});
-    card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[addBtn,submitBtn]));
+    card.appendChild(h('div',{class:'actrow'},[h('div',{style:'justify-self:start'},[submitBtn]),addBtn,h('div')]));
     root.appendChild(card);
   });
   var ac=h('div',{class:'card'});
