@@ -542,21 +542,15 @@ function viewToday(){
   });
   var ac=h('div',{class:'card'});
   ac.appendChild(h('div',{class:'ex-n',text:'Add an exercise'}));
-  var pk=exPicker(), arp=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12'}), amsg=h('div',{class:'small',style:'margin-top:6px'});
-  var b0=h('button',{class:'sg'+(addScope?'':' on'),text:'Today only'}), b1=h('button',{class:'sg'+(addScope?' on':''),text:'Add to schedule too'});
-  b0.addEventListener('click',function(){addScope=0;b0.className='sg on';b1.className='sg';});
-  b1.addEventListener('click',function(){addScope=1;b1.className='sg on';b0.className='sg';});
+  var pk=exPicker(), amsg=h('div',{class:'small',style:'margin-top:6px'});
   ac.appendChild(h('div',{style:'margin-top:8px'},[pk.sel]));ac.appendChild(pk.cust);
-  ac.appendChild(h('div',{style:'margin-top:8px'},[arp]));
-  ac.appendChild(h('div',{class:'seg',style:'margin-top:8px'},[b0,b1]));
   ac.appendChild(h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
     if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+' is already in today\'s workout.';return;}
-    var tg=arp.value.trim()||'8-12';
+    var tg='8-12';
     ses.exercises.push({name:nm,target:tg,sets:[]});
     ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});
     saveSession(key);
-    if(addScope&&S.plan&&S.plan[selDay]&&!S.plan[selDay].ex.some(function(x){return x[0]===nm})){S.plan[selDay].ex.push([nm,3,tg]);savePlan();}
     render();
   }}));
   ac.appendChild(amsg);
