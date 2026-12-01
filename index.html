@@ -106,6 +106,7 @@ var LIB={
  'Core':['Plank','Hanging leg raise','Cable crunch','Russian twist','Ab wheel'],
  'Cardio':['Treadmill','Rowing machine','Cross trainer','Exercise bike','Stair climber','Skipping']
 };
+var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
 var S={plan:null,sessions:{}};
 var tab='home', planDay=null, selDay=null, openHist={}, col=null, ready=false;
 var app=document.getElementById('app');
@@ -210,6 +211,17 @@ function viewToday(){
   var p=planFor(selDay), g=getSession(tk,selDay), ses=g.ses, key=g.key;
   root.appendChild(h('div',{class:'ex-n',text:FULL[selDay]+' · '+p.title}));
   root.appendChild(h('div',{class:'legend',text:'Tap the effort button on each set to cycle: Easy → Good → Hard → Grind → Fail.'}));
+  var cc=h('div',{class:'card'});
+  cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'}),h('div',{class:'tgt',text:'Do this first'})]));
+  var lastC=null;Object.keys(S.sessions).filter(function(k){return k<tk&&S.sessions[k].cardio}).sort().reverse().slice(0,1).forEach(function(k){lastC=S.sessions[k];});
+  if(lastC)cc.appendChild(h('div',{class:'last',text:'Last: '+(lastC.cardioType||CARDIO[0])+', '+lastC.cardio+' min'}));
+  var ct=h('select',{class:'sel',style:'margin-top:6px'});
+  CARDIO.forEach(function(nm){var o=h('option',{value:nm,text:nm});if(nm===(ses.cardioType||CARDIO[0]))o.selected=true;ct.appendChild(o);});
+  ct.addEventListener('change',function(){ses.cardioType=ct.value;saveSession(key);});
+  var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Minutes',value:ses.cardio||'',style:'margin-top:8px'});
+  cm.addEventListener('input',function(){ses.cardio=cm.value;if(!ses.cardioType)ses.cardioType=ct.value;saveSession(key);});
+  cc.appendChild(ct);cc.appendChild(cm);
+  root.appendChild(cc);
   ses.exercises.forEach(function(ex){
     var last=lastFor(ex.name,tk);
     var card=h('div',{class:'card'});
@@ -232,14 +244,12 @@ function viewToday(){
       ex.sets.push(base);saveSession(key);render();}}));
     root.appendChild(card);
   });
-  var cc=h('div',{class:'card'});
-  cc.appendChild(h('div',{class:'ex-n',text:'Cardio & notes'}));
-  var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Cardio minutes',value:ses.cardio||''});
-  cm.addEventListener('input',function(){ses.cardio=cm.value;saveSession(key);});
+  var nc=h('div',{class:'card'});
+  nc.appendChild(h('div',{class:'ex-n',text:'Notes'}));
   var nt=h('input',{type:'text',placeholder:'How did it feel? Anything to remember?',value:ses.note||'',style:'margin-top:8px;text-align:left'});
   nt.addEventListener('input',function(){ses.note=nt.value;saveSession(key);});
-  cc.appendChild(cm);cc.appendChild(nt);
-  root.appendChild(cc);
+  nc.appendChild(nt);
+  root.appendChild(nc);
   return root;
 }
 
@@ -325,7 +335,7 @@ function viewHistory(){
         var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name,style:'font-weight:600'}),h('div',{class:'small',text:ss.map(fmtSet).join(' · ')})]));
       });
-      if(s.cardio)card.appendChild(h('div',{class:'small',style:'margin-top:8px',text:'Cardio: '+s.cardio+' min'}));
+      if(s.cardio)card.appendChild(h('div',{class:'small',style:'margin-top:8px',text:'Cardio: '+(s.cardioType||CARDIO[0])+', '+s.cardio+' min'}));
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
     root.appendChild(card);
