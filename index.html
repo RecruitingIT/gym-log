@@ -80,7 +80,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .clab{font-size:12px;color:var(--mut);margin-top:10px}
 /* home */
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;--u:min(1vw,3.9px)}
-.hdate{color:var(--mut);font-size:14px;margin-bottom:18px;text-align:center}
+.hdate{color:#fff;font-size:17px;font-weight:500;margin-bottom:18px;text-align:center}
 .hcap{color:var(--mut);font-size:14px;margin-top:10px;text-align:center}
 .eq{font-style:italic;max-width:90%}
 .hero{position:relative;width:100%;height:calc(var(--u)*110)}
@@ -129,6 +129,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 /* four-button home grid */
 .homewrap{gap:0}
 .home-title{margin:0 0 24px;width:100%}
+.homewrap{position:relative;min-height:calc(100vh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.homewrap .hcap{position:absolute;left:0;right:0;bottom:6px;margin:0 auto}
 .home-grid{width:min(100%,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .home-grid .ab{position:relative;width:100%;height:auto;aspect-ratio:1/1;border-radius:18px;gap:8px}
 .home-grid .aic{font-size:clamp(32px,9vw,46px)}
@@ -280,6 +282,7 @@ function saveSession(key){
     flash();
   },500);
 }
+function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
 function savePlan(){lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan})}catch(e){}}flash();}
 function saveSettings(){
   clearTimeout(timers.settings);
@@ -482,7 +485,7 @@ function viewToday(){
   var tk=todayKey(), td=todayDay(), u=U();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
   var root=h('div',{class:'ctr'});
-  root.appendChild(h('h1',{class:'bigh',text:'DAILY WORKOUT TRACKER'}));
+  root.appendChild(h('h1',{class:'bigh',text:'SESSION TRACKER'}));
   function navDay(step){var i=selDay?DAYS.indexOf(selDay):(step>0?-1:DAYS.length);selDay=DAYS[(i+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
   function banner(txt){
     var t=h('div',{class:'dtxt'});
@@ -557,7 +560,7 @@ function viewToday(){
         ses.exercises=ses.exercises.filter(function(e){return e.name!==ex.name});
         ses.removed=(ses.removed||[]);if(ses.removed.indexOf(ex.name)<0)ses.removed.push(ex.name);
         saveSession(key);
-        if(alsoPlan&&S.plan&&S.plan[selDay]){S.plan[selDay].ex=S.plan[selDay].ex.filter(function(x){return x[0]!==ex.name});savePlan();}
+        if(alsoPlan&&S.plan&&S.plan[selDay]){S.plan[selDay].ex=S.plan[selDay].ex.filter(function(x){return x[0]!==ex.name});markCustom(selDay);savePlan();}
         confirmRm=null;render();
       }
       card.appendChild(h('div',{class:'rmbox'},[
@@ -669,7 +672,7 @@ function viewPlan(){
     card.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[h('div',{class:'small',text:FULL[d]}),h('button',{class:'btn pri',text:'Start workout',onclick:function(){selDay=d;tab='today';render();window.scrollTo(0,0);}})]));
     card.appendChild(title);
     p.ex.forEach(function(x,i){
-      card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'x',text:'✕',onclick:function(){S.plan[d].ex.splice(i,1);savePlan();render();}})]));
+      card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'x',text:'✕',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();render();}})]));
     });
     var n=h('select',{class:'sel',style:'margin-top:8px'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
@@ -681,7 +684,7 @@ function viewPlan(){
     var r=h('div',{class:'row',style:'margin-top:6px'});
     var sets=h('input',{type:'number',inputmode:'numeric',placeholder:'Sets',value:'3',style:'width:70px'});
     var reps=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12',style:'flex:1'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);savePlan();render();}});
+    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();render();}});
     r.appendChild(sets);r.appendChild(reps);r.appendChild(add);
     card.appendChild(n);card.appendChild(cust);card.appendChild(r);
     root.appendChild(card);
