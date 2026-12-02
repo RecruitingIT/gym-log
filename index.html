@@ -1032,9 +1032,6 @@ function viewSettings(){
         refreshBtn.disabled=false;refreshBtn.textContent='Refresh App';
       }
     }});
-    card.appendChild(h('div',{class:'ex-n',style:'margin-top:16px',text:'App updates'}));
-    card.appendChild(refreshNote);
-    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
     card.appendChild(h('div',{class:'ex-n',text:'Export and backup'}));
     card.appendChild(h('div',{class:'note',text:'A copy is also kept on this phone. You can export a backup too.'}));
     card.appendChild(h('div',{class:'row',style:'margin:12px 0 10px'},[
@@ -1051,6 +1048,9 @@ function viewSettings(){
         }catch(e){msg.textContent='That does not look like a valid backup.';}}}),
       h('button',{class:'btn',text:'Reset settings',onclick:function(){S.settings=clone(DEF_SET);lsSet('gl-settings',JSON.stringify(S.settings));if(col){try{col.doc('settings').set(S.settings)}catch(e){}}applyScheme();render();}})]));
     card.appendChild(msg);
+    card.appendChild(h('div',{class:'ex-n',style:'margin-top:16px',text:'App updates'}));
+    card.appendChild(refreshNote);
+    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
   }
   root.appendChild(card);
   return root;
