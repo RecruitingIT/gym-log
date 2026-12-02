@@ -997,6 +997,44 @@ function viewSettings(){
     var msg=h('div',{class:'note'});
     function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
     cloudCard(card);
+    var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});
+    var refreshBtn=h('button',{class:'btn pri',type:'button',text:'Refresh App',onclick:async function(){
+      refreshBtn.disabled=true;refreshBtn.textContent='Refreshing…';refreshNote.textContent='Checking for updates…';
+      try{
+        // Persist current data without clearing storage or signing out.
+        localStorage.setItem('gl-settings',JSON.stringify(S.settings));
+        if(S.plan)localStorage.setItem('gl-plan',JSON.stringify(S.plan));
+        Object.keys(S.sessions).forEach(function(k){localStorage.setItem('gl-s-'+k,JSON.stringify(S.sessions[k]));});
+        await new Promise(function(resolve){setTimeout(resolve,650);});
+        if('serviceWorker' in navigator){
+          var reg=await navigator.serviceWorker.getRegistration();
+          if(reg)await reg.update();
+          var worker=navigator.serviceWorker.controller;
+          if(worker){
+            await new Promise(function(resolve,reject){
+              var channel=new MessageChannel();
+              var timeout=setTimeout(function(){channel.port1.close();reject(new Error('Refresh timed out'));},30000);
+              channel.port1.onmessage=function(e){clearTimeout(timeout);channel.port1.close();if(e.data&&e.data.ok)resolve();else reject(new Error('Unable to refresh app files'));};
+              worker.postMessage({type:'GYMLOG_REFRESH'},[channel.port2]);
+            });
+          }else{
+            var response=await fetch('index.html?refresh='+Date.now(),{cache:'reload'});
+            if(!response.ok)throw new Error('Unable to reach GitHub Pages');
+          }
+        }else{
+          var response=await fetch('index.html?refresh='+Date.now(),{cache:'reload'});
+          if(!response.ok)throw new Error('Unable to reach GitHub Pages');
+        }
+        refreshNote.textContent='Updated. Reopening app…';
+        var url=new URL(location.href);url.searchParams.set('refresh',Date.now());location.replace(url.href);
+      }catch(e){
+        refreshNote.textContent='Refresh could not finish. Your saved data has not been cleared. Check your connection and try again.';
+        refreshBtn.disabled=false;refreshBtn.textContent='Refresh App';
+      }
+    }});
+    card.appendChild(h('div',{class:'ex-n',style:'margin-top:16px',text:'App updates'}));
+    card.appendChild(refreshNote);
+    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
     card.appendChild(h('div',{class:'ex-n',text:'Export and backup'}));
     card.appendChild(h('div',{class:'note',text:'A copy is also kept on this phone. You can export a backup too.'}));
     card.appendChild(h('div',{class:'row',style:'margin:12px 0 10px'},[
