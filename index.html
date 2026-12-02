@@ -127,9 +127,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .pe:last-child{border:0}
 
 /* four-button home grid */
+.home-account{display:flex;justify-content:flex-end}
+.home-account .btn{min-height:44px}
 .homewrap{gap:0}
 .home-title{margin:0 0 24px;width:100%}
-.homewrap{position:relative;min-height:calc(100vh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.homewrap{position:relative;min-height:calc(100vh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .homewrap .hcap{position:absolute;left:0;right:0;bottom:6px;margin:0 auto}
 .home-grid{width:min(100%,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .home-grid .ab{position:relative;width:100%;height:auto;aspect-ratio:1/1;border-radius:18px;gap:8px}
@@ -332,8 +334,9 @@ async function init(){
     if(window.supabase){
       sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
       var sess=(await sb.auth.getSession()).data.session;
+      var initialSync=sess&&sess.user?cloudStart(sess.user):null;
       fin();
-      if(sess&&sess.user){var ch=await cloudStart(sess.user);if(ch){applyScheme();render();}}
+      if(initialSync&&await initialSync){applyScheme();render();}
       document.addEventListener('visibilitychange',async function(){
         if(document.visibilityState!=='visible'||!cloud.user)return;
         var ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
@@ -345,7 +348,7 @@ async function init(){
   fin();
 }
 function cloudCard(card){
-  card.appendChild(h('div',{class:'ex-n',text:'Cloud sync'}));
+  card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Cloud sync'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
@@ -948,6 +951,15 @@ function render(){
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:'‹ Home',onclick:function(){tab='home';render();window.scrollTo(0,0);}}));
+    if(tab==='home'){
+      app.appendChild(h('div',{class:'home-account'},[
+        h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
+          'aria-label':cloud.user?'Account (signed in)':'Log in',onclick:function(){
+            tab='settings';setTab='data';render();window.scrollTo(0,0);
+            document.getElementById('cloud-sync').focus();
+          }})
+      ]));
+    }
     app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='plan'?viewPlan():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='home';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
