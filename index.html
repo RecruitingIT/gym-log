@@ -6,7 +6,7 @@
 <title>Gym Log</title>
 <script src="supabase.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#251603">
+<meta name="theme-color" content="#24497C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <style>
-:root{--g0:#251603;--g1:#4a2509;--acc:#B84512;--accD:#7d2f0a;--cardA:#3b2209;--cardB:#2a1705;--inp:#1a0e02;--line:#6b3c16;--txt:#f6ebdd;--mut:#bba699;--acc2:#ee8450;--peach:#ffd2a8;--ab3a:#d4571a;--ab3b:#6f2a09;--btnA:#4a2a0d;--eff:#4a2d12;--txtA:rgba(246,235,221,.3);--g0a:rgba(37,22,3,.4);--ok:#3ddc97}
+:root{--g0:#24497C;--g1:#1B385F;--acc:#FAA944;--accD:#FAA944;--cardA:#305584;--cardB:#203F6C;--inp:#19365D;--line:#6482A7;--txt:#DCE6F1;--mut:#B9CCE1;--acc2:#FAA944;--peach:#24497C;--ab3a:#305584;--ab3b:#203F6C;--btnA:#305584;--eff:#305584;--txtA:rgba(220,230,241,.3);--g0a:rgba(36,73,124,.4);--ok:#3ddc97}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 button:active:enabled{scale:.95;filter:brightness(.82)}
 @media(prefers-reduced-motion:reduce){button:active:enabled{scale:none}}
@@ -191,6 +191,17 @@ button.tile {
   font-weight: 400;
 }
 .home-title{font-family:'Gerion',sans-serif;font-size:clamp(64px,22vw,100px);font-weight:400;line-height:.85;letter-spacing:0;text-align:center;margin-bottom:28px}
+/* Blue Snow palette */
+.blue-snow body::before{background:linear-gradient(165deg,#24497C,#1B385F)}
+.blue-snow .home-title{color:#DCE6F1}
+.blue-snow .home-title>div:first-child{color:#FAA944}
+.blue-snow .c1,.blue-snow .c2,.blue-snow .c3{background:linear-gradient(135deg,#305584,#203F6C)}
+.blue-snow .home-grid .wide,.blue-snow .btn.pri,.blue-snow .sg.on,.blue-snow .subbtn.on,.blue-snow .dayban,.blue-snow .cog{background:#FAA944;color:#19365D;border-color:#FAA944}
+.blue-snow .dtxt .df,.blue-snow .dtxt .dd{color:#19365D}
+.blue-snow .dnav{background:#24497C;color:#DCE6F1}
+.blue-snow .hdate{color:#DCE6F1}
+.blue-snow .home-grid .ab:not(.wide){border-color:#6482A7}
+.blue-snow .home-grid .ab:not(.wide) .alb{color:#DCE6F1}
 </style>
 </head>
 <body>
@@ -221,7 +232,7 @@ var LIB={
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
 var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
 var SCHEMES={
- coffee:{name:'Deep Coffee',g0:'#251603',g1:'#4a2509',acc:'#B84512',accD:'#7d2f0a'},
+ coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
  forest:{name:'Forest',g0:'#06180e',g1:'#0f3a22',acc:'#2fa35f',accD:'#1a6b3c'},
  ember:{name:'Ember',g0:'#1a0808',g1:'#3d1212',acc:'#d1362c',accD:'#8c1d16'},
@@ -255,6 +266,9 @@ function applyScheme(){
     txt:mix('#ffffff',c.acc,.1),acc2:mix(c.acc,'#ffffff',.35),peach:mix(c.acc,'#ffffff',.72),
     ab3a:mix(c.acc,'#ffffff',.1),ab3b:mix(c.accD,'#000000',.2),btnA:mix(c.g0,c.acc,.3),eff:mix(c.g0,c.acc,.28)};
   v.mut=mix(v.txt,c.g1,.35);v.txtA=rgba(v.txt,.3);v.g0a=rgba(c.g0,.4);
+  var snow=c===SCHEMES.coffee;
+  document.documentElement.classList.toggle('blue-snow',snow);
+  if(snow)Object.assign(v,{cardA:'#305584',cardB:'#203F6C',inp:'#19365D',line:'#6482A7',txt:'#DCE6F1',mut:'#B9CCE1',acc2:'#FAA944',peach:'#24497C',ab3a:'#305584',ab3b:'#203F6C',btnA:'#305584',eff:'#305584',txtA:'rgba(220,230,241,.3)',g0a:'rgba(36,73,124,.4)'});
   var st=document.documentElement.style;for(var k in v)st.setProperty('--'+k,v[k]);
   var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c.g0);
 }
@@ -288,7 +302,7 @@ function updRest(){
   if(left<=0){stopRest();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
   var sec=Math.ceil(left/1000), pct=Math.max(0,Math.min(100,left/restTotal*100));
   document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
-  document.getElementById('rest').style.background='linear-gradient(90deg,#ff7a1a '+pct+'%,#b34700 '+pct+'%)';
+  document.getElementById('rest').style.background=document.documentElement.classList.contains('blue-snow')?'linear-gradient(90deg,#FAA944 '+pct+'%,#24497C '+pct+'%)':'linear-gradient(90deg,#ff7a1a '+pct+'%,#b34700 '+pct+'%)';
 }
 document.getElementById('rest').addEventListener('click',stopRest);
 
