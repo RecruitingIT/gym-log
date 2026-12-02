@@ -16,6 +16,8 @@
 <style>
 :root{--g0:#251603;--g1:#4a2509;--acc:#B84512;--accD:#7d2f0a;--cardA:#3b2209;--cardB:#2a1705;--inp:#1a0e02;--line:#6b3c16;--txt:#f6ebdd;--mut:#bba699;--acc2:#ee8450;--peach:#ffd2a8;--ab3a:#d4571a;--ab3b:#6f2a09;--btnA:#4a2a0d;--eff:#4a2d12;--txtA:rgba(246,235,221,.3);--g0a:rgba(37,22,3,.4);--ok:#3ddc97}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button:active:enabled{scale:.95;filter:brightness(.82)}
+@media(prefers-reduced-motion:reduce){button:active:enabled{scale:none}}
 html{background:var(--g0)}
 html,body{margin:0;min-height:100%;color:var(--txt);font:16px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,var(--g0) 0%,var(--g1) 55%,var(--acc) 140%)}
@@ -89,7 +91,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .flow .htitle{margin:0 0 calc(var(--u)*6)}
 .ab{position:relative;width:calc(var(--u)*32);height:calc(var(--u)*32);border-radius:18%;color:var(--txt);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit;padding:0;box-shadow:0 6px 18px #0008;border:1.5px solid var(--txtA)}
 .hero .ab{position:absolute}
-.ab:active{transform:scale(.94)}
 .aic{font-size:calc(var(--u)*10);line-height:1}
 .alb{font-size:calc(var(--u)*4.2);font-weight:800;line-height:1.1;text-align:center;max-width:84%}
 .c1{background:linear-gradient(135deg,var(--g0) 0%,var(--acc) 100%)}.c2{background:linear-gradient(135deg,var(--acc) 0%,var(--g0) 100%)}.c3{background:linear-gradient(180deg,var(--ab3a) 0%,var(--ab3b) 100%)}
@@ -103,7 +104,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .stack .aic{font-size:calc(var(--u)*10)}
 .stack .alb{font-size:calc(var(--u)*6);max-width:none;text-align:left}
 .cog{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:1.5px solid var(--txtA);background:linear-gradient(135deg,var(--acc),var(--accD));color:var(--txt);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 18px #0009;padding:0}
-.cog:active{transform:scale(.93)}
 /* settings */
 .left input,.left textarea{text-align:left}
 .fld{margin-bottom:16px}
