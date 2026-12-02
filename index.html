@@ -189,11 +189,11 @@ var DEFAULT_PLAN={
 };
 var LIB={
  'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Machine chest press','Pec deck'],
- 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Rear delt fly','Upright row','Shrugs'],
+ 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Upright row','Shrugs'],
  'Biceps':['Dumbbell curl','Hammer curl','Preacher curl'],
  'Triceps':['Triceps pushdown','Overhead triceps extension'],
- 'Back':['Lat pulldown','Pull-ups'],
- 'Legs':['Squat','Leg press','Leg extension','Leg curl','Seated calf raise'],
+ 'Back':['Lat pulldown','Pull-ups','Rear delt fly'],
+ 'Legs':['Squat','Leg press','Quad extension','Leg curl','Calf extension'],
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
@@ -760,7 +760,7 @@ function muscleTargets(name,group){
   if(g==='back'||/lat pulldown|pull.?up|seated cable row|bent.?over row|dumbbell row|t.?bar row|straight.?arm pulldown/.test(n))add('lats','upperBack','biceps');
   if(/shrug/.test(n))add('traps');
   if(g==='core'||/plank|leg raise|cable crunch|russian twist|ab wheel/.test(n))add('abs','obliques');
-  if(/squat|leg press|lunge|leg extension/.test(n))add('quads','glutes');
+  if(/squat|leg press|lunge|leg extension|quad ext/.test(n))add('quads','glutes');
   if(/deadlift|romanian|rdl|leg curl|hamstring/.test(n))add('hamstrings','glutes','lowerBack');
   if(/calf|calves|soleus|heel raise|toe raise|donkey/.test(n))add('calves');
   if(/glute|hip thrust|bridge/.test(n))add('glutes');
