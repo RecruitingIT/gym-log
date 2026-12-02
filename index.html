@@ -190,6 +190,7 @@ button.tile {
   font-family: 'Gerion', sans-serif;
   font-weight: 400;
 }
+.home-title{font-family:'Gerion',sans-serif;font-size:clamp(64px,22vw,100px);font-weight:400;line-height:.85;letter-spacing:0;text-align:center;margin-bottom:28px}
 </style>
 </head>
 <body>
@@ -809,11 +810,9 @@ function viewHistory(){
 var GEAR='<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>';
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
-  var top=eyeText(st.eyeTop,st.customTop);
-  if(top)wrap.appendChild(h('div',{class:'hdate'+(st.eyeTop==='quote'?' eq':''),text:top}));
-  var title=(st.title||'').trim()||'WORKOUT TRACKER';
-  var len=title.length, fs=len<=16?12.5:len<=26?9.5:7.5;
-  wrap.appendChild(h('div',{class:'htitle home-title',style:'font-size:calc(var(--u)*'+fs+')',text:title}));
+  wrap.appendChild(h('div',{class:'htitle home-title'},[
+    h('div',{text:'GYM'}),h('div',{text:'LOG'})
+  ]));
   var B=[['📅','Schedule','plan','c1'],['🏋️','Workouts','today','c3'],['📈','Activity History','hist','c2'],['💪','Muscle Map','muscle','c1']];
   var grid=h('div',{class:'home-grid'});
   grid.appendChild(h('button',{class:'ab c3 wide',onclick:function(){tab='log';render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:'📝'}),h('div',{class:'alb',text:'Log a Session'})]));
@@ -962,16 +961,9 @@ function viewSettings(){
   root.appendChild(seg([['home','Home'],['look','Look'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='home'){
-    var ti=h('input',{type:'text',value:st.title,placeholder:'WORKOUT TRACKER',maxlength:'40'});
-    ti.addEventListener('input',function(){st.title=ti.value;saveSettings();});
-    card.appendChild(fld('Home page title',ti));
     var nm=h('input',{type:'text',value:st.name,placeholder:'Used in the greeting',maxlength:'30'});
     nm.addEventListener('input',function(){st.name=nm.value;saveSettings();});
     card.appendChild(fld('Your name',nm));
-    var ct=h('input',{type:'text',value:st.customTop,placeholder:'Your own text',maxlength:'80',style:'margin-top:8px;display:'+(st.eyeTop==='custom'?'block':'none')});
-    ct.addEventListener('input',function(){st.customTop=ct.value;saveSettings();});
-    var tw=h('div',{},[eyeSelect(st.eyeTop,function(v){st.eyeTop=v;saveSettings();render();}),ct]);
-    card.appendChild(fld('Line above the title',tw));
     var cb=h('input',{type:'text',value:st.customBottom,placeholder:'Your own text',maxlength:'80',style:'margin-top:8px;display:'+(st.eyeBottom==='custom'?'block':'none')});
     cb.addEventListener('input',function(){st.customBottom=cb.value;saveSettings();});
     var bw=h('div',{},[eyeSelect(st.eyeBottom,function(v){st.eyeBottom=v;saveSettings();render();}),cb]);
