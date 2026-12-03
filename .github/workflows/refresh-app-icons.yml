@@ -19,9 +19,7 @@ jobs:
           import re
           from pathlib import Path
           N=1024
-          im=Image.new('RGB',(N,N))
-          a=(36,73,124); b=(27,56,95)
-          im.putdata([tuple(round(a[i]+(b[i]-a[i])*max(0,min(1,(.26*x+.97*y)/(1.23*(N-1))))) for i in range(3)) for y in range(N) for x in range(N)])
+          im=Image.new('RGB',(N,N),'#1B385F')
           d=ImageDraw.Draw(im)
           for size in range(350,30,-1):
               f=ImageFont.truetype('Gerion-Demo.otf',size)
