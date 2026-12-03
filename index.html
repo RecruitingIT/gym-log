@@ -1240,7 +1240,7 @@ document.addEventListener('visibilitychange',function(){
 window.addEventListener('pagehide',touchGymActivity);
 window.addEventListener('pageshow',function(e){if(e.persisted)resumeGymSplash();});
 ['pointerdown','keydown','touchstart'].forEach(function(event){document.addEventListener(event,function(){if(Date.now()-splashLast>1000)touchGymActivity();},{passive:true});});
-resumeGymSplash();
+if(!document.hidden){showGymSplash();touchGymActivity();}else{splashLast=0;}
 
 init();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
