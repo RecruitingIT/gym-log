@@ -676,11 +676,12 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg)card.appendChild(h('div',{class:'hint',text:sg}));
-    card.appendChild(h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]));
+    var labels=h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]);
+    card.appendChild(labels);
     function pending(){return ex.sets.some(function(x){return x.ok===false&&(x.w||x.r)});}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(x.w||x.r)});}
     var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);stopRest();render();}});
-    var addBtn=h('button',{class:'btn',text:'+ Add set',onclick:function(){
+    var addBtn=h('button',{class:'btn',text:'Start',onclick:function(){
       if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&(x.w||x.r))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw)rw.querySelector('input').focus();return;}
@@ -690,7 +691,8 @@ function exCard(root,ses,key,tk,u,day,ex){
       base.ok=false;ex.sets.push(base);saveSession(key);render();}});
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
-      addBtn.textContent=pd?'Enter':'+ Add set';addBtn.className=pd?'btn pri':'btn';
+      labels.style.display=ex.sets.length?'':'none';
+      addBtn.textContent=pd?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.className=pd?'btn pri':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
     }
