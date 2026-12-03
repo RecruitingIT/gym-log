@@ -304,7 +304,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .set .incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
 .add-set-outline{outline:2px solid var(--acc);outline-offset:-2px}
 .rest{isolation:isolate;overflow:hidden;background:#b34700;height:clamp(105px,19vh,150px)}
-.rest::before{content:'';position:absolute;inset:0;background:#ff7a1a;transform:scaleX(var(--rest-progress,1));transform-origin:left center;will-change:transform;z-index:-1;pointer-events:none}
+.rest::before{content:'';position:absolute;inset:0;background:#ff7a1a;transform:translate3d(calc((var(--rest-progress,1) - 1)*100%),0,0);will-change:transform;z-index:-1;pointer-events:none}
 .blue-snow .rest{background:#24497C}.blue-snow .rest::before{background:#FAA944}
 .rest #restT{font-size:clamp(44px,12vw,76px)}
 .rest.rest-top,.rest-change.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
@@ -406,6 +406,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .home-grid .alb{display:flex;flex-direction:column;align-items:center;line-height:1.12}.home-grid .alb span{display:block;white-space:nowrap}
 #app>.homewrap .home-title{transform:translateY(var(--title-offset,-12px))}
 body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-session{filter:saturate(.35) brightness(.65);opacity:.45!important;transition:filter .2s,opacity .2s}
+.rest::before{transition:transform 100ms linear;backface-visibility:hidden}
 </style>
 </head>
 <body>
@@ -501,11 +502,11 @@ function positionRest(){
   if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
   el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
 }
-function stopRest(){document.body.classList.remove('rest-timer-visible');restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
+function stopRest(){document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
 function startRest(){
   var secs=+S.settings.restSecs;if(!secs)return;document.body.classList.add('rest-timer-visible');
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;
-  var el=document.getElementById('rest');el.style.display='flex';el.style.background='';restChange.style.display='block';
+  var el=document.getElementById('rest');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';restChange.style.display='block';
   restAlarm=setTimeout(updRest,restTotal);updRest();
 }
 function updRest(){
