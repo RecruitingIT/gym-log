@@ -538,7 +538,7 @@ function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arm
 function reconcileScheduleDay(day,oldPlan){
   var p=planFor(day),names=new Set(p.ex.map(function(x){return x[0];})),oldNames=new Set((oldPlan.ex||[]).map(function(x){return x[0];}));
   Object.keys(S.sessions).forEach(function(k){
-    var s=S.sessions[k];if(k.slice(0,10)!==todayKey()||s.day!==day||s.sessionSubmitted||s.deleted)return;
+    var s=S.sessions[k];if(k.slice(0,10)!==todayKey()||s.day!==day||isAdHoc(s)||s.sessionSubmitted||s.deleted)return;
     s.exercises=(s.exercises||[]).filter(function(e){return names.has(e.name)||!oldNames.has(e.name)||(e.sets||[]).length>0;});
     s.exercises.forEach(function(e){var x=p.ex.find(function(x){return x[0]===e.name;});if(x)e.target=x[2];});
     s.title=p.title;saveSession(k);
@@ -685,7 +685,12 @@ function cardiosOf(ses){
   return ses.cardios;
 }
 function hasData(s){return (s.exercises||[]).some(function(e){return e.sets&&e.sets.some(function(x){return x.w||x.r})})||cardioList(s).length>0;}
+function isAdHoc(s){return s.source==='adhoc'||(!s.source&&s.title==='Session');}
 function getSession(key,day){
+  var date=key.slice(0,10), legacy=S.sessions[date+'-'+day]||S.sessions[date];
+  key=date+'-scheduled-'+day;
+  if(!S.sessions[key]&&legacy&&!legacy.deleted&&!legacy.sessionSubmitted&&!isAdHoc(legacy)&&legacy.day===day){key=S.sessions[date+'-'+day]===legacy?date+'-'+day:date;}
+
   if(!S.sessions[key]||S.sessions[key].day!==day){
     var existing=S.sessions[key];
     if(existing&&existing.day!==day&&existing.exercises&&existing.exercises.some(function(e){return e.sets.some(function(s){return s.w||s.r||s.e})})){key=key+'-'+day;if(S.sessions[key])return getSession(key,day);}
@@ -693,7 +698,7 @@ function getSession(key,day){
     S.sessions[key]={day:day,date:key.slice(0,10),title:p.title,unit:U(),cardios:[],note:'',exercises:p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]}})};
   }
   if(S.sessions[key].deleted){var p0=planFor(day);S.sessions[key]={day:day,date:key.slice(0,10),title:p0.title,unit:U(),cardios:[],note:'',exercises:[]};}
-  var ses2=S.sessions[key];
+  var ses2=S.sessions[key];ses2.source='scheduled';
   var p2=planFor(day);
   p2.ex.forEach(function(x){if((ses2.removed||[]).indexOf(x[0])>=0)return;if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
   // Keep scheduled exercises in schedule order without replacing logged sets.
@@ -1031,7 +1036,7 @@ function submitSessionButton(root,ses,key,day){
       var archived=clone(ses);archived.sessionSubmitted=true;archived.sessionSubmittedAt=Date.now();
       archived.exercises.forEach(function(e){if(e.sets.some(function(s){return s.ok!==false&&(s.w||s.r);}))e.done=true;e.active=false;});
       var p=day?planFor(day):null;
-      var fresh={day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]};}):[]};
+      var fresh={source:day?'scheduled':'adhoc',day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]};}):[]};
       clearTimeout(timers[key]);
       S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
       S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
@@ -1055,7 +1060,7 @@ function viewToday(){
   var tk=todayKey(), td=todayDay(), u=U();
   if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
   var root=h('div',{class:'ctr'});
-  root.appendChild(h('h1',{class:'bigh',text:'SESSION TRACKER'}));
+  root.appendChild(h('h1',{class:'bigh',text:'WORKOUTS'}));
   function navDay(step){var i=selDay?DAYS.indexOf(selDay):(step>0?-1:DAYS.length);selDay=DAYS[(i+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
   function banner(txt){
     var t=h('div',{class:'dtxt'});
@@ -1107,16 +1112,18 @@ function logCardioTile(ses,key,tk){
   return c;
 }
 function viewLog(){
-  var tk=todayKey(), td=todayDay(), u=U(), now=new Date();
-  if(!S.sessions[tk]||S.sessions[tk].deleted)S.sessions[tk]={day:td,date:tk,title:'Session',unit:u,cardios:[],note:'',exercises:[]};
-  var ses=S.sessions[tk], key=tk;
+  var tk=todayKey(), td=todayDay(), u=U(), now=new Date(), key=tk+'-adhoc';
+  if(!S.sessions[key]&&S.sessions[tk]&&isAdHoc(S.sessions[tk])&&!S.sessions[tk].deleted&&!S.sessions[tk].sessionSubmitted)key=tk;
+  if(!S.sessions[key]||S.sessions[key].deleted)S.sessions[key]={source:'adhoc',day:td,date:tk,title:'Session',unit:u,cardios:[],note:'',exercises:[]};
+  var ses=S.sessions[key];ses.source='adhoc';
   if(!ses.exercises)ses.exercises=[];
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){(e.sets||[]).forEach(function(x){if(x.w)x.w=conv(x.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
   var root=h('div',{class:'ctr'});
-  root.appendChild(h('h1',{class:'bigh',text:'SESSION TRACKER'}));
+  root.appendChild(h('h1',{class:'bigh',text:'LOG A SESSION'}));
   root.appendChild(h('div',{class:'dayban',style:'justify-content:center;padding:14px 8px'},[h('div',{class:'dtxt'},[
     h('span',{class:'dd',text:now.toLocaleDateString('en-GB',{weekday:'long'})}),
     h('span',{class:'df',style:'display:block;font-size:15px;font-weight:600',text:now.toLocaleDateString('en-GB',{day:'numeric',month:'long'})})])]));
+  root.appendChild(h('div',{class:'sub',text:'Ad-hoc workout · independent of your schedule'}));
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
@@ -1437,6 +1444,7 @@ function viewPlan(){
   var root=h('div',{class:'schedule-page'});
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
   root.appendChild(h('h1',{text:'Schedule'}));
+  root.appendChild(h('div',{class:'sub',text:'Plan your training week. Complete scheduled sessions in Workouts.'}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
   function go(step){if(!step)return;scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var page=document.querySelector('.schedule-page');if(!page)return;var direction=step>0?1:-1;page.querySelectorAll('.schedule-workout,.schedule-day .pgd').forEach(function(el){el.animate([{transform:'translateX('+(direction*36)+'px)',opacity:.25},{transform:'translateX(0)',opacity:1}],{duration:250,easing:'cubic-bezier(.22,.75,.25,1)'});});}
   var dots=h('div',{class:'dots'});
@@ -1460,7 +1468,7 @@ function viewPlan(){
       h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
     ]));
     var tk=todayKey();
-    var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
+    var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !isAdHoc(s)&&!s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
     card.appendChild(title);
     if(editing)card.appendChild(workoutTiming(p,function(t,c){S.plan[d].duration=t;S.plan[d].cardioMinutes=c;savePlan();render();}));else if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
