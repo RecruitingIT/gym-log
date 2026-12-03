@@ -331,6 +331,11 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .training-plan-page.compact .training-preview{margin-top:4px}
 .training-plan-page.compact .training-preview summary{padding:3px 0;font-size:14px}
 .training-plan-page.compact .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;padding:12px;box-shadow:0 3px 12px #0005}
+@keyframes recovery-slide-on{0%{transform:translateX(0)}65%{transform:translateX(27px) scaleX(.94)}82%{transform:translateX(22px)}100%{transform:translateX(24px)}}
+@keyframes recovery-slide-off{0%{transform:translateX(24px)}65%{transform:translateX(-3px) scaleX(.94)}82%{transform:translateX(2px)}100%{transform:translateX(0)}}
+.training-recovery-switch.bounce-on::after{animation:recovery-slide-on .38s ease-out}
+.training-recovery-switch.bounce-off::after{animation:recovery-slide-off .38s ease-out}
+@media(prefers-reduced-motion:reduce){.training-recovery-switch::after{animation:none!important;transition:none}}
 </style>
 </head>
 <body>
@@ -1128,7 +1133,7 @@ function viewTrainingPlan(){
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
   if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
     h('span',{text:'Include Active Recovery days?'}),
-    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();}})
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
   ]));
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
