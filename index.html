@@ -411,6 +411,18 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .gs-loading{font-family:Gerion,sans-serif;font-size:clamp(24px,7vw,36px);color:#FAA944}
 .gs-dots span{animation:gsLoadingDot 1.2s steps(1,end) infinite}.gs-dots span:nth-child(2){animation-name:gsLoadingDot2}.gs-dots span:nth-child(3){animation-name:gsLoadingDot3}
 @keyframes gsLoadingDot{0%{opacity:0}25%,100%{opacity:1}}@keyframes gsLoadingDot2{0%{opacity:0}50%,100%{opacity:1}}@keyframes gsLoadingDot3{0%{opacity:0}75%,100%{opacity:1}}
+
+.gym-lift-row{overflow:visible}
+.gym-lift-word{display:inline-block;position:relative;white-space:nowrap;transform-origin:center bottom}
+.gym-lift-y{display:inline-block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.gym-lift-bar{position:absolute;left:50%;bottom:88%;width:132%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
+.gym-lift-bar svg{width:100%;height:auto;overflow:visible}
+.gym-lifting{animation:gymLiftMotion 2.8s both}
+.gym-lifting .gym-lift-bar{animation:gymBarShow 2.8s both}
+.gym-lifting .gym-lift-y{transform-origin:50% 85%;animation:gymYStrain 2.8s both}
+@keyframes gymBarShow{0%{opacity:0}7%,88%{opacity:1}100%{opacity:0}}
+@keyframes gymLiftMotion{0%,12%{transform:translateY(0)}17%{transform:translate(-1px,1px)}22%{transform:translate(1px,-1px)}27%{transform:translate(-1px,0)}32%{transform:translate(1px,-2px)}39%{transform:translateY(calc(var(--lift-height)*-.12))}46%{transform:translateY(calc(var(--lift-height)*-.07))}55%{transform:translateY(calc(var(--lift-height)*-.30))}62%{transform:translateY(calc(var(--lift-height)*-.24))}69%,78%{transform:translateY(calc(var(--lift-height)*-1))}86%{transform:translateY(2px)}91%,100%{transform:translateY(0)}}
+@keyframes gymYStrain{0%,12%,69%,100%{transform:none}17%,27%,37%,47%,57%{transform:skewX(-2deg) scaleX(1.025)}22%,32%,42%,52%,62%{transform:skewX(2deg) scaleX(.975)}}
 </style>
 </head>
 <body>
@@ -1607,10 +1619,27 @@ function dumbbellIcon(){
   el.innerHTML='<svg viewBox="0 0 64 64" width="1em" height="1em" aria-hidden="true" style="display:block;transform:scale(1.22)"><g transform="rotate(-35 32 32)" stroke="#596675" stroke-width="2" stroke-linejoin="round"><rect x="9" y="28" width="46" height="8" rx="3" fill="#c5cdd6"/><rect x="7" y="20" width="8" height="24" rx="3" fill="#8b99a8"/><rect x="15" y="14" width="11" height="36" rx="3" fill="#b5c1ce"/><rect x="38" y="14" width="11" height="36" rx="3" fill="#b5c1ce"/><rect x="49" y="20" width="8" height="24" rx="3" fill="#8b99a8"/></g></svg>';
   return el;
 }
+function gymLiftTitle(){
+  var row=h('div',{class:'gym-lift-row'}),word=h('span',{class:'gym-lift-word'}),g=h('span',{text:'G'}),y=h('span',{text:'Y',class:'gym-lift-y'}),m=h('span',{text:'M'});
+  word.append(g,y,m);row.appendChild(word);
+  var bar=h('span',{class:'gym-lift-bar','aria-hidden':'true'});
+  bar.innerHTML='<svg viewBox="0 0 360 50" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="liftSteel" x2="0" y2="1"><stop stop-color="#f1f5fa"/><stop offset=".5" stop-color="#8997a8"/><stop offset="1" stop-color="#dce6f1"/></linearGradient></defs><rect x="3" y="21" width="354" height="8" rx="4" fill="url(#liftSteel)"/><g fill="#344253" stroke="#a8b6c6" stroke-width="1.5"><rect x="15" y="9" width="9" height="32" rx="3"/><rect x="25" y="3" width="13" height="44" rx="3"/><rect x="39" y="0" width="15" height="50" rx="3"/><rect x="306" y="0" width="15" height="50" rx="3"/><rect x="322" y="3" width="13" height="44" rx="3"/><rect x="336" y="9" width="9" height="32" rx="3"/></g></svg>';
+  word.appendChild(bar);
+  var taps=0,last=0,busy=false;
+  y.addEventListener('click',function(e){
+    e.preventDefault();var now=Date.now();taps=now-last<450?taps+1:1;last=now;
+    if(taps!==3||busy)return;taps=0;busy=true;
+    var height=y.getBoundingClientRect().height;
+    word.style.setProperty('--lift-height',(height/3)+'px');
+    word.classList.add('gym-lifting');
+    setTimeout(function(){word.classList.remove('gym-lifting');busy=false;},2800);
+  });
+  return row;
+}
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'htitle home-title'},[
-    h('div',{text:'GYM'}),h('div',{text:'LOG'})
+    gymLiftTitle(),h('div',{text:'LOG'})
   ]));
   var B=[['📅',['Training','Schedule'],'plan','c1'],['📝',['Ad-hoc','Workout'],'log','c3'],['📈',['Activity','History'],'hist','c2'],['💪',['Muscle','Map'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
