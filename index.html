@@ -207,17 +207,17 @@ button.tile {
 
 
 #gym-splash{position:fixed;inset:0;z-index:9999;background:linear-gradient(165deg,var(--g0),var(--g1));display:grid;place-items:center;overflow:hidden;isolation:isolate}
-.gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 4.2s both;isolation:isolate}
+.gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 4.7s both;isolation:isolate}
 .gs-figure img,.gs-figure svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.gs-figure svg{mix-blend-mode:color;animation:gsActivate 4.2s linear both}
-.gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:#FAA944;box-shadow:0 0 14px 3px #FAA944;animation:gsScan 4.2s linear both}
+.gs-figure svg{mix-blend-mode:color;animation:gsActivate 4.7s both}
+.gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:#FAA944;box-shadow:0 0 14px 3px #FAA944;animation:gsScan 4.7s both}
 .gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:clamp(72px,24vw,140px);font-weight:400;line-height:.85;letter-spacing:0}
-.gs-gym{color:#FAA944;animation:gsGym 4.2s both}.gs-log{color:#DCE6F1;animation:gsLog 4.2s both}
-@keyframes gsFigure{0%{opacity:0;transform:scale(.94)}9%,59%{opacity:1;transform:scale(1) translateX(0)}75%,100%{opacity:1;transform:translateX(130vw)}}
-@keyframes gsActivate{0%,9%{clip-path:inset(0 0 100% 0)}59%,100%{clip-path:inset(0 0 0 0)}}
-@keyframes gsScan{0%,8%{top:0;opacity:0}9%{top:0;opacity:1}59%{top:100%;opacity:1}60%,100%{top:100%;opacity:0}}
-@keyframes gsGym{0%,59%{transform:translateX(-130vw);opacity:0}60%{opacity:1}75%,100%{transform:translateX(0);opacity:1}}
-@keyframes gsLog{0%,75%{transform:translateX(130vw);opacity:0}76%{opacity:1}95%,100%{transform:translateX(0);opacity:1}}
+.gs-gym{color:#FAA944;animation:gsGym 4.7s both}.gs-log{color:#DCE6F1;animation:gsLog 4.7s both}
+@keyframes gsFigure{0%{opacity:0;transform:scale(.94)}8%,63.64%{opacity:1;transform:scale(1) translateX(0)}77.66%,100%{opacity:1;transform:translateX(130vw)}}
+@keyframes gsActivate{0%,8%{clip-path:inset(0 0 100% 0);animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,100%{clip-path:inset(0 0 0 0)}}
+@keyframes gsScan{0%,7%{top:0;opacity:0}8%{top:0;opacity:1;animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,63.64%{top:100%;opacity:1}64.5%,100%{top:100%;opacity:0}}
+@keyframes gsGym{0%,63.64%{transform:translateX(-130vw);opacity:0}64%{opacity:1}77.66%,100%{transform:translateX(0);opacity:1}}
+@keyframes gsLog{0%,77.66%{transform:translateX(130vw);opacity:0}78%{opacity:1}95.5%,100%{transform:translateX(0);opacity:1}}
 body.gs-running #app .home-title{visibility:hidden}
 body.gs-running #app .home-grid,body.gs-running #app .home-account,body.gs-running #app .cog,body.gs-running #app .hcap{opacity:0}
 body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal #app .cog,body.gs-reveal #app .hcap{opacity:1;transition:opacity .55s ease}
@@ -1244,7 +1244,7 @@ function showGymSplash(){
       target.style.visibility='visible';brand.style.visibility='hidden';
       setTimeout(function(){target.style.visibility='';finish();},600);
     },680);
-  },reduced?350:4200);
+  },reduced?350:4700);
 }
 function touchGymActivity(){splashLast=Date.now();lsSet('gl-last-active',String(splashLast));}
 function resumeGymSplash(){
