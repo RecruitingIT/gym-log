@@ -817,7 +817,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       }});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){
         if(s.ok!==false&&(s.w||s.r))return;
-        function removeSet(){var pos=ex.sets.indexOf(s);if(pos>=0)ex.sets.splice(pos,1);saveSession(key);render();}
+        function removeSet(){var pos=ex.sets.indexOf(s);if(pos>=0)ex.sets.splice(pos,1);if(!ex.sets.length){ex.active=false;ex.done=false;stopRest();}saveSession(key);render();}
         if(String(s.w??'').trim()===''&&String(s.r??'').trim()===''&&!Number(s.e)){removeSet();return;}
         var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Delete Set?'});
         function close(){overlay.remove();document.removeEventListener('keydown',escape);}
