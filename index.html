@@ -1460,10 +1460,11 @@ function viewPlan(){
   [planDay].forEach(function(d){
     var editing=scheduleEditDay===d;
     var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
+    var hasWorkout=p.ex.length>0||p.cardioMinutes>0;
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
     title.readOnly=!editing;
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
-    card.appendChild(h('div',{class:'row schedule-workout-top'},[
+    if(hasWorkout)card.appendChild(h('div',{class:'row schedule-workout-top'},[
       h('button',{class:'btn pri',text:'Start workout',onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=d;tab='today';render();window.scrollTo(0,0);}}),
       h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
     ]));
@@ -1471,7 +1472,7 @@ function viewPlan(){
     var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !isAdHoc(s)&&!s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
     card.appendChild(title);
-    if(editing)card.appendChild(workoutTiming(p,function(t,c){S.plan[d].duration=t;S.plan[d].cardioMinutes=c;savePlan();render();}));else if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
+    if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
       exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
@@ -1487,14 +1488,14 @@ function viewPlan(){
     var r=h('div',{class:'row',style:'margin-top:6px'});
     var sets=h('input',{type:'number',inputmode:'numeric',placeholder:'Sets',value:'3',style:'width:70px'});
     var reps=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12',style:'flex:1'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
+    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
     r.appendChild(sets);r.appendChild(reps);r.appendChild(add);
-    if(editing){
+    if(editing||!hasWorkout){
       if(scheduleAddOpen){
         var addTile=h('div',{class:'schedule-add-tile'});
         addTile.appendChild(n);addTile.appendChild(cust);addTile.appendChild(r);
         card.appendChild(addTile);
-      }else card.appendChild(h('button',{class:'btn pri schedule-add-button',text:'Add exercise',onclick:function(){scheduleAddOpen=true;render();}}));
+      }else card.appendChild(h('button',{class:'btn pri schedule-add-button',text:'Add exercise',onclick:function(){scheduleEditDay=d;scheduleAddOpen=true;render();}}));
     }
     root.appendChild(card);
   });
