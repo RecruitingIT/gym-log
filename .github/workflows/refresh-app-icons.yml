@@ -21,12 +21,12 @@ jobs:
           N=1024
           im=Image.new('RGB',(N,N),'#1B385F')
           d=ImageDraw.Draw(im)
-          for size in range(350,30,-1):
+          for size in range(450,30,-1):
               f=ImageFont.truetype('Gerion-Demo.otf',size)
               boxes=[d.textbbox((0,0),t,font=f) for t in ('GYM','LOG')]
               widths=[q[2]-q[0] for q in boxes]
               heights=[q[3]-q[1] for q in boxes]
-              if max(widths)<=560 and sum(heights)+18<=560: break
+              if max(widths)<=700 and sum(heights)+18<=650: break
           y=(N-sum(heights)-18)/2
           for t,q,w,h,col in zip(('GYM','LOG'),boxes,widths,heights,('#FAA944','#DCE6F1')):
               d.text(((N-w)/2-q[0],y-q[1]),t,font=f,fill=col)
