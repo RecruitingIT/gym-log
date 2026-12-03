@@ -388,6 +388,9 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 #app>.homewrap{flex:1;min-height:0;padding:0;--home-width:min(78vw,390px,max(0px,calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .54)))}
 #app>.home-account{flex:none}
 .weekly-preview-heading{font-size:23px;line-height:1.2;font-weight:750}
+.weekly-preview-heading{margin-bottom:5px}
+.weekly-preview-timing{font-size:13px;color:var(--mut);margin-bottom:12px}
+.training-plan-preview-page .training-preview details .pe,.training-plan-preview-page .training-preview details .pe .small{color:#FAA944}
 </style>
 </head>
 <body>
@@ -1266,10 +1269,12 @@ function viewTrainingPreview(){
     ]));
   }
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
+  var standardDay=DAYS.map(function(day){return plan[day];}).find(function(p){return p.duration!=null&&p.title!=='Active recovery';});
+  if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Training days':'')}));
   DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
-    details.appendChild(h('div',{class:'small',text:timingText(p)}));
+    if(p.title==='Active recovery')details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:p.title==='Active recovery'?'Easy walking or mobility; no scheduled weights.':'No scheduled weights.'}));
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
