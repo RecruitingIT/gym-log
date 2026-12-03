@@ -405,6 +405,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .schedule-workout-link:disabled{opacity:.35;cursor:default;pointer-events:none}
 .home-grid .alb{display:flex;flex-direction:column;align-items:center;line-height:1.12}.home-grid .alb span{display:block;white-space:nowrap}
 #app>.homewrap .home-title{transform:translateY(var(--title-offset,-12px))}
+body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-session{filter:saturate(.35) brightness(.65);opacity:.45!important;transition:filter .2s,opacity .2s}
 </style>
 </head>
 <body>
@@ -500,9 +501,9 @@ function positionRest(){
   if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
   el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
 }
-function stopRest(){restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
+function stopRest(){document.body.classList.remove('rest-timer-visible');restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
 function startRest(){
-  var secs=+S.settings.restSecs;if(!secs)return;
+  var secs=+S.settings.restSecs;if(!secs)return;document.body.classList.add('rest-timer-visible');
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;
   var el=document.getElementById('rest');el.style.display='flex';el.style.background='';restChange.style.display='block';
   restAlarm=setTimeout(updRest,restTotal);updRest();
