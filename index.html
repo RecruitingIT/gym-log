@@ -714,8 +714,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg&&ex.sets.length)card.appendChild(h('div',{class:'hint',text:sg}));
-    var labels=h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]);
-    card.appendChild(labels);
+
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
     function complete(x){return String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
     function incomplete(){return ex.sets.some(function(x){return x.ok===false&&!complete(x);});}
@@ -732,20 +731,20 @@ function exCard(root,ses,key,tk,u,day,ex){
       base.ok=false;ex.sets.push(base);saveSession(key);render();}});
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
-      labels.style.display=ex.sets.length?'':'none';
+
       addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
     }
     card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
-      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?String(s.w):u});
-      var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r):'reps'});
+      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?String(s.w)+' '+u:(u==='kg'?'KGs':'Lbs')});
+      var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' reps':'Reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
       function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';}
       updN();
-      function choose(button,field,value){s[field]=String(value);button.textContent=String(value);s.ok=false;saveSession(key);updN();refreshBtns();}
+      function choose(button,field,value){s[field]=String(value);button.textContent=String(value)+' '+(field==='w'?u:'reps');s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
         var rect=kg.getBoundingClientRect(),step=rect.height,initial=String(s.w??'')!==''?Number(s.w):20;
         var max=Math.max(u==='kg'?300:660,Math.ceil(initial+20));
@@ -774,7 +773,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         for(let n=6;n<=14;n++)menu.appendChild(h('button',{class:'set-value'+(Number(s.r)===n?' selected':''),text:String(n),onclick:function(){choose(rp,'r',n);overlay.remove();}}));
         overlay.appendChild(menu);overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});document.body.appendChild(overlay);
       });
-      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){
+      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Effort',onclick:function(){
         var rect=eb.getBoundingClientRect();
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
