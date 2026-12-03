@@ -1,0 +1,47 @@
+name: Refresh Gym Log icons
+on:
+  push:
+    paths:
+      - '.github/workflows/refresh-app-icons.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Render icons
+        run: |
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont
+          import re
+          from pathlib import Path
+          N=1024
+          im=Image.new('RGB',(N,N))
+          a=(36,73,124); b=(27,56,95)
+          im.putdata([tuple(round(a[i]+(b[i]-a[i])*max(0,min(1,(.26*x+.97*y)/(1.23*(N-1))))) for i in range(3)) for y in range(N) for x in range(N)])
+          d=ImageDraw.Draw(im)
+          for size in range(350,30,-1):
+              f=ImageFont.truetype('Gerion-Demo.otf',size)
+              boxes=[d.textbbox((0,0),t,font=f) for t in ('GYM','LOG')]
+              widths=[q[2]-q[0] for q in boxes]
+              heights=[q[3]-q[1] for q in boxes]
+              if max(widths)<=560 and sum(heights)+18<=560: break
+          y=(N-sum(heights)-18)/2
+          for t,q,w,h,col in zip(('GYM','LOG'),boxes,widths,heights,('#FAA944','#DCE6F1')):
+              d.text(((N-w)/2-q[0],y-q[1]),t,font=f,fill=col)
+              y+=h+18
+          for n in (180,192,512):
+              im.resize((n,n),Image.Resampling.LANCZOS).save(f'icon-{n}.png')
+          p=Path('sw.js')
+          p.write_text(re.sub(r'gymlog-v(\d+)',lambda m:'gymlog-v'+str(int(m[1])+1),p.read_text(),count=1))
+          PY
+      - name: Publish icons
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add icon-180.png icon-192.png icon-512.png sw.js
+          git commit -m "Publish branded Gym Log app icons"
+          git push
