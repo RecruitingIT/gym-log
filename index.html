@@ -422,13 +422,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var FULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
 var EFF=[null,'Easy','Good','Hard','Grind','Fail'];
-var DEFAULT_PLAN={
- Mon:{title:'Chest',ex:[['Bench press',4,'6-10'],['Incline dumbbell press',3,'8-12'],['Cable fly',3,'12-15'],['Push-ups',2,'to failure']]},
- Tue:{title:'Shoulders',ex:[['Seated dumbbell press',4,'6-10'],['Lateral raise',4,'12-15'],['Rear delt fly',3,'12-15'],['Face pull',3,'12-15']]},
- Wed:{title:'Arms',ex:[['Barbell curl',3,'8-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',3,'10-12'],['Overhead triceps extension',3,'10-12']]},
- Thu:{title:'Chest + Shoulders',ex:[['Incline barbell press',4,'6-10'],['Machine chest press',3,'10-12'],['Arnold press',3,'8-12'],['Cable lateral raise',3,'12-15']]},
- Fri:{title:'Arms + Finisher',ex:[['Cable curl',3,'10-12'],['Dips',3,'8-12'],['Preacher curl',3,'10-12'],['Rope pushdown',3,'12-15']]}
-};
+var DEFAULT_PLAN={Mon:{title:'Rest day',ex:[]},Tue:{title:'Rest day',ex:[]},Wed:{title:'Rest day',ex:[]},Thu:{title:'Rest day',ex:[]},Fri:{title:'Rest day',ex:[]},Sat:{title:'Rest day',ex:[]},Sun:{title:'Rest day',ex:[]}};
 var LIB={
  'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Machine chest press','Pec deck'],
  'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Upright row','Shrugs'],
