@@ -417,11 +417,19 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .gym-lift-y{display:inline-block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .gym-lift-bar{position:absolute;left:50%;bottom:88%;width:132%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
 .gym-lift-bar svg{width:100%;height:auto;overflow:visible}
-.gym-lifting{animation:gymLiftMotion 2.8s both}
-.gym-lifting .gym-lift-bar{animation:gymBarShow 2.8s both}
-.gym-lifting .gym-lift-y{transform-origin:50% 85%;animation:gymYStrain 2.8s both}
+.gym-lift-side{display:inline-block}
+.gym-lift-y{position:relative}
+.gym-lift-arms{position:absolute;inset:0;visibility:hidden;clip-path:inset(0 0 48% 0);transform-origin:50% 52%;pointer-events:none}
+.gym-lifting .gym-lift-y{color:transparent!important}
+.gym-lifting .gym-lift-y::after{content:'Y';position:absolute;inset:0;color:#FAA944;clip-path:inset(52% 0 0 0)}
+.gym-lifting .gym-lift-arms{visibility:visible;color:#FAA944;animation:gymArmExtend 2.8s both}
+.gym-lifting .gym-lift-side{animation:gymLiftMotion 2.8s both}
+@keyframes gymArmExtend{0%,12%,91%,100%{transform:scaleY(1)}17%,27%{transform:scaleY(.99) skewX(-1deg)}22%,32%{transform:scaleY(1.02) skewX(1deg)}39%{transform:scaleY(1.08)}46%{transform:scaleY(1.045)}55%{transform:scaleY(1.19)}62%{transform:scaleY(1.15)}69%,78%{transform:scaleY(1.64)}86%{transform:scaleY(.98)}}
+.gym-lifting .gym-lift-bar{animation:gymBarShow 2.8s both,gymBarLift 2.8s both}
+
 @keyframes gymBarShow{0%{opacity:0}7%,88%{opacity:1}100%{opacity:0}}
 @keyframes gymLiftMotion{0%,12%{transform:translateY(0)}17%{transform:translate(-1px,1px)}22%{transform:translate(1px,-1px)}27%{transform:translate(-1px,0)}32%{transform:translate(1px,-2px)}39%{transform:translateY(calc(var(--lift-height)*-.12))}46%{transform:translateY(calc(var(--lift-height)*-.07))}55%{transform:translateY(calc(var(--lift-height)*-.30))}62%{transform:translateY(calc(var(--lift-height)*-.24))}69%,78%{transform:translateY(calc(var(--lift-height)*-1))}86%{transform:translateY(2px)}91%,100%{transform:translateY(0)}}
+@keyframes gymBarLift{0%,12%{transform:translate(-50%,0)}17%{transform:translate(calc(-50% - 1px),1px)}22%{transform:translate(calc(-50% + 1px),-1px)}27%{transform:translate(calc(-50% - 1px),0)}32%{transform:translate(calc(-50% + 1px),-2px)}39%{transform:translate(-50%,calc(var(--lift-height)*-.12))}46%{transform:translate(-50%,calc(var(--lift-height)*-.07))}55%{transform:translate(-50%,calc(var(--lift-height)*-.30))}62%{transform:translate(-50%,calc(var(--lift-height)*-.24))}69%,78%{transform:translate(-50%,calc(var(--lift-height)*-1))}86%{transform:translate(-50%,2px)}91%,100%{transform:translate(-50%,0)}}
 @keyframes gymYStrain{0%,12%,69%,100%{transform:none}17%,27%,37%,47%,57%{transform:skewX(-2deg) scaleX(1.025)}22%,32%,42%,52%,62%{transform:skewX(2deg) scaleX(.975)}}
 </style>
 </head>
@@ -1621,7 +1629,9 @@ function dumbbellIcon(){
 }
 function gymLiftTitle(){
   var row=h('div',{class:'gym-lift-row'}),word=h('span',{class:'gym-lift-word'}),g=h('span',{text:'G'}),y=h('span',{text:'Y',class:'gym-lift-y'}),m=h('span',{text:'M'});
-  word.append(g,y,m);row.appendChild(word);
+  g.className=m.className='gym-lift-side';
+  var arms=h('span',{class:'gym-lift-arms',text:'Y','aria-hidden':'true'});
+  y.appendChild(arms);word.append(g,y,m);row.appendChild(word);
   var bar=h('span',{class:'gym-lift-bar','aria-hidden':'true'});
   bar.innerHTML='<svg viewBox="0 0 360 50" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="liftSteel" x2="0" y2="1"><stop stop-color="#f1f5fa"/><stop offset=".5" stop-color="#8997a8"/><stop offset="1" stop-color="#dce6f1"/></linearGradient></defs><rect x="3" y="21" width="354" height="8" rx="4" fill="url(#liftSteel)"/><g fill="#344253" stroke="#a8b6c6" stroke-width="1.5"><rect x="15" y="9" width="9" height="32" rx="3"/><rect x="25" y="3" width="13" height="44" rx="3"/><rect x="39" y="0" width="15" height="50" rx="3"/><rect x="306" y="0" width="15" height="50" rx="3"/><rect x="322" y="3" width="13" height="44" rx="3"/><rect x="336" y="9" width="9" height="32" rx="3"/></g></svg>';
   word.appendChild(bar);
