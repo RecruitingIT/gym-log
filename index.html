@@ -314,6 +314,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .session-between>.exercise-ready{border-color:color-mix(in srgb,var(--acc) 30%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 94%,var(--acc)),var(--cardB))}
 .session-between>.exercise-next{border-color:color-mix(in srgb,var(--acc) 65%,var(--line))}
 .session-between>.exercise-next .btn{border-color:var(--acc);background:var(--acc);color:#251603}
+.schedule-progress-warning{margin:8px 0 12px;padding:9px 12px;border:1px solid var(--acc);border-radius:9px;background:color-mix(in srgb,var(--acc) 12%,var(--cardA));color:var(--acc);font-weight:600;text-align:center}
 </style>
 </head>
 <body>
@@ -1202,6 +1203,9 @@ function viewPlan(){
       h('button',{class:'btn pri',text:'Start workout',onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=d;tab='today';render();window.scrollTo(0,0);}}),
       h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
     ]));
+    var tk=todayKey();
+    var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
+    if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
     card.appendChild(title);
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
