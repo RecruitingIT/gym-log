@@ -263,6 +263,13 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-workout:not(.editing) .schedule-exercise{cursor:default}
 .schedule-add-button{display:block;width:100%;margin-top:12px}
 .schedule-add-tile{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.training-grid{display:grid;gap:8px}
+.training-grid-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
+.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
+.training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 </style>
 </head>
 <body>
@@ -803,7 +810,7 @@ function viewLog(){
 
 
 /* ---------- weekly training plan builder ---------- */
-var trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms']};
+var trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
 var TRAIN_GROUPS={
  Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15']],
  Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12']],
@@ -822,7 +829,7 @@ function buildTrainingPlan(d){
   days.forEach(function(day,i){
     // Seven-day schedules include recovery; avoid hard daily work on the same muscles.
     if((days.length===7&&(i===3||i===6))||(days.length>=4&&groups&&groups.length===1&&i%2===1)||(days.length>=4&&d.kind==='preset'&&d.preset==='lower'&&i%2===1)){
-      out[day]={title:'Active recovery',ex:[]};return;
+      out[day]={title:d.activeRecovery!==false?'Active recovery':'Rest day',ex:[]};return;
     }
     var g;
     if(groups){
@@ -866,12 +873,19 @@ function viewTrainingPlan(){
   }
   card.appendChild(fld('Plan type',seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();})));
   if(d.kind==='preset'){
-    card.appendChild(fld('Choose a plan',seg([['full','Full Body'],['upper','Upper Body'],['lower','Lower Body'],['ppl','Push / Pull / Legs']],d.preset,function(v){d.preset=v;redraw();})));
+    var planButtons=seg([['full','Full Body'],['upper','Upper Body'],['lower','Lower Body'],['ppl','Push / Pull / Legs']],d.preset,function(v){d.preset=v;redraw();});
+    planButtons.classList.add('training-grid','training-grid-two');
+    card.appendChild(fld('Choose a plan',planButtons));
   }else{
-    var areas=h('div',{class:'seg'});
+    var areas=h('div',{class:'seg training-grid training-grid-three'});
     Object.keys(TRAIN_GROUPS).forEach(function(g){var on=d.focus.indexOf(g)>=0;areas.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:g,onclick:function(){if(on)d.focus=d.focus.filter(function(x){return x!==g;});else d.focus.push(g);redraw();}}));});
     card.appendChild(fld('Choose focus areas',areas,'Select one or more muscle groups.'));
   }
+  var recoveryOn=d.activeRecovery!==false;
+  card.appendChild(h('div',{class:'training-recovery-row'},[
+    h('span',{text:'Include Active Recovery days?'}),
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',text:recoveryOn?'ON':'OFF',onclick:function(){d.activeRecovery=!recoveryOn;redraw();}})
+  ]));
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
@@ -883,7 +897,7 @@ function viewTrainingPlan(){
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
   });
-  preview.appendChild(h('div',{class:'note',text:'Recovery days are included where appropriate. You can edit exercises after implementing.'}));
+  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Active recovery is off; recovery slots remain rest days. You can edit exercises after implementing.'}));
   root.appendChild(preview);
   root.appendChild(h('button',{class:'training-action',text:'IMPLEMENT',onclick:function(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
@@ -1024,7 +1038,7 @@ function viewPlan(){
   });
   root.appendChild(h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}));
   var actions=h('div',{class:'schedule-training-space'});
-  actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms']};tab='training';render();window.scrollTo(0,0);}}));
+  actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}}));
   root.insertBefore(actions,root.lastChild);
   return root;
 }
