@@ -371,6 +371,12 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .workout-timing input[type=range]:focus-visible{outline:2px solid var(--txt);outline-offset:4px}
 .projected-map-button{width:100%;margin:8px 0 12px;border:2px solid #FAA944}.projected-stage{perspective:900px}.projected-stage>[hidden]{display:none!important}.projected-stage>.card{transform-origin:top center}.projected-map h3{margin:0}.projected-map .mmap-views{margin-top:12px}
 .projected-map-button{font-size:18px}.projected-stage>.card{border:1px solid #FAA944}
+.schedule-page{min-height:0;overflow-x:clip;overflow-y:visible}
+#app:has(.schedule-page){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.schedule-workout:not(.editing) .schedule-more{display:none}
+.schedule-workout:not(.editing) .schedule-exercise{padding:4px 0}
+.schedule-page .schedule-training-space{margin-top:0;padding:12px 0 8px}
+.schedule-page .schedule-workout-top{margin-bottom:8px}
 </style>
 </head>
 <body>
