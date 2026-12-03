@@ -255,6 +255,8 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-ex-dialog input,.schedule-ex-dialog select{margin-top:5px;text-align:left}
 .schedule-ex-dialog .card{max-height:85dvh;overflow:auto}
 .schedule-ex-dialog .card{border:2px solid #FAA944}
+.schedule-exercise{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+.schedule-exercise.schedule-dragging{position:relative;z-index:2;background:var(--cardA);outline:2px solid #FAA944;border-radius:10px;box-shadow:0 5px 15px #0006;cursor:grabbing}
 </style>
 </head>
 <body>
@@ -927,6 +929,40 @@ function scheduleExerciseOptions(day,index){
   overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
   document.addEventListener('keydown',escape);document.body.appendChild(overlay);menu();
 }
+function enableScheduleReorder(list,day){
+  var pending=null,drag=null,timer=null,frame=0,lastY=0;
+  function clear(){clearTimeout(timer);timer=null;pending=null;}
+  function move(y){
+    lastY=y;if(!drag)return;
+    var rows=Array.from(list.children).filter(function(el){return el!==drag.row;});
+    var before=rows.find(function(el){var rect=el.getBoundingClientRect();return y<rect.top+rect.height/2;});
+    if(before)list.insertBefore(drag.row,before);else list.appendChild(drag.row);
+  }
+  function scrollLoop(){
+    if(!drag)return;
+    var edge=70,dy=lastY<edge?-Math.min(12,(edge-lastY)/4):lastY>window.innerHeight-edge?Math.min(12,(lastY-window.innerHeight+edge)/4):0;
+    if(dy){window.scrollBy(0,dy);move(lastY);}
+    frame=requestAnimationFrame(scrollLoop);
+  }
+  function begin(row,y){clear();drag={row:row,original:Array.from(list.children)};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);if(navigator.vibrate)navigator.vibrate(20);}
+  function finish(cancel){
+    clear();if(!drag)return;
+    cancelAnimationFrame(frame);var current=drag;drag=null;current.row.classList.remove('schedule-dragging');
+    if(cancel){current.original.forEach(function(el){list.appendChild(el);});return;}
+    var order=Array.from(list.children).map(function(el){return Number(el.dataset.index);});
+    if(order.some(function(n,i){return n!==i;})){var old=S.plan[day].ex.slice();S.plan[day].ex=order.map(function(n){return old[n];});markCustom(day);savePlan();render();}
+  }
+  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},350);}
+  list.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.closest('button'))return;var row=e.target.closest('.schedule-exercise');if(row)start(row,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  list.addEventListener('touchmove',function(e){var t=e.touches[0];if(drag){if(e.cancelable)e.preventDefault();move(t.clientY);}else if(pending&&Math.hypot(t.clientX-pending.x,t.clientY-pending.y)>10)clear();},{passive:false});
+  list.addEventListener('touchend',function(e){if(drag){if(e.cancelable)e.preventDefault();e.stopPropagation();finish(false);}else clear();},{passive:false});
+  list.addEventListener('touchcancel',function(){finish(true);});
+  list.addEventListener('contextmenu',function(e){if(e.target.closest('.schedule-exercise')&&!e.target.closest('button'))e.preventDefault();});
+  list.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0||e.target.closest('button'))return;var row=e.target.closest('.schedule-exercise');if(!row)return;start(row,e.clientX,e.clientY);list.setPointerCapture(e.pointerId);});
+  list.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;if(drag)move(e.clientY);else if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>10)clear();});
+  list.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')finish(false);});
+  list.addEventListener('pointercancel',function(e){if(e.pointerType!=='touch')finish(true);});
+}
 function viewPlan(){
   var root=h('div',{class:'schedule-page'});
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
@@ -941,16 +977,18 @@ function viewPlan(){
     h('button',{class:'pg',text:'›',onclick:function(){go(1)}})]));
   var sx=0,sy=0;
   root.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-  root.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)go(dx<0?1:-1);},{passive:true});
+  root.addEventListener('touchend',function(e){if(e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)go(dx<0?1:-1);},{passive:true});
   [planDay].forEach(function(d){
     var p=planFor(d), card=h('div',{class:'card'});if(!S.plan[d])S.plan[d]=clone(p);
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
     card.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[h('div',{class:'small',text:FULL[d]}),h('button',{class:'btn pri',text:'Start workout',onclick:function(){selDay=d;tab='today';render();window.scrollTo(0,0);}})]));
     card.appendChild(title);
+    var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
-      card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
+      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
     });
+    card.appendChild(exerciseList);enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel',style:'margin-top:8px'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
     exOptions(n);
