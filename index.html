@@ -1275,8 +1275,11 @@ function viewPlan(){
   function clearSchedule(){
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
     function close(){overlay.remove();}
+    function confirmClear(days){
+      var panel=overlay.querySelector('.card');panel.replaceChildren(h('h3',{text:'Are you sure?'}),h('p',{text:days.length===1?'Clear the schedule for '+FULL[days[0]]+'?':'Clear the schedule for the whole week?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){clear(days);}}),h('button',{class:'btn',text:'No',onclick:close})]));
+    }
     function clear(days){days.forEach(function(d){S.plan[d]={title:'Rest day',ex:[],cleared:true};});savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();}
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Recorded workout sets will be kept.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){clear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){clear(DAYS);}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Recorded workout sets will be kept.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){confirmClear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){confirmClear(DAYS.slice());}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
   root.appendChild(h('div',{class:'row schedule-reset-actions'},[h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}),h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule})]));
