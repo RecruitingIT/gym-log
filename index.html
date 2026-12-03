@@ -1742,26 +1742,18 @@ function dl(name,text,type){var b=new Blob([text],{type:type});var a=document.cr
 function viewSettings(){
   var st=S.settings, root=h('div',{class:'left'});
   root.appendChild(h('h1',{text:'Settings'}));
-  root.appendChild(seg([['home','Home'],['look','Look'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
+  if(setTab!=='train'&&setTab!=='data')setTab='train';
+  root.appendChild(seg([['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
-  if(setTab==='home'){
-    var nm=h('input',{type:'text',value:st.name,placeholder:'Used in the greeting',maxlength:'30'});
-    nm.addEventListener('input',function(){st.name=nm.value;saveSettings();});
-    card.appendChild(fld('Your name',nm));
-    var cb=h('input',{type:'text',value:st.customBottom,placeholder:'Your own text',maxlength:'80',style:'margin-top:8px;display:'+(st.eyeBottom==='custom'?'block':'none')});
-    cb.addEventListener('input',function(){st.customBottom=cb.value;saveSettings();});
-    var bw=h('div',{},[eyeSelect(st.eyeBottom,function(v){st.eyeBottom=v;saveSettings();render();}),cb]);
-    card.appendChild(fld('Line below the buttons',bw));
-
-  }else if(setTab==='look'){
-    var grid=h('div',{class:'tiles'});
-    Object.keys(SCHEMES).forEach(function(k){var c=SCHEMES[k];grid.appendChild(h('button',{class:'tile'+(k===st.scheme?' on':''),style:'background:linear-gradient(135deg,'+c.g0+','+c.g1+' 55%,'+c.acc+')',text:c.name,onclick:function(){st.scheme=k;saveSettings();applyScheme();render();}}));});
-    card.appendChild(fld('Colour scheme',grid));
-  }else if(setTab==='train'){
+  if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();}),'Past weights are converted for display, so your history stays comparable.'));
-    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();}),'Counts down after you tap Enter on a set. Submitting the exercise cancels it, or tap ✕ to dismiss it.'));
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();}),'Cardio distances you have already logged are converted for display.'));
+    root.appendChild(card);
+    card=h('div',{class:'card',style:'margin-top:14px'});
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
+    root.appendChild(card);
+    card=h('div',{class:'card',style:'margin-top:14px'});
+    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();}),'Counts down after you tap Enter on a set. Submitting the exercise cancels it, or tap ✕ to dismiss it.'));
   }else{
     function dataTile(title,summary,label,dest){
       var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
@@ -1771,8 +1763,8 @@ function viewSettings(){
       ]));
       root.appendChild(tile);
     }
-    dataTile('Saved sessions','Review, edit or delete your saved daily workout plans.','Saved sessions','savedPlans');
     dataTile('Login','Sign in to sync your workouts across devices.','LOGIN','login');
+    dataTile('Saved sessions','Review, edit or delete your saved daily workout plans.','Saved sessions','savedPlans');
     dataTile('Export and Backup','Export your workout data or create and restore a backup.','Export and Backup','backup');
     card=h('div',{class:'card data-tile',style:'margin-top:14px'});
     var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});
@@ -1883,7 +1875,7 @@ function render(){
       ]));
     }
     app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
-    if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='home';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
+    if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   if(tab==='home')balanceHomeTitle();
   window.scrollTo(0,y);
