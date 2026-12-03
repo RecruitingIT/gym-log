@@ -401,7 +401,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .training-plan-preview-page .projected-stage>.card>h3:first-child{margin-top:0}
 .saved-plan-dialog .card{max-height:85dvh;overflow:auto}.saved-plan-actions{margin:10px 0}.saved-plan-actions>.btn{flex:1}.saved-plan-actions>.btn:disabled{opacity:.45;filter:grayscale(1)}.saved-load-choice{display:block;width:100%;margin-bottom:8px}.saved-exercise-editor{margin:8px 0}.saved-exercise-editor .row{margin-top:5px}.saved-exercise-editor .row input{flex:1;min-width:0;width:0}.saved-plan-dialog .row{flex-wrap:wrap}
 .schedule-page .schedule-workout-top{justify-content:flex-end}
-.schedule-nav-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px}.schedule-heading-row{display:flex;flex-direction:column;align-items:center;padding-top:8px}.schedule-heading-row h1{margin:0;width:100%;text-align:center}.schedule-workout-link{font-size:20px;font-weight:800;padding:10px 18px;flex:none}
+.schedule-nav-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px}.schedule-heading-row{display:flex;flex-direction:column;align-items:center;padding-top:8px}.schedule-heading-row h1{margin:0;width:100%;text-align:center}.schedule-workout-link{font-size:clamp(15px,4.5vw,20px);font-weight:800;padding:10px 14px;flex:none}
 </style>
 </head>
 <body>
@@ -1060,20 +1060,14 @@ function notesTile(ses,key){
 
 function viewToday(){
   var tk=todayKey(), td=todayDay(), u=U();
-  if(!selDay)selDay=DAYS.indexOf(td)>=0?td:null;
+  selDay=td;
   var root=h('div',{class:'ctr'});
-  root.appendChild(h('h1',{class:'bigh',text:'WORKOUTS'}));
-  function navDay(step){var i=selDay?DAYS.indexOf(selDay):(step>0?-1:DAYS.length);selDay=DAYS[(i+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
+  root.appendChild(h('h1',{class:'bigh',text:"TODAY'S SESSION"}));
   function banner(txt){
     var t=h('div',{class:'dtxt'});
     txt.forEach(function(x){t.appendChild(h('span',{class:x[1],text:x[0]}));});
-    var bn=h('div',{class:'dayban'},[h('button',{class:'dnav',text:'‹',onclick:function(){navDay(-1)}}),t,h('button',{class:'dnav',text:'›',onclick:function(){navDay(1)}})]);
-    var sx=0,sy=0;
-    bn.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-    bn.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*2)navDay(dx<0?1:-1);},{passive:true});
-    return bn;
+    return h('div',{class:'dayban',style:'justify-content:center'},[t]);
   }
-  if(!selDay){root.appendChild(banner([['Weekend','dd'],[' · Rest day 😴','df']]));root.appendChild(h('div',{class:'small',text:'Use the arrows to pick a day if you want to train anyway.'}));return root;}
   var p=planFor(selDay), g=getSession(tk,selDay), ses=g.ses, key=g.key;
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){e.sets.forEach(function(s){if(s.w)s.w=conv(s.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
   root.appendChild(banner([[FULL[selDay],'dd'],[' · '+p.title,'df']]));
@@ -1850,7 +1844,7 @@ function render(){
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='trainingPreview'?'Back':tab==='training'?'Schedule':(tab==='login'||tab==='backup'||tab==='savedPlans')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
-    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);nav.appendChild(h('button',{class:'btn pri schedule-workout-link',text:'WORKOUT',onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=planDay;tab='today';render();window.scrollTo(0,0);}}));}
+    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);nav.appendChild(h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}}));}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
