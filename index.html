@@ -543,7 +543,8 @@ function reconcileScheduleDay(day,oldPlan){
     s.title=p.title;saveSession(k);
   });
 }
-function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan})}catch(e){}}flash();}
+function implementedPlan(){try{return JSON.parse(lsGet('gl-implemented-plan')||'null')||DEFAULT_PLAN;}catch(e){return DEFAULT_PLAN;}}
+function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan,implemented:implementedPlan()})}catch(e){}}flash();}
 function saveSettings(){
   clearTimeout(timers.settings);
   timers.settings=setTimeout(function(){
@@ -565,7 +566,7 @@ var SB_URL='https://otglhbqbrvibsodoobvf.supabase.co', SB_KEY='sb_publishable_Vs
 var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
-function localDoc(id){if(id==='plan')return {days:S.plan};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
+function localDoc(id){if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
 function cloudPush(id,data){
   if(!sb||!cloud.user||!data)return;
   function fail(){var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
@@ -574,7 +575,7 @@ function cloudPush(id,data){
   },fail);}catch(e){fail();}
 }
 function applyRemote(id,data){
-  if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));}
+  if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));if(data.implemented)lsSet('gl-implemented-plan',JSON.stringify(data.implemented));}
   else if(id==='settings'){mergeSettings(data);lsSet('gl-settings',JSON.stringify(S.settings));}
   else if(id.indexOf('s-')===0){S.sessions[id.slice(2)]=data;lsSet('gl-s-'+id.slice(2),JSON.stringify(data));}
 }
@@ -1303,7 +1304,7 @@ function viewTrainingPreview(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'NO',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'YES',onclick:function(){
-      S.plan=clone(plan);savePlan();
+      S.plan=clone(plan);lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
       // Keep all recorded sessions, including today's logged sets.
       overlay.remove();planDay=todayDay();selDay=todayDay();tab='plan';render();window.scrollTo(0,0);
     }});
@@ -1453,8 +1454,9 @@ function viewPlan(){
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
   function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null]);}
-  function canReset(){return DAYS.some(function(d){return planFor(d).ex.length>0;})&&DAYS.some(function(d){return planSignature(planFor(d))!==planSignature(DEFAULT_PLAN[d]||{title:'Rest day',ex:[]});});}
-  var resetButton=h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){if(!canReset())return;S.plan=clone(DEFAULT_PLAN);savePlan();render();}});
+  function baselineDay(d){return implementedPlan()[d]||{title:'Rest day',ex:[]};}
+  function canReset(){return planSignature(planFor(planDay))!==planSignature(baselineDay(planDay));}
+  var resetButton=h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){if(!canReset())return;var day=planDay;var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Reset plan'});var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});var ok=h('button',{class:'btn pri',text:'OK',onclick:function(){S.plan[day]=clone(baselineDay(day));savePlan();scheduleEditDay=null;scheduleAddOpen=false;overlay.remove();render();}});overlay.appendChild(h('div',{class:'card'},[h('p',{text:"This will undo any changes you've made to the plan"}),h('div',{class:'row'},[cancel,ok])]));document.body.appendChild(overlay);cancel.focus();}});
   resetButton.disabled=!canReset();
   var clearButton=h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule});
   clearButton.disabled=!planFor(planDay).ex.length;
