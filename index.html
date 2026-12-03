@@ -541,13 +541,19 @@ function hasData(s){return (s.exercises||[]).some(function(e){return e.sets&&e.s
 function getSession(key,day){
   if(!S.sessions[key]||S.sessions[key].day!==day){
     var existing=S.sessions[key];
-    if(existing&&existing.day!==day&&existing.exercises&&existing.exercises.some(function(e){return e.sets.some(function(s){return s.w||s.r||s.e})})){key=key+'-'+day;if(S.sessions[key])return {key:key,ses:S.sessions[key]};}
+    if(existing&&existing.day!==day&&existing.exercises&&existing.exercises.some(function(e){return e.sets.some(function(s){return s.w||s.r||s.e})})){key=key+'-'+day;if(S.sessions[key])return getSession(key,day);}
     var p=planFor(day);
     S.sessions[key]={day:day,date:key.slice(0,10),title:p.title,unit:U(),cardios:[],note:'',exercises:p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]}})};
   }
   var ses2=S.sessions[key];
   var p2=planFor(day);
   p2.ex.forEach(function(x){if((ses2.removed||[]).indexOf(x[0])>=0)return;if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
+  // Keep scheduled exercises in schedule order without replacing logged sets.
+  var ranks=new Map();p2.ex.forEach(function(x,i){if(!ranks.has(x[0]))ranks.set(x[0],i);});
+  var ordered=ses2.exercises.slice().sort(function(a,b){
+    return (ranks.has(a.name)?ranks.get(a.name):Infinity)-(ranks.has(b.name)?ranks.get(b.name):Infinity);
+  });
+  if(ordered.some(function(e,i){return e!==ses2.exercises[i];})){ses2.exercises=ordered;saveSession(key);}
   return {key:key,ses:ses2};
 }
 
