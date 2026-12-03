@@ -400,6 +400,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .training-plan-preview-page .projected-stage>.card>.weekly-preview-heading{margin-top:0;margin-bottom:5px}
 .training-plan-preview-page .projected-stage>.card>h3:first-child{margin-top:0}
 .saved-plan-dialog .card{max-height:85dvh;overflow:auto}.saved-plan-actions{margin:10px 0}.saved-plan-actions>.btn{flex:1}.saved-plan-actions>.btn:disabled{opacity:.45;filter:grayscale(1)}.saved-load-choice{display:block;width:100%;margin-bottom:8px}.saved-exercise-editor{margin:8px 0}.saved-exercise-editor .row{margin-top:5px}.saved-exercise-editor .row input{flex:1;min-width:0;width:0}.saved-plan-dialog .row{flex-wrap:wrap}
+.schedule-page .schedule-workout-top{justify-content:flex-end}
 </style>
 </head>
 <body>
@@ -1465,7 +1466,6 @@ function viewPlan(){
     title.readOnly=!editing;
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
     if(hasWorkout)card.appendChild(h('div',{class:'row schedule-workout-top'},[
-      h('button',{class:'btn pri',text:'Start workout',onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=d;tab='today';render();window.scrollTo(0,0);}}),
       h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
     ]));
     var tk=todayKey();
