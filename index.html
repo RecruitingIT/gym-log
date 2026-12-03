@@ -1904,17 +1904,24 @@ function showGymSplash(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
     if(reduced||!target||!brand){finish();return;}
     var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
-    brand.style.fontSize=getComputedStyle(brand).fontSize;
-    brand.style.position='fixed';brand.style.left=from.left+'px';brand.style.top=from.top+'px';brand.style.width=from.width+'px';brand.style.margin='0';
-    brand.style.transition=['left','top','width','font-size','line-height'].map(function(prop){return prop+' .95s cubic-bezier(.65,0,.35,1)';}).join(',');
+    var initialSize=parseFloat(getComputedStyle(brand).fontSize),finalSize=parseFloat(style.fontSize),scale=initialSize/finalSize;
+    var dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
+    brand.style.position='fixed';brand.style.left=to.left+'px';brand.style.top=to.top+'px';brand.style.width=to.width+'px';brand.style.margin='0';
+    brand.style.fontSize=style.fontSize;brand.style.lineHeight=style.lineHeight;
+    brand.style.transformOrigin='center center';brand.style.transition='none';
+    brand.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
+    brand.style.willChange='transform';
     brand.getBoundingClientRect();
-    brand.style.left=to.left+'px';brand.style.top=to.top+'px';brand.style.width=to.width+'px';brand.style.fontSize=style.fontSize;brand.style.lineHeight=style.lineHeight;
+    requestAnimationFrame(function(){requestAnimationFrame(function(){
+      brand.style.transition='transform 1s cubic-bezier(.65,0,.35,1)';
+      brand.style.transform='translate3d(0,0,0) scale(1)';
+    });});
     setTimeout(function(){
       document.body.classList.add('gs-reveal');
       layer.style.background='transparent';layer.style.pointerEvents='none';
       target.style.visibility='visible';brand.style.visibility='hidden';
       setTimeout(function(){target.style.visibility='';finish();},600);
-    },980);
+    },1080);
   },reduced?350:4700);
 }
 function touchGymActivity(){splashLast=Date.now();lsSet('gl-last-active',String(splashLast));}
