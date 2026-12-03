@@ -391,6 +391,10 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .weekly-preview-heading{margin-bottom:5px}
 .weekly-preview-timing{font-size:13px;color:var(--mut);margin-bottom:12px}
 .training-plan-preview-page .training-preview details .pe,.training-plan-preview-page .training-preview details .pe .small{color:#FAA944}
+#app:has(>.schedule-page){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+#app>.schedule-page{flex:1;min-height:0}
+.schedule-page .schedule-training-space{margin-top:auto;padding:16px 0 8px}
+.schedule-reset-actions .btn:disabled{opacity:.45;filter:grayscale(1);cursor:default}
 </style>
 </head>
 <body>
@@ -1444,7 +1448,14 @@ function viewPlan(){
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Recorded workout sets will be kept.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){confirmClear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){confirmClear(DAYS.slice());}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
-  root.appendChild(h('div',{class:'row schedule-reset-actions'},[h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}),h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule})]));
+  function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null]);}
+  function canReset(){return DAYS.some(function(d){return planFor(d).ex.length>0;})&&DAYS.some(function(d){return planSignature(planFor(d))!==planSignature(DEFAULT_PLAN[d]||{title:'Rest day',ex:[]});});}
+  var resetButton=h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){if(!canReset())return;S.plan=clone(DEFAULT_PLAN);savePlan();render();}});
+  resetButton.disabled=!canReset();
+  var clearButton=h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule});
+  clearButton.disabled=!planFor(planDay).ex.length;
+  root.appendChild(h('div',{class:'row schedule-reset-actions'},[resetButton,clearButton]));
+  root.addEventListener('change',function(){resetButton.disabled=!canReset();});
   var actions=h('div',{class:'schedule-training-space'});
   actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}}));
   root.insertBefore(actions,root.lastChild);
