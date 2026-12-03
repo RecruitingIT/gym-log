@@ -272,6 +272,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .training-weekdays .sg{min-width:0;width:100%;padding:10px 0;font-size:clamp(11px,3.4vw,14px)}
+.btn:disabled{opacity:.42;cursor:default;filter:grayscale(1)}
 </style>
 </head>
 <body>
@@ -638,7 +639,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     var card=h('div',{class:'card',style:'position:relative'});
     var subHolder=card;
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===rid?null:rid);render();}}));
-    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',text:ex.target+' reps'})]));
+    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',style:ex.sets.length?'':'display:none',text:ex.target+' reps'})]));
     if(confirmRm===rid){
       var logged=ex.sets.some(function(x){return x.w||x.r});
       function dropIt(alsoPlan){
@@ -674,15 +675,18 @@ function exCard(root,ses,key,tk,u,day,ex){
         saveSession(key);render();}})]));
       root.appendChild(card);return;
     }
-    card.appendChild(h('div',{class:'last',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
-    var sg=suggest(last,ex.target);if(sg)card.appendChild(h('div',{class:'hint',text:sg}));
+    card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
+    var sg=suggest(last,ex.target);if(sg&&ex.sets.length)card.appendChild(h('div',{class:'hint',text:sg}));
     var labels=h('div',{class:'lbl'},[h('span'),h('span',{text:u}),h('span',{text:'reps'}),h('span',{text:'effort'}),h('span')]);
     card.appendChild(labels);
-    function pending(){return ex.sets.some(function(x){return x.ok===false&&(x.w||x.r)});}
+    function pending(){return ex.sets.some(function(x){return x.ok===false;});}
+    function complete(x){return String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
+    function incomplete(){return ex.sets.some(function(x){return x.ok===false&&!complete(x);});}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(x.w||x.r)});}
     var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){if(submitBtn.disabled)return;ex.done=true;saveSession(key);stopRest();render();}});
     var addBtn=h('button',{class:'btn',text:'Start',onclick:function(){
-      if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&(x.w||x.r))x.ok=true;});saveSession(key);startRest();render();return;}
+      if(addBtn.disabled||incomplete())return;
+      if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&complete(x))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw)rw.querySelector('input').focus();return;}
       var prev=ex.sets[ex.sets.length-1];
@@ -692,7 +696,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
       labels.style.display=ex.sets.length?'':'none';
-      addBtn.textContent=pd?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.className=pd?'btn pri':'btn';
+      addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
     }
@@ -706,7 +710,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       updN();
       kg.addEventListener('input',function(){s.w=kg.value;s.ok=false;saveSession(key);updN();refreshBtns();});
       rp.addEventListener('input',function(){s.r=rp.value;s.ok=false;saveSession(key);updN();refreshBtns();});
-      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){s.e=((s.e||0)+1)%6;eb.className='eff'+(s.e?' e'+s.e:'');eb.textContent=s.e?EFF[s.e]:'Rate';saveSession(key);}});
+      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){s.e=((s.e||0)+1)%6;eb.className='eff'+(s.e?' e'+s.e:'');eb.textContent=s.e?EFF[s.e]:'Rate';s.ok=false;saveSession(key);updN();refreshBtns();}});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){ex.sets.splice(i,1);saveSession(key);render();}});
       [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});
       card.appendChild(rowEl);
