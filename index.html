@@ -204,6 +204,21 @@ button.tile {
 .blue-snow .home-grid .ab:not(.wide) .alb{color:#DCE6F1}
 .training-action{display:block;width:100%;margin:12px 0 18px;padding:15px;border:0;border-radius:12px;background:#FAA944;color:#19365D;font:400 20px Gerion,sans-serif;cursor:pointer}
 .training-preview{margin-top:12px}.training-preview summary{cursor:pointer;font-weight:650;padding:5px 0}.training-confirm{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}.training-confirm .card{width:min(100%,420px);padding:22px}.training-confirm .row{justify-content:flex-end;margin-top:16px}
+
+#gym-splash{position:fixed;inset:0;z-index:9999;background:#24497C;display:grid;place-items:center;overflow:hidden;isolation:isolate;animation:gsExit 4s both}
+.gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 4s both}
+.gs-figure img,.gs-figure svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.gs-figure svg{animation:gsActivate 4s both}
+.gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:#FAA944;box-shadow:0 0 14px 3px #FAA944;animation:gsScan 4s both}
+.gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:clamp(72px,24vw,140px);font-weight:400;line-height:.85;letter-spacing:0}
+.gs-gym{color:#FAA944;animation:gsGym 4s both}.gs-log{color:#DCE6F1;animation:gsLog 4s both}
+@keyframes gsFigure{0%{opacity:0;transform:scale(.94)}10%,45%{opacity:1;transform:scale(1) translateX(0)}49%{transform:translateX(0)}63%,100%{opacity:1;transform:translateX(130vw)}}
+@keyframes gsActivate{0%,10%{clip-path:inset(0 0 100% 0)}45%,100%{clip-path:inset(0 0 0 0)}}
+@keyframes gsScan{0%,9%{top:0;opacity:0}10%{top:0;opacity:1}44%{top:100%;opacity:1}45%,100%{top:100%;opacity:0}}
+@keyframes gsGym{0%,45%{transform:translateX(-130vw);opacity:0}46%{opacity:1}63%,100%{transform:translateX(0);opacity:1}}
+@keyframes gsLog{0%,63%{transform:translateX(130vw);opacity:0}64%{opacity:1}78%,100%{transform:translateX(0);opacity:1}}
+@keyframes gsExit{0%,90%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#gym-splash,.gs-figure,.gs-figure svg,.gs-scan,.gs-gym,.gs-log{animation:none}.gs-figure,.gs-scan{display:none}}
 </style>
 </head>
 <body>
@@ -1189,6 +1204,44 @@ function render(){
   }
   window.scrollTo(0,y);
 }
+
+/* ---------- animated launch ---------- */
+var splashLast=Number(lsGet('gl-last-active')||0), splashHidden=0, splashRunning=false;
+function showGymSplash(){
+  if(splashRunning||document.hidden)return;
+  splashRunning=true;
+  var layer=h('div',{id:'gym-splash',role:'status','aria-label':'Gym Log'});
+  var figure=h('div',{class:'gs-figure','aria-hidden':'true'});
+  figure.appendChild(h('img',{src:'muscle-front.png',alt:''}));
+  var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 322 812');
+  Object.keys(MM_REG.front).forEach(function(k){
+    var p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',MM_REG.front[k]);p.setAttribute('fill','#FAA944');p.setAttribute('fill-opacity','.76');svg.appendChild(p);
+  });
+  figure.appendChild(svg);figure.appendChild(h('div',{class:'gs-scan'}));
+  layer.appendChild(figure);
+  layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
+  document.body.appendChild(layer);
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(function(){layer.remove();splashRunning=false;touchGymActivity();},reduced?350:4000);
+}
+function touchGymActivity(){splashLast=Date.now();lsSet('gl-last-active',String(splashLast));}
+function resumeGymSplash(){
+  if(document.hidden)return;
+  var last=splashHidden||splashLast;
+  if(!last||Date.now()-last>=1200000)showGymSplash();
+  splashHidden=0;touchGymActivity();
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden){splashHidden=Date.now();touchGymActivity();}
+  else resumeGymSplash();
+});
+window.addEventListener('pagehide',touchGymActivity);
+window.addEventListener('pageshow',function(e){if(e.persisted)resumeGymSplash();});
+['pointerdown','keydown','touchstart'].forEach(function(event){document.addEventListener(event,function(){if(Date.now()-splashLast>1000)touchGymActivity();},{passive:true});});
+resumeGymSplash();
+
 init();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
 })();
