@@ -736,7 +736,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r):'reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){rowEl.className='set'+(s.ok!==false&&(s.w||s.r)?' entered':'');}
+      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';}
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value);s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
@@ -778,8 +778,8 @@ function exCard(root,ses,key,tk,u,day,ex){
         EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label,onclick:function(){s.e=rating;eb.className='eff e'+rating;eb.textContent=label;s.ok=false;saveSession(key);updN();refreshBtns();close();}}));});
         overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');window.addEventListener('resize',close);window.addEventListener('scroll',close,true);spectrum.children[2].focus({preventScroll:true});
       }});
-      var rm=h('button',{class:'x',text:'✕',onclick:function(){ex.sets.splice(i,1);saveSession(key);render();}});
-      [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});
+      var rm=h('button',{class:'x',text:'✕',onclick:function(){if(s.ok!==false&&(s.w||s.r))return;ex.sets.splice(i,1);saveSession(key);render();}});
+      [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});updN();
       card.appendChild(rowEl);
     });
     refreshBtns();
