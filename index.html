@@ -681,7 +681,7 @@ function cardioCard(ses,key,tk,n,back){
     }
     var cdone=!!ses.cardioDone&&filled>0;
     if(cdone){
-      cc.className='card done';
+      cc.className='card done';var cardioRemove=cc.querySelector('.rmx');if(cardioRemove)cardioRemove.remove();
       cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
       var dsum=h('div',{class:'dsum'});
       arr.slice(0,n).forEach(function(c){if(!(c.min||c.dist))return;
@@ -754,6 +754,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     if(ex.done&&confirmRm!==rid){
       card.className='card done';
+      var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var tgEl=card.querySelector('.tgt');if(tgEl)tgEl.remove();
       var done=h('div',{class:'dsum'});
       ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
