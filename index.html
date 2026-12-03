@@ -749,7 +749,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         function close(){cancelAnimationFrame(frame);overlay.remove();window.removeEventListener('resize',close);}
         function index(){return Math.max(0,Math.min(max*2,Math.round(wheel.scrollTop/step)));}
         function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=35){if(navigator.vibrate)navigator.vibrate(8);lastHaptic=now;}lastTick=j;}
-        function snap(){wheel.scrollTo({top:index()*step,behavior:'smooth'});}
+        function snap(){var whole=Math.min(max*2,Math.round(wheel.scrollTop/(2*step))*2);wheel.scrollTo({top:whole*step,behavior:'smooth'});}
         for(let n=0;n<=max*2;n++){var opt=h('button',{class:'weight-wheel-option',text:String(n/2),onclick:function(){choose(kg,'w',n/2);close();}});opt.style.height=step+'px';wheel.appendChild(opt);}
         wheel.addEventListener('scroll',paint,{passive:true});
         wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
