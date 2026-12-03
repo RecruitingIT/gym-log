@@ -270,6 +270,8 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
+.training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.training-weekdays .sg{min-width:0;width:100%;padding:10px 0;font-size:clamp(11px,3.4vw,14px)}
 </style>
 </head>
 <body>
@@ -867,7 +869,7 @@ function viewTrainingPlan(){
   root.appendChild(h('div',{class:'sub',text:'Build a weekly schedule around your goals.'}));
   card.appendChild(fld('Training days',seg([['5','5 days'],['7','7 days'],['custom','Custom']],d.mode,function(v){d.mode=v;if(v!=='custom')d.days=DAYS.slice(0,+v);redraw();})));
   if(d.mode==='custom'){
-    var dayButtons=h('div',{class:'seg'});
+    var dayButtons=h('div',{class:'seg training-weekdays'});
     DAYS.forEach(function(day){var on=d.days.indexOf(day)>=0;dayButtons.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:day,onclick:function(){if(on)d.days=d.days.filter(function(x){return x!==day;});else d.days.push(day);redraw();}}));});
     card.appendChild(fld('Choose your weekdays',dayButtons));
   }
