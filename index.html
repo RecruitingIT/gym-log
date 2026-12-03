@@ -303,6 +303,12 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .session-active>*:not(.active-exercise){opacity:.65;transition:opacity .2s ease}.session-active>.active-exercise{opacity:1;outline:2px solid var(--acc);outline-offset:-2px}.active-switch-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);text-align:center;padding:20px}.active-switch-dialog .row{justify-content:center;margin-top:12px;gap:10px}
 .set .incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
 .add-set-outline{outline:2px solid var(--acc);outline-offset:-2px}
+.rest{isolation:isolate;overflow:hidden;background:#b34700;height:clamp(105px,19vh,150px)}
+.rest::before{content:'';position:absolute;inset:0;background:#ff7a1a;transform:scaleX(var(--rest-progress,1));transform-origin:left center;will-change:transform;z-index:-1;pointer-events:none}
+.blue-snow .rest{background:#24497C}.blue-snow .rest::before{background:#FAA944}
+.rest #restT{font-size:clamp(44px,12vw,76px)}
+.rest.rest-top,.rest-change.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+.rest-change{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;white-space:nowrap;outline:2px solid var(--acc);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -390,21 +396,40 @@ function conv(v,from,to){
 }
 
 /* ---------- rest timer ---------- */
-var restEnd=0, restTotal=0, restTick=null;
-function stopRest(){restEnd=0;clearInterval(restTick);restTick=null;document.getElementById('rest').style.display='none';}
+var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0;
+var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration',style:'display:none'});
+document.body.appendChild(restChange);
+function positionRest(){
+  var el=document.getElementById('rest'),active=document.querySelector('.active-exercise'),top=false;
+  if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
+  el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
+}
+function stopRest(){restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
 function startRest(){
   var secs=+S.settings.restSecs;if(!secs)return;
-  restTotal=secs*1000;restEnd=Date.now()+restTotal;
-  var el=document.getElementById('rest');el.style.display='flex';
-  clearInterval(restTick);restTick=setInterval(updRest,200);updRest();
+  cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;
+  var el=document.getElementById('rest');el.style.display='flex';el.style.background='';restChange.style.display='block';
+  restAlarm=setTimeout(updRest,restTotal);updRest();
 }
 function updRest(){
+  if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
   if(left<=0){stopRest();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
-  var sec=Math.ceil(left/1000), pct=Math.max(0,Math.min(100,left/restTotal*100));
-  document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);
-  document.getElementById('rest').style.background=document.documentElement.classList.contains('blue-snow')?'linear-gradient(90deg,#FAA944 '+pct+'%,#24497C '+pct+'%)':'linear-gradient(90deg,#ff7a1a '+pct+'%,#b34700 '+pct+'%)';
+  var sec=Math.ceil(left/1000);
+  if(sec!==restLastSec){restLastSec=sec;document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);positionRest();}
+  document.getElementById('rest').style.setProperty('--rest-progress',String(Math.max(0,Math.min(1,left/restTotal))));
+  restTick=requestAnimationFrame(updRest);
 }
+window.addEventListener('scroll',function(){if(restEnd)positionRest();},true);
+window.addEventListener('resize',function(){if(restEnd)positionRest();});
+restChange.addEventListener('click',function(){
+  var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Change rest timer duration'});
+  function close(){overlay.remove();}
+  var options=h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center;gap:8px'});
+  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn'+(+S.settings.restSecs===v?' pri':''),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));updRest();}}}));});
+  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Change rest timer duration'}),h('p',{text:'Applies to this rest and future sets.'}),options,h('button',{class:'btn',text:'Cancel',onclick:close})]));
+  overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+});
 document.getElementById('rest').addEventListener('click',stopRest);
 
 /* ---------- storage ---------- */
