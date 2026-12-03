@@ -248,6 +248,12 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-training-space{flex:1;display:flex;align-items:center;justify-content:center;min-height:100px;padding:18px 0}
 .schedule-training-space .training-action{margin:0}
 .schedule-reset{align-self:center}
+/* Schedule exercise actions and bottom-aligned plan controls. */
+.schedule-training-space{flex:0 0 auto;margin-top:auto;min-height:0;padding:18px 0 8px}
+.schedule-more{background:none;border:0;color:var(--txt);font-size:26px;line-height:1;min-width:44px;min-height:44px;cursor:pointer}
+.schedule-ex-dialog h2{margin-top:0;text-transform:uppercase}
+.schedule-ex-dialog input,.schedule-ex-dialog select{margin-top:5px;text-align:left}
+.schedule-ex-dialog .card{max-height:85dvh;overflow:auto}
 </style>
 </head>
 <body>
@@ -884,6 +890,42 @@ function viewTrainingPlan(){
   return root;
 }
 
+function scheduleExerciseOptions(day,index){
+  var item=S.plan[day].ex[index];if(!item)return;
+  var overlay=h('div',{class:'training-confirm schedule-ex-dialog',role:'dialog','aria-modal':'true','aria-label':'Exercise options'});
+  var panel=h('div',{class:'card'});
+  function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+  function escape(e){if(e.key==='Escape')close();}
+  function show(title){panel.innerHTML='';panel.appendChild(h('h2',{text:title}));}
+  function buttons(items){panel.appendChild(h('div',{class:'row'},items));}
+  function button(label,fn,primary){return h('button',{class:'btn'+(primary?' pri':''),text:label,onclick:fn});}
+  function commit(){markCustom(day);savePlan();close();render();}
+  function remove(){show('Remove exercise?');panel.appendChild(h('p',{text:'Remove '+item[0]+' from '+FULL[day]+'?'}));buttons([button('Cancel',menu),button('Remove',function(){S.plan[day].ex.splice(index,1);commit();},true)]);}
+  function edit(){
+    show('Edit exercise');
+    var select=h('select',{class:'sel','aria-label':'Exercise'});exOptions(select);
+    select.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+    var custom=h('input',{type:'text',value:item[0],'aria-label':'Custom exercise name'});
+    var known=Array.from(select.options).some(function(o){return o.value===item[0];});
+    select.value=known?item[0]:'__other';
+    function toggle(){custom.style.display=select.value==='__other'?'block':'none';}
+    select.addEventListener('change',toggle);toggle();
+    var sets=h('input',{type:'number',min:'1',step:'1',inputmode:'numeric',value:item[1],'aria-label':'Sets'});
+    var reps=h('input',{type:'text',value:item[2],'aria-label':'Reps'});
+    var error=h('div',{class:'small',role:'alert'});
+    panel.appendChild(h('div',{class:'clab',text:'Exercise'}));panel.appendChild(select);panel.appendChild(custom);
+    panel.appendChild(h('div',{class:'clab',text:'Sets'}));panel.appendChild(sets);
+    panel.appendChild(h('div',{class:'clab',text:'Reps'}));panel.appendChild(reps);panel.appendChild(error);
+    buttons([button('Cancel',menu),button('Save changes',function(){
+      var name=(select.value==='__other'?custom.value:select.value).trim(), count=Number(sets.value), range=reps.value.trim();
+      if(!name||!Number.isInteger(count)||count<1||!range){error.textContent='Enter an exercise, positive whole number of sets and reps.';return;}
+      S.plan[day].ex[index]=[name,count,range];commit();
+    },true)]);
+  }
+  function menu(){show(item[0]);buttons([button('Edit',edit),button('Remove',remove),button('Cancel',close)]);}
+  overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+  document.addEventListener('keydown',escape);document.body.appendChild(overlay);menu();
+}
 function viewPlan(){
   var root=h('div',{class:'schedule-page'});
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
@@ -906,7 +948,7 @@ function viewPlan(){
     card.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[h('div',{class:'small',text:FULL[d]}),h('button',{class:'btn pri',text:'Start workout',onclick:function(){selDay=d;tab='today';render();window.scrollTo(0,0);}})]));
     card.appendChild(title);
     p.ex.forEach(function(x,i){
-      card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'x',text:'✕',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();render();}})]));
+      card.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
     });
     var n=h('select',{class:'sel',style:'margin-top:8px'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
