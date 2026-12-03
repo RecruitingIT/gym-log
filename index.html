@@ -407,6 +407,10 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 #app>.homewrap .home-title{transform:translateY(var(--title-offset,-12px))}
 body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-session{filter:saturate(.35) brightness(.65);opacity:.45!important;transition:filter .2s,opacity .2s}
 .rest::before{transition:transform 100ms linear;backface-visibility:hidden}
+#gym-splash.gs-waiting .gs-figure,#gym-splash.gs-waiting .gs-figure svg,#gym-splash.gs-waiting .gs-scan,#gym-splash.gs-waiting .gs-gym,#gym-splash.gs-waiting .gs-log{animation:none;visibility:hidden}
+.gs-loading{font-family:Gerion,sans-serif;font-size:clamp(24px,7vw,36px);color:#FAA944}
+.gs-dots span{animation:gsLoadingDot 1.2s steps(1,end) infinite}.gs-dots span:nth-child(2){animation-name:gsLoadingDot2}.gs-dots span:nth-child(3){animation-name:gsLoadingDot3}
+@keyframes gsLoadingDot{0%{opacity:0}25%,100%{opacity:1}}@keyframes gsLoadingDot2{0%{opacity:0}50%,100%{opacity:1}}@keyframes gsLoadingDot3{0%{opacity:0}75%,100%{opacity:1}}
 </style>
 </head>
 <body>
@@ -1887,7 +1891,7 @@ function showGymSplash(){
   document.body.classList.add('gs-running');
   var layer=h('div',{id:'gym-splash',role:'status','aria-label':'Gym Log'});
   var figure=h('div',{class:'gs-figure','aria-hidden':'true'});
-  figure.appendChild(h('img',{src:'muscle-front.png',alt:''}));
+  var figureImage=h('img',{src:'muscle-front.png',alt:''});figure.appendChild(figureImage);
   var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','0 0 322 812');
   Object.keys(MM_REG.front).forEach(function(k){
@@ -1897,10 +1901,21 @@ function showGymSplash(){
   figure.appendChild(svg);figure.appendChild(h('div',{class:'gs-scan'}));
   layer.appendChild(figure);
   layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
+  layer.classList.add('gs-waiting');
+  var loading=h('div',{class:'gs-loading','aria-label':'Loading'},['LOADING',h('span',{class:'gs-dots','aria-hidden':'true'},[h('span',{text:'.'}),h('span',{text:'.'}),h('span',{text:'.'})])]);
+  layer.appendChild(loading);
   document.body.appendChild(layer);
+  var loadingSince=Date.now();
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function finish(){layer.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;touchGymActivity();}
-  setTimeout(function(){
+  var started=false,loadTimeout;
+  function begin(failed){
+    if(started)return;started=true;clearTimeout(loadTimeout);
+    figureImage.removeEventListener('load',loaded);figureImage.removeEventListener('error',failedLoad);
+    setTimeout(function(){
+    loading.remove();if(failed)figure.style.display='none';
+    layer.classList.remove('gs-waiting');
+    setTimeout(function(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
     if(reduced||!target||!brand){finish();return;}
     var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
@@ -1923,6 +1938,13 @@ function showGymSplash(){
       setTimeout(function(){target.style.visibility='';finish();},600);
     },1080);
   },reduced?350:4700);
+    },Math.max(0,2000-(Date.now()-loadingSince)));
+  }
+  function loaded(){if(figureImage.decode)figureImage.decode().then(function(){begin(false);},function(){begin(false);});else begin(false);}
+  function failedLoad(){begin(true);}
+  loadTimeout=setTimeout(failedLoad,15000);
+  figureImage.addEventListener('load',loaded);figureImage.addEventListener('error',failedLoad);
+  if(figureImage.complete){if(figureImage.naturalWidth)loaded();else failedLoad();}
 }
 function touchGymActivity(){splashLast=Date.now();lsSet('gl-last-active',String(splashLast));}
 function resumeGymSplash(){
