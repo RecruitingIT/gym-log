@@ -298,6 +298,8 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .anchored-weight-wheel .weight-wheel-option{font-size:14px;padding:0}
 .anchored-weight-wheel .weight-wheel-option.selected{font-size:17px}
 .exercise-remove-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);padding:20px;text-align:center}.exercise-remove-dialog .small{font-size:15px;line-height:1.5}.exercise-remove-dialog .row{flex-wrap:wrap;gap:8px}.exercise-remove-dialog h3{margin:0 0 12px}
+.schedule-page{overflow-x:clip;touch-action:pan-y;overscroll-behavior-x:none}
+html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-behavior-x:none}
 </style>
 </head>
 <body>
@@ -1077,9 +1079,10 @@ function viewPlan(){
     h('button',{class:'pg',text:'‹',onclick:function(){go(-1)}}),
     h('div',{class:'pgm'},[h('div',{class:'pgd',text:FULL[planDay]}),dots]),
     h('button',{class:'pg',text:'›',onclick:function(){go(1)}})]));
-  var sx=0,sy=0;
-  root.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-  root.addEventListener('touchend',function(e){if(e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)go(dx<0?1:-1);},{passive:true});
+  var sx=0,sy=0,swiping=false;
+  root.addEventListener('touchstart',function(e){swiping=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  root.addEventListener('touchmove',function(e){if(e.target.closest('.schedule-exercise')||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*2)swiping=true;if(swiping&&e.cancelable)e.preventDefault();},{passive:false});
+  root.addEventListener('touchend',function(e){if(e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){if(e.cancelable)e.preventDefault();go(dx<0?1:-1);}swiping=false;},{passive:false});
   [planDay].forEach(function(d){
     var editing=scheduleEditDay===d;
     var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
