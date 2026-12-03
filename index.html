@@ -403,6 +403,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .schedule-page .schedule-workout-top{justify-content:flex-end}
 .schedule-nav-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px}.schedule-heading-row{display:flex;flex-direction:column;align-items:center;padding-top:8px}.schedule-heading-row h1{margin:0;width:100%;text-align:center}.schedule-workout-link{font-size:clamp(15px,4.5vw,20px);font-weight:800;padding:10px 14px;flex:none}
 .schedule-workout-link:disabled{opacity:.35;cursor:default;pointer-events:none}
+.home-grid .alb{display:flex;flex-direction:column;align-items:center;line-height:1.12}.home-grid .alb span{display:block;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1580,10 +1581,9 @@ function viewHome(){
   wrap.appendChild(h('div',{class:'htitle home-title'},[
     h('div',{text:'GYM'}),h('div',{text:'LOG'})
   ]));
-  var B=[['📅','Schedule','plan','c1'],['🏋️','Workouts','today','c3'],['📈','Activity History','hist','c2'],['💪','Muscle Map','muscle','c1']];
+  var B=[['📅',['Training','Schedule'],'plan','c1'],['📝',['Ad-hoc','Workout'],'log','c3'],['📈',['Activity','History'],'hist','c2'],['💪',['Muscle','Map'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
-  grid.appendChild(h('button',{class:'ab c3 wide',onclick:function(){tab='log';render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:'📝'}),h('div',{class:'alb',text:'Log a Session'})]));
-  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(){tab=b[2];render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:b[0]}),h('div',{class:'alb',text:b[1]})]));});
+  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(){tab=b[2];render();window.scrollTo(0,0);}},[h('div',{class:'aic',text:b[0]}),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
   return wrap;
 }
