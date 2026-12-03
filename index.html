@@ -824,6 +824,15 @@ function exCard(root,ses,key,tk,u,day,ex){
         function escape(e){if(e.key==='Escape')close();}
         overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete Set?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();removeSet();}}),h('button',{class:'btn',text:'No',onclick:close})])]));
         overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
+        var rect=rowEl.getBoundingClientRect();
+        overlay.style.background='transparent';
+        var shade=h('div',{style:'position:absolute;pointer-events:none;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;box-shadow:0 0 0 200vmax #0009;'});
+        overlay.insertBefore(shade,overlay.firstChild);
+        var panel=overlay.querySelector('.card');panel.style.position='relative';panel.style.zIndex='1';
+        var ph=panel.offsetHeight;
+        if(rect.bottom+ph+24<window.innerHeight){panel.style.position='absolute';panel.style.top=(rect.bottom+12)+'px';}
+        else if(rect.top>ph+24){panel.style.position='absolute';panel.style.top=(rect.top-ph-12)+'px';}
+
       }});
       [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});updN();
       card.appendChild(rowEl);
