@@ -257,6 +257,12 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-ex-dialog .card{border:2px solid #FAA944}
 .schedule-exercise{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .schedule-exercise.schedule-dragging{position:relative;z-index:2;background:var(--cardA);outline:2px solid #FAA944;border-radius:10px;box-shadow:0 5px 15px #0006;cursor:grabbing}
+/* Clean schedule cards with explicit editing mode. */
+.schedule-workout-top{justify-content:space-between;margin-bottom:12px}
+.schedule-workout:not(.editing) .schedule-more{display:none}
+.schedule-workout:not(.editing) .schedule-exercise{cursor:default}
+.schedule-add-button{display:block;width:100%;margin-top:12px}
+.schedule-add-tile{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}
 </style>
 </head>
 <body>
@@ -963,14 +969,15 @@ function enableScheduleReorder(list,day){
   list.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')finish(false);});
   list.addEventListener('pointercancel',function(e){if(e.pointerType!=='touch')finish(true);});
 }
+var scheduleEditDay=null,scheduleAddOpen=false;
 function viewPlan(){
   var root=h('div',{class:'schedule-page'});
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
   root.appendChild(h('h1',{text:'Schedule'}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
-  function go(step){planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
+  function go(step){scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
   var dots=h('div',{class:'dots'});
-  DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){planDay=x;render();window.scrollTo(0,0);}}));});
+  DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;planDay=x;render();window.scrollTo(0,0);}}));});
   root.appendChild(h('div',{class:'pager schedule-day'},[
     h('button',{class:'pg',text:'‹',onclick:function(){go(-1)}}),
     h('div',{class:'pgm'},[h('div',{class:'pgd',text:FULL[planDay]}),dots]),
@@ -979,16 +986,21 @@ function viewPlan(){
   root.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
   root.addEventListener('touchend',function(e){if(e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2)go(dx<0?1:-1);},{passive:true});
   [planDay].forEach(function(d){
-    var p=planFor(d), card=h('div',{class:'card'});if(!S.plan[d])S.plan[d]=clone(p);
+    var editing=scheduleEditDay===d;
+    var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
+    title.readOnly=!editing;
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
-    card.appendChild(h('div',{class:'row',style:'justify-content:space-between'},[h('div',{class:'small',text:FULL[d]}),h('button',{class:'btn pri',text:'Start workout',onclick:function(){selDay=d;tab='today';render();window.scrollTo(0,0);}})]));
+    card.appendChild(h('div',{class:'row schedule-workout-top'},[
+      h('button',{class:'btn pri',text:'Start workout',onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=d;tab='today';render();window.scrollTo(0,0);}}),
+      h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
+    ]));
     card.appendChild(title);
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
       exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
     });
-    card.appendChild(exerciseList);enableScheduleReorder(exerciseList,d);
+    card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel',style:'margin-top:8px'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
     exOptions(n);
@@ -999,9 +1011,15 @@ function viewPlan(){
     var r=h('div',{class:'row',style:'margin-top:6px'});
     var sets=h('input',{type:'number',inputmode:'numeric',placeholder:'Sets',value:'3',style:'width:70px'});
     var reps=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12',style:'flex:1'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();render();}});
+    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
     r.appendChild(sets);r.appendChild(reps);r.appendChild(add);
-    card.appendChild(n);card.appendChild(cust);card.appendChild(r);
+    if(editing){
+      if(scheduleAddOpen){
+        var addTile=h('div',{class:'schedule-add-tile'});
+        addTile.appendChild(n);addTile.appendChild(cust);addTile.appendChild(r);
+        card.appendChild(addTile);
+      }else card.appendChild(h('button',{class:'btn pri schedule-add-button',text:'Add exercise',onclick:function(){scheduleAddOpen=true;render();}}));
+    }
     root.appendChild(card);
   });
   root.appendChild(h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}));
@@ -1312,6 +1330,7 @@ function syncHistory(){
   }catch(e){}
 }
 function render(){
+  if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
   var y=window.scrollY;
   if(ready)syncHistory();
   app.innerHTML='';
