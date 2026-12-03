@@ -1038,7 +1038,7 @@ function submitSessionButton(root,ses,key,day){
       if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
       stopRest();close();flash();render();window.scrollTo(0,0);
     }
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Are you sure?'}),h('p',{text:"This will save today's data and reset the session ready for next week."}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:finish}),h('button',{class:'btn',text:'No',onclick:close})])]));
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Are you sure?'}),h('p',{text:"This will save today's data and reset the session."}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:finish}),h('button',{class:'btn',text:'No',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }}));
 }
