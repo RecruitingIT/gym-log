@@ -369,6 +369,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .workout-timing input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--inp);box-shadow:0 2px 6px #0005}
 .workout-timing input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--inp);box-shadow:0 2px 6px #0005}
 .workout-timing input[type=range]:focus-visible{outline:2px solid var(--txt);outline-offset:4px}
+.projected-map-button{width:100%;margin:8px 0 12px;border:1px solid #FAA944}.projected-stage{perspective:900px}.projected-stage>[hidden]{display:none!important}.projected-stage>.card{transform-origin:top center}.projected-map h3{margin:0}.projected-map .mmap-views{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1188,6 +1189,29 @@ function viewTrainingPlan(){
   root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
   return root;
 }
+function projectedMuscleMap(plan){
+  var scores={}, days={}, heat={}, names=[['chest','Chest'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
+  DAYS.forEach(function(day){(plan[day].ex||[]).forEach(function(ex){muscleTargets(ex[0],muscleGroup(ex[0])).forEach(function(m,i){scores[m]=(scores[m]||0)+Number(ex[1])*(i===0?1:.5);(days[m]||(days[m]=new Set())).add(day);});});});
+  Object.keys(scores).forEach(function(m){heat[m]=Math.min(1,(scores[m]+1.5*Math.max(0,days[m].size-1))/14);});
+  var root=h('div',{class:'card projected-map'}), unworked=false, content=h('div');
+  var toggle=h('button',{class:'mmap-toggle',text:'Worked',onclick:function(){unworked=!unworked;draw();}});
+  root.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[h('h3',{text:'Projected Muscle Map'}),toggle]));
+  root.appendChild(content);
+  function draw(){
+    toggle.textContent=unworked?'Not worked':'Worked';toggle.classList.toggle('on',unworked);
+    var map=heat;if(unworked){map={__cool:true};names.forEach(function(x){if(!heat[x[0]])map[x[0]]=1;});}
+    content.replaceChildren();
+    var panels=h('div',{class:'mmap-views'});
+    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.appendChild(h('div',{class:'small',text:side.toUpperCase()}));panels.appendChild(p);});
+    content.appendChild(panels);
+    content.appendChild(h('div',{class:'mmap-legend'},unworked?[h('span',{},[h('i',{class:'mmap-dot cool'}),'Not worked'])]:[h('span',{},[h('i',{class:'mmap-dot'}),'Low']),h('span',{},[h('i',{class:'mmap-dot medium'}),'Medium']),h('span',{},[h('i',{class:'mmap-dot high'}),'High'])]));
+    var list=names.filter(function(x){return unworked?!heat[x[0]]:heat[x[0]]>0;});
+    if(!list.length)content.appendChild(h('div',{class:'small',text:unworked?'All mapped muscles are targeted.':'No strength exercises scheduled.'}));
+    list.forEach(function(x){var v=heat[x[0]]||0,lv=v>=.67?'High':v>=.34?'Medium':'Low';content.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x[1]}),unworked?null:h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]));});
+    content.appendChild(h('div',{class:'mmap-note',text:'Projected from planned sets and estimated primary and secondary muscle involvement, not completed workouts.'}));
+  }
+  draw();return root;
+}
 function viewTrainingPreview(){
   var d=trainingDraft, root=h('div',{class:'training-plan-preview-page'});
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
@@ -1217,7 +1241,15 @@ function viewTrainingPreview(){
     preview.appendChild(details);
   });
   preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
-  root.appendChild(preview);
+  var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
+  map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
+  var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
+    showing=!showing;mapButton.textContent=showing?'Weekly Preview':'Projected Muscle Map';mapButton.setAttribute('aria-expanded',String(showing));
+    var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(showing){map.hidden=false;preview.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+    else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+  }});
+  root.appendChild(mapButton);root.appendChild(stage);
   var actions=h('div',{class:'row training-preview-actions'});
   actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
   actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
