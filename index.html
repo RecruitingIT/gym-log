@@ -222,6 +222,8 @@ body.gs-running #app .home-title{visibility:hidden}
 body.gs-running #app .home-grid,body.gs-running #app .home-account,body.gs-running #app .cog,body.gs-running #app .hcap{opacity:0}
 body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal #app .cog,body.gs-reveal #app .hcap{opacity:1;transition:opacity .55s ease}
 @media(prefers-reduced-motion:reduce){#gym-splash,.gs-figure,.gs-figure svg,.gs-scan,.gs-gym,.gs-log{animation:none}.gs-figure,.gs-scan{display:none}}
+.data-tile .data-tile-actions{margin:10px 0 0;min-height:58px;align-items:flex-end}
+.data-tile .data-tile-actions .btn{font-size:18px;padding:13px 18px;min-height:46px}
 </style>
 </head>
 <body>
@@ -1111,16 +1113,16 @@ function viewSettings(){
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
   }else{
     function dataTile(title,summary,label,dest){
-      var tile=h('div',{class:'card',style:'margin-top:14px'});
+      var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
       tile.appendChild(h('div',{class:'note',text:summary}));
-      tile.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[
+      tile.appendChild(h('div',{class:'row data-tile-actions'},[
         h('button',{class:'btn pri',type:'button',text:label,onclick:function(){tab=dest;render();window.scrollTo(0,0);}})
       ]));
       root.appendChild(tile);
     }
     dataTile('Login','Sign in to sync your workouts across devices.','LOGIN','login');
     dataTile('Export and Backup','Export your workout data or create and restore a backup.','Export and Backup','backup');
-    card=h('div',{class:'card',style:'margin-top:14px'});
+    card=h('div',{class:'card data-tile',style:'margin-top:14px'});
     var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});
     var refreshBtn=h('button',{class:'btn pri',type:'button',text:'Refresh App',onclick:async function(){
       refreshBtn.disabled=true;refreshBtn.textContent='Refreshing…';refreshNote.textContent='Checking for updates…';
@@ -1157,7 +1159,7 @@ function viewSettings(){
       }
     }});
     card.appendChild(refreshNote);
-    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
+    card.appendChild(h('div',{class:'row data-tile-actions'},[refreshBtn]));
   }
   root.appendChild(card);
   return root;
