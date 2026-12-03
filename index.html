@@ -896,19 +896,23 @@ function exCard(root,ses,key,tk,u,day,ex){
 }
 function addExTile(ses,key){
   var ac=h('div',{class:'card'});
-  ac.appendChild(h('div',{class:'ex-n',text:'Add an exercise'}));
+  var heading=h('div',{class:'ex-n',text:'Add an exercise'});
   var pk=exPicker(), amsg=h('div',{class:'small',style:'margin-top:6px'});
-  ac.appendChild(h('div',{style:'margin-top:8px'},[pk.sel]));ac.appendChild(pk.cust);
-  ac.appendChild(h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
+  var fields=h('div',{style:'margin-top:8px'},[pk.sel]);
+  var expanded=false;
+  var btn=h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
+    if(!expanded){expanded=true;heading.style.display='';fields.style.display='';customWrap.style.display='';amsg.style.display='';btn.setAttribute('aria-expanded','true');return;}
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
-    if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+' is already in today\'s workout.';return;}
+    if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+" is already in today's workout.";return;}
     var tg='8-12';
     ses.exercises.push({name:nm,target:tg,sets:[]});
     ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});
-    saveSession(key);
-    render();
-  }}));
-  ac.appendChild(amsg);
+    saveSession(key);render();
+  }});
+  var customWrap=h('div',{},[pk.cust]);
+  [heading,fields,customWrap,amsg].forEach(function(el){el.style.display='none';});
+  btn.setAttribute('aria-expanded','false');
+  [heading,fields,customWrap,btn,amsg].forEach(function(el){ac.appendChild(el);});
   return ac;
 }
 function notesTile(ses,key){
