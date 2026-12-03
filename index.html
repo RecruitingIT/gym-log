@@ -302,6 +302,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-behavior-x:none}
 .session-active>*:not(.active-exercise){opacity:.65;transition:opacity .2s ease}.session-active>.active-exercise{opacity:1;outline:2px solid var(--acc);outline-offset:-2px}.active-switch-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);text-align:center;padding:20px}.active-switch-dialog .row{justify-content:center;margin-top:12px;gap:10px}
 .set .incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
+.add-set-outline{outline:2px solid var(--acc);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -778,7 +779,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
-      addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':'btn';
+      addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':ex.sets.length&&!pd?'btn add-set-outline':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
     }
