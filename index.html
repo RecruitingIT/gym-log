@@ -753,10 +753,10 @@ function topExercises(){
     if(!ex||!ex.name||seen[ex.name])return;if(!(ex.sets||[]).some(function(x){return x.w||x.r;}))return;seen[ex.name]=1;cnt[ex.name]=(cnt[ex.name]||0)+1;});});}catch(e){}
   return Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||(a<b?-1:1);}).slice(0,8);
 }
-function exerciseLibrary(){
+function exerciseLibrary(includeRemoved){
   var out=clone(LIB),removed=S.settings.removedExercises||[],custom=S.settings.customExercises||[];
   custom.forEach(function(e){if(!out[e.group])out[e.group]=[];if(out[e.group].indexOf(e.name)<0)out[e.group].push(e.name);});
-  Object.keys(out).forEach(function(g){out[g]=out[g].filter(function(n){return removed.indexOf(n)<0;});});
+  Object.keys(out).forEach(function(g){out[g]=out[g].filter(function(n){return includeRemoved||removed.indexOf(n)<0;});});
   return out;
 }
 function exOptions(n){
@@ -1761,12 +1761,12 @@ function viewExerciseLibrary(){
     if(!Object.keys(LIB).some(function(g){return LIB[g].indexOf(n)>=0;})&&!(st.customExercises||[]).some(function(e){return e.name===n;}))st.customExercises=(st.customExercises||[]).concat([{name:n,group:group.value}]);
     saveSettings();render();
   }}));add.appendChild(msg);root.appendChild(add);
-  var lib=exerciseLibrary();
+  var lib=exerciseLibrary(true);
   Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g}));
-    lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0;
+    lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0,removed=(st.removedExercises||[]).indexOf(n)>=0;
       card.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin:8px 0'},[
-        h('span',{text:n,style:'flex:1'}),h('button',{class:'btn'+(fav?' pri':''),text:fav?'★':'☆','aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
-        h('button',{class:'btn',text:'Remove',onclick:function(){if(!confirm('Remove '+n+' from the exercise list? Existing workouts will be kept.'))return;st.removedExercises=(st.removedExercises||[]).concat([n]);st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});saveSettings();render();}})
+        h('span',{text:n,style:'flex:1;'+(removed?'opacity:.4;':'')}),h('button',{class:'btn'+(fav?' pri':''),text:fav?'★':'☆',disabled:removed,'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
+        h('button',{class:'btn'+(removed?' pri':''),text:removed?'Add':'Remove',onclick:function(){st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});if(!removed)st.removedExercises.push(n);saveSettings();render();}})
       ]));
     });root.appendChild(card);
   });return root;
