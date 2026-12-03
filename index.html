@@ -1542,12 +1542,18 @@ function confirmHistoryDelete(key,s){
   }}),h('button',{class:'btn',text:'No',onclick:close})])]));
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
+function activityHistoryKeys(){
+  return Object.keys(S.sessions).filter(function(k){
+    var s=S.sessions[k];if(!s||s.deleted||!hasData(s))return false;
+    return !!s.sessionSubmitted||/-completed-/.test(k)||(!s.source&&!/-scheduled-|-adhoc(?:-|$)/.test(k));
+  }).sort();
+}
 function viewHistory(){
   var root=h('div'), u=U();
   root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),h('button',{class:'btn history-edit',text:historyEditing?'Done':'Edit',onclick:function(){historyEditing=!historyEditing;render();}})]));
-  var keys=Object.keys(S.sessions).sort().reverse().filter(function(k){return hasData(S.sessions[k]);});
+  var keys=activityHistoryKeys().reverse();
   var prog={};
-  Object.keys(S.sessions).sort().forEach(function(k){var ses=S.sessions[k];(ses.exercises||[]).forEach(function(e){
+  activityHistoryKeys().forEach(function(k){var ses=S.sessions[k];(ses.exercises||[]).forEach(function(e){
     var ws=(e.sets||[]).filter(function(s){return s.w}).map(function(s){return parseFloat(conv(s.w,ses.unit||'kg',u))});
     if(ws.length){(prog[e.name]=prog[e.name]||[]).push(Math.max.apply(null,ws));}
   });});
@@ -1673,7 +1679,7 @@ function viewMuscleMap(){
   }else{
     root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Week commencing '+weekStart.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Previous 14 days ending '+fmt(selected)}));
   }
-  var keys=Object.keys(S.sessions).filter(function(k){return hasData(S.sessions[k]);}).sort();
+  var keys=activityHistoryKeys();
   var counts={},sessionsByMuscle={},primaryByMuscle={};
   function addScore(m,score,isPrimary,k){counts[m]=(counts[m]||0)+score;sessionsByMuscle[m]=sessionsByMuscle[m]||{};sessionsByMuscle[m][k]=true;if(isPrimary)primaryByMuscle[m]=(primaryByMuscle[m]||0)+score;}
   keys.forEach(function(k){
