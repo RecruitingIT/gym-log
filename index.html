@@ -1124,7 +1124,7 @@ function viewLog(){
   if(!ses.exercises)ses.exercises=[];
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){(e.sets||[]).forEach(function(x){if(x.w)x.w=conv(x.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
   var root=h('div',{class:'ctr'});
-  root.appendChild(h('h1',{class:'bigh',text:'LOG A SESSION'}));
+  root.appendChild(h('h1',{class:'bigh',text:'WORKOUT TRACKER'}));
   root.appendChild(h('div',{class:'dayban',style:'justify-content:center;padding:14px 8px'},[h('div',{class:'dtxt'},[
     h('span',{class:'dd',text:now.toLocaleDateString('en-GB',{weekday:'long'})}),
     h('span',{class:'df',style:'display:block;font-size:15px;font-weight:600',text:now.toLocaleDateString('en-GB',{day:'numeric',month:'long'})})])]));
