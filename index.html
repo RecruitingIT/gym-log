@@ -309,6 +309,11 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .rest #restT{font-size:clamp(44px,12vw,76px)}
 .rest.rest-top,.rest-change.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
 .rest-change{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;white-space:nowrap;outline:2px solid var(--acc);outline-offset:-2px;background:var(--acc);color:#251603}
+.btn.add-ex-secondary{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--cardA)),var(--cardB));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--txt)}
+.card.done{background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 82%,#000),color-mix(in srgb,var(--cardB) 82%,#000))}
+.session-between>.exercise-ready{border-color:color-mix(in srgb,var(--acc) 30%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 94%,var(--acc)),var(--cardB))}
+.session-between>.exercise-next{border-color:color-mix(in srgb,var(--acc) 65%,var(--line))}
+.session-between>.exercise-next .btn{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--cardA))}
 </style>
 </head>
 <body>
@@ -671,7 +676,7 @@ function cardioCard(ses,key,tk,n,back){
         overlay.appendChild(h('div',{class:'card'},[h('h3',{text:unsubmitted?'Cancel or delete cardio?':'Remove cardio?'}),h('p',{text:unsubmitted?'Cancel Cardio resets the session. Delete Exercise removes it from this workout.':filled?'Recorded cardio for this workout will be deleted.':'Remove cardio from this workout?'}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap'},actions)]));
         overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
       }}));
-      if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;saveSession(key);render();}}));return cc;}
+      if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.classList.add('exercise-ready');cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;saveSession(key);render();}}));return cc;}
     }
     var cdone=!!ses.cardioDone&&filled>0;
     if(cdone){
@@ -713,12 +718,12 @@ function cardioCard(ses,key,tk,n,back){
     return cc;
 }
 function activeExercise(ses){return ses.exercises.find(function(e){return !e.done&&e.active===true;})||ses.exercises.find(function(e){return !e.done&&e.active!==false&&e.sets.length>0;});}
-function focusActiveExercise(root,ses){if(activeExercise(ses))root.classList.add('session-active');}
+function focusActiveExercise(root,ses){if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
 function exCard(root,ses,key,tk,u,day,ex){
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
-    var subHolder=card;
+    var subHolder=card;if(!ex.done&&!ex.sets.length)card.classList.add('exercise-ready');
     if(activeExercise(ses)===ex)card.classList.add('active-exercise');card.dataset.exerciseId=rid;
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',style:ex.sets.length?'':'display:none',text:ex.target+' reps'})]));
@@ -900,7 +905,7 @@ function addExTile(ses,key){
   var pk=exPicker(), amsg=h('div',{class:'small',style:'margin-top:6px'});
   var fields=h('div',{style:'margin-top:8px'},[pk.sel]);
   var expanded=false;
-  var btn=h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
+  var btn=h('button',{class:'btn add-ex-secondary',text:'Add exercise',onclick:function(){
     if(!expanded){expanded=true;heading.style.display='';fields.style.display='';customWrap.style.display='';amsg.style.display='';btn.setAttribute('aria-expanded','true');return;}
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
     if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+" is already in today's workout.";return;}
