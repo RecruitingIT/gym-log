@@ -415,21 +415,21 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .gym-lift-row{overflow:visible}
 .gym-lift-word{display:inline-block;position:relative;white-space:nowrap;transform-origin:center bottom}
 .gym-lift-y{display:inline-block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.gym-lift-bar{position:absolute;left:50%;bottom:88%;width:132%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
+.gym-lift-bar{position:absolute;left:50%;bottom:var(--bar-bottom,88%);width:158%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
 .gym-lift-bar svg{width:100%;height:auto;overflow:visible}
 .gym-lift-side{display:inline-block}
 .gym-lift-y{position:relative}
 .gym-lift-arms{position:absolute;inset:0;visibility:hidden;clip-path:inset(0 0 48% 0);transform-origin:50% 52%;pointer-events:none}
 .gym-lifting .gym-lift-y{color:transparent!important}
 .gym-lifting .gym-lift-y::after{content:'Y';position:absolute;inset:0;color:#FAA944;clip-path:inset(52% 0 0 0)}
-.gym-lifting .gym-lift-arms{visibility:visible;color:#FAA944;animation:gymArmExtend 2.8s both}
-.gym-lifting .gym-lift-side{animation:gymLiftMotion 2.8s both}
-@keyframes gymArmExtend{0%,12%,91%,100%{transform:scaleY(1)}17%,27%{transform:scaleY(.99) skewX(-1deg)}22%,32%{transform:scaleY(1.02) skewX(1deg)}39%{transform:scaleY(1.08)}46%{transform:scaleY(1.045)}55%{transform:scaleY(1.19)}62%{transform:scaleY(1.15)}69%,78%{transform:scaleY(1.64)}86%{transform:scaleY(.98)}}
-.gym-lifting .gym-lift-bar{animation:gymBarShow 2.8s both,gymBarLift 2.8s both}
+.gym-lifting .gym-lift-arms{visibility:visible;color:#FAA944;animation:gymArmExtend 4s both}
+.gym-lifting .gym-lift-side{animation:gymLiftMotion 4s both}
+@keyframes gymArmExtend{0%,7%,97%,100%{transform:scaleY(1)}20%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0))}25%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0.025)) skewX(-1deg)}29%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0)) skewX(1deg)}33%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0.12))}38%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0.07))}43%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0.3))}48%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0.24))}54%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*1))}82%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*1))}89%{transform:scaleY(calc(var(--reach-scale) + var(--lift-scale)*0))}}
+.gym-lifting .gym-lift-bar{animation:gymBarShow 4s both,gymBarLift 4s both}
 
-@keyframes gymBarShow{0%{opacity:0}7%,88%{opacity:1}100%{opacity:0}}
-@keyframes gymLiftMotion{0%,12%{transform:translateY(0)}17%{transform:translate(-1px,1px)}22%{transform:translate(1px,-1px)}27%{transform:translate(-1px,0)}32%{transform:translate(1px,-2px)}39%{transform:translateY(calc(var(--lift-height)*-.12))}46%{transform:translateY(calc(var(--lift-height)*-.07))}55%{transform:translateY(calc(var(--lift-height)*-.30))}62%{transform:translateY(calc(var(--lift-height)*-.24))}69%,78%{transform:translateY(calc(var(--lift-height)*-1))}86%{transform:translateY(2px)}91%,100%{transform:translateY(0)}}
-@keyframes gymBarLift{0%,12%{transform:translate(-50%,0)}17%{transform:translate(calc(-50% - 1px),1px)}22%{transform:translate(calc(-50% + 1px),-1px)}27%{transform:translate(calc(-50% - 1px),0)}32%{transform:translate(calc(-50% + 1px),-2px)}39%{transform:translate(-50%,calc(var(--lift-height)*-.12))}46%{transform:translate(-50%,calc(var(--lift-height)*-.07))}55%{transform:translate(-50%,calc(var(--lift-height)*-.30))}62%{transform:translate(-50%,calc(var(--lift-height)*-.24))}69%,78%{transform:translate(-50%,calc(var(--lift-height)*-1))}86%{transform:translate(-50%,2px)}91%,100%{transform:translate(-50%,0)}}
+@keyframes gymBarShow{0%{opacity:0}7%,93%{opacity:1}97%,100%{opacity:0}}
+@keyframes gymLiftMotion{0%{transform:translateY(calc(var(--lift-height)*0))}20%{transform:translateY(calc(var(--lift-height)*0))}25%{transform:translateY(calc(var(--lift-height)*-0.025))}29%{transform:translateY(calc(var(--lift-height)*0))}33%{transform:translateY(calc(var(--lift-height)*-0.12))}38%{transform:translateY(calc(var(--lift-height)*-0.07))}43%{transform:translateY(calc(var(--lift-height)*-0.3))}48%{transform:translateY(calc(var(--lift-height)*-0.24))}54%{transform:translateY(calc(var(--lift-height)*-1))}82%{transform:translateY(calc(var(--lift-height)*-1))}89%{transform:translateY(calc(var(--lift-height)*0))}100%{transform:translateY(calc(var(--lift-height)*0))}}
+@keyframes gymBarLift{0%{transform:translate(-50%,calc(var(--lift-height)*0))}20%{transform:translate(-50%,calc(var(--lift-height)*0))}25%{transform:translate(-50%,calc(var(--lift-height)*-0.025))}29%{transform:translate(-50%,calc(var(--lift-height)*0))}33%{transform:translate(-50%,calc(var(--lift-height)*-0.12))}38%{transform:translate(-50%,calc(var(--lift-height)*-0.07))}43%{transform:translate(-50%,calc(var(--lift-height)*-0.3))}48%{transform:translate(-50%,calc(var(--lift-height)*-0.24))}54%{transform:translate(-50%,calc(var(--lift-height)*-1))}82%{transform:translate(-50%,calc(var(--lift-height)*-1))}89%{transform:translate(-50%,calc(var(--lift-height)*0))}100%{transform:translate(-50%,calc(var(--lift-height)*0))}}
 @keyframes gymYStrain{0%,12%,69%,100%{transform:none}17%,27%,37%,47%,57%{transform:skewX(-2deg) scaleX(1.025)}22%,32%,42%,52%,62%{transform:skewX(2deg) scaleX(.975)}}
 </style>
 </head>
@@ -1640,9 +1640,17 @@ function gymLiftTitle(){
     e.preventDefault();var now=Date.now();taps=now-last<450?taps+1:1;last=now;
     if(taps!==3||busy)return;taps=0;busy=true;
     var height=y.getBoundingClientRect().height;
-    word.style.setProperty('--lift-height',(height/3)+'px');
+    var ctx=document.createElement('canvas').getContext('2d'),style=getComputedStyle(y);
+    ctx.font=style.fontSize+' '+style.fontFamily;
+    var metrics=ctx.measureText('Y'),ink=metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent;
+    var top=(height-ink)/2,barHeight=word.getBoundingClientRect().width*1.58*50/360;
+    word.style.setProperty('--bar-bottom',(height-top+8-barHeight*.42)+'px');
+    var armHeight=Math.max(1,height*.52-top);
+    word.style.setProperty('--reach-scale',1+8/armHeight);
+    word.style.setProperty('--lift-scale',(ink/3)/armHeight);
+    word.style.setProperty('--lift-height',(ink/3)+'px');
     word.classList.add('gym-lifting');
-    setTimeout(function(){word.classList.remove('gym-lifting');busy=false;},2800);
+    setTimeout(function(){word.classList.remove('gym-lifting');busy=false;},4000);
   });
   return row;
 }
