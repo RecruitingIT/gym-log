@@ -13,6 +13,9 @@
 <meta name="apple-mobile-web-app-title" content="Gym Log">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{--g0:#24497C;--g1:#1B385F;--acc:#FAA944;--accD:#FAA944;--cardA:#305584;--cardB:#203F6C;--inp:#19365D;--line:#6482A7;--txt:#DCE6F1;--mut:#B9CCE1;--acc2:#FAA944;--peach:#24497C;--ab3a:#305584;--ab3b:#203F6C;--btnA:#305584;--eff:#305584;--txtA:rgba(220,230,241,.3);--g0a:rgba(36,73,124,.4);--ok:#3ddc97}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -224,12 +227,13 @@ body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal 
 @media(prefers-reduced-motion:reduce){#gym-splash,.gs-figure,.gs-figure svg,.gs-scan,.gs-gym,.gs-log{animation:none}.gs-figure,.gs-scan{display:none}}
 .data-tile .data-tile-actions{margin:10px 0 0;min-height:58px;align-items:flex-end}
 .data-tile .data-tile-actions .btn{font-size:18px;padding:13px 18px;min-height:46px}
-/* Slightly lighter Gerion on internal screens only. */
-#app.internal-screen :is(h1,h2,h3,.htitle,.bigh,.alb,.pgd,button.btn,button.sg,button.tile,.training-action){-webkit-text-stroke:.025em var(--gerion-edge,var(--g0));}
-#app.internal-screen .card{--gerion-edge:var(--cardA)}
-#app.internal-screen :is(button.btn,button.sg,button.tile){--gerion-edge:var(--cardA)}
-#app.internal-screen :is(button.btn.pri,button.sg.on,.training-action){--gerion-edge:var(--acc)}
-#app.internal-screen .dtxt{-webkit-text-stroke:.025em var(--acc)}
+/* Londrina Solid for interface lettering; retain Gerion for the brand titles. */
+h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.training-action {
+  font-family:'Londrina Solid',sans-serif;
+  font-weight:400;
+  text-transform:uppercase;
+}
+.home-title,.gs-brand{font-family:'Gerion',sans-serif;font-weight:400}
 </style>
 </head>
 <body>
@@ -1210,7 +1214,6 @@ function syncHistory(){
   }catch(e){}
 }
 function render(){
-  app.classList.toggle('internal-screen',ready && tab!=='home');
   var y=window.scrollY;
   if(ready)syncHistory();
   app.innerHTML='';
