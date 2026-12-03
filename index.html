@@ -1677,7 +1677,7 @@ function viewMuscleMap(){
   var counts={},sessionsByMuscle={},primaryByMuscle={};
   function addScore(m,score,isPrimary,k){counts[m]=(counts[m]||0)+score;sessionsByMuscle[m]=sessionsByMuscle[m]||{};sessionsByMuscle[m][k]=true;if(isPrimary)primaryByMuscle[m]=(primaryByMuscle[m]||0)+score;}
   keys.forEach(function(k){
-    var ses=S.sessions[k],dt=parseKey(ses.date||k.slice(0,10)),include=mode==='day'?k===selected:mode==='week'?dt>=weekStart&&dt<=selectedDate:dt>=fortnightStart&&dt<=selectedDate;
+    var ses=S.sessions[k],dt=parseKey(ses.date||k.slice(0,10)),include=mode==='day'?keyOf(dt)===selected:mode==='week'?dt>=weekStart&&dt<=selectedDate:dt>=fortnightStart&&dt<=selectedDate;
     if(!include)return;
     (ses.exercises||[]).forEach(function(ex){
       var sets=(ex.sets||[]).filter(function(x){return x.w||x.r;}).length;if(!sets)return;
