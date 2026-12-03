@@ -318,6 +318,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}.back:active{background:var(--cardB)}
 .submit-session{display:block;width:100%;margin:14px 0 8px;min-height:50px}
 .history-heading{position:relative;padding-right:0}.history-heading h1{padding-right:60px;padding-left:60px}.history-edit{position:absolute;right:0;top:0;min-height:36px;padding:6px 10px;font-size:14px}.history-delete{display:block;margin:10px 0 0 auto;color:var(--acc2);font-size:14px;min-height:36px;padding:6px 12px}
+.schedule-reset-actions{justify-content:center;gap:10px;flex-wrap:wrap}.schedule-reset-actions .btn{flex:1}
 </style>
 </head>
 <body>
@@ -453,7 +454,16 @@ function saveSession(key){
   },500);
 }
 function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
-function savePlan(){lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan})}catch(e){}}flash();}
+function reconcileScheduleDay(day,oldPlan){
+  var p=planFor(day),names=new Set(p.ex.map(function(x){return x[0];})),oldNames=new Set((oldPlan.ex||[]).map(function(x){return x[0];}));
+  Object.keys(S.sessions).forEach(function(k){
+    var s=S.sessions[k];if(k.slice(0,10)!==todayKey()||s.day!==day||s.sessionSubmitted||s.deleted)return;
+    s.exercises=(s.exercises||[]).filter(function(e){return names.has(e.name)||!oldNames.has(e.name)||(e.sets||[]).length>0;});
+    s.exercises.forEach(function(e){var x=p.ex.find(function(x){return x[0]===e.name;});if(x)e.target=x[2];});
+    s.title=p.title;saveSession(k);
+  });
+}
+function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan})}catch(e){}}flash();}
 function saveSettings(){
   clearTimeout(timers.settings);
   timers.settings=setTimeout(function(){
@@ -981,7 +991,7 @@ function viewToday(){
 
   /* cardio */
   var cn=Math.max(S.settings.cardioCount,cardiosOf(ses).filter(function(c){return c.min||c.dist}).length);
-  if(cn>0&&!ses.cardioRemoved)root.appendChild(cardioCard(ses,key,tk,cn));
+  if(cn>0&&!ses.cardioRemoved&&(!p.cleared||p.ex.length||ses.cardioStarted||ses.cardioDone||cardioList(ses).length))root.appendChild(cardioCard(ses,key,tk,cn));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,selDay,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
   root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,selDay);
@@ -1262,7 +1272,14 @@ function viewPlan(){
     }
     root.appendChild(card);
   });
-  root.appendChild(h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}));
+  function clearSchedule(){
+    var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
+    function close(){overlay.remove();}
+    function clear(days){days.forEach(function(d){S.plan[d]={title:'Rest day',ex:[],cleared:true};});savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();}
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Recorded workout sets will be kept.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){clear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){clear(DAYS);}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+  }
+  root.appendChild(h('div',{class:'row schedule-reset-actions'},[h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}),h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule})]));
   var actions=h('div',{class:'schedule-training-space'});
   actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}}));
   root.insertBefore(actions,root.lastChild);
