@@ -387,6 +387,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 #app:has(>.homewrap){height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow:hidden}
 #app>.homewrap{flex:1;min-height:0;padding:0;--home-width:min(78vw,390px,max(0px,calc((100dvh - 150px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .54)))}
 #app>.home-account{flex:none}
+.weekly-preview-heading{font-size:23px;line-height:1.2;font-weight:750}
 </style>
 </head>
 <body>
@@ -1264,7 +1265,7 @@ function viewTrainingPreview(){
       h('div',{class:'small',text:'Increase weights time, add training days, or reduce your focus areas. You can still implement this plan if you wish.'})
     ]));
   }
-  preview.appendChild(h('h3',{text:'Weekly preview'}));
+  preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
