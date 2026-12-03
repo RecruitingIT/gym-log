@@ -294,6 +294,9 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .weight-wheel::-webkit-scrollbar{display:none}
 .weight-wheel-option{display:block;width:100%;height:44px;scroll-snap-align:center;border:0;background:transparent;color:var(--mut);font:inherit;font-size:20px;cursor:pointer}
 .weight-wheel-option.selected{color:var(--acc);font-size:26px;font-weight:bold;background:var(--cardA)}
+.anchored-weight-wheel{position:fixed;margin:0;touch-action:none;scroll-snap-type:none;box-shadow:0 4px 16px #0007;border:0}
+.anchored-weight-wheel .weight-wheel-option{font-size:14px;padding:0}
+.anchored-weight-wheel .weight-wheel-option.selected{font-size:17px}
 </style>
 </head>
 <body>
@@ -737,18 +740,23 @@ function exCard(root,ses,key,tk,u,day,ex){
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value);s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
-        var overlay=h('div',{class:'training-confirm weight-wheel-dialog',role:'dialog','aria-label':'Select weight'});
-        var panel=h('div',{class:'card'},[h('h3',{text:'Select weight ('+u+')'})]);
-        var wheel=h('div',{class:'weight-wheel'});
-        var initial=String(s.w??'')!==''?Number(s.w):20;
+        var rect=kg.getBoundingClientRect(),step=rect.height,initial=String(s.w??'')!==''?Number(s.w):20;
         var max=Math.max(u==='kg'?300:660,Math.ceil(initial+20));
-        function close(){overlay.remove();}
-        function index(){return Math.max(0,Math.min(max*2,Math.round(wheel.scrollTop/44)));}
+        var overlay=h('div',{class:'effort-anchor-overlay'});
+        var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',role:'group','aria-label':'Select weight'});
+        wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-2*step,window.innerHeight-5*step-4))+'px;width:'+rect.width+'px;height:'+5*step+'px;padding:'+2*step+'px 0';
+        var frame=0,drag=null;
+        function close(){cancelAnimationFrame(frame);overlay.remove();window.removeEventListener('resize',close);}
+        function index(){return Math.max(0,Math.min(max*2,Math.round(wheel.scrollTop/step)));}
         function paint(){var old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');wheel.children[index()].classList.add('selected');}
-        for(let n=0;n<=max*2;n++)wheel.appendChild(h('button',{class:'weight-wheel-option',text:String(n/2),onclick:function(){choose(kg,'w',n/2);close();}}));
+        function snap(){wheel.scrollTo({top:index()*step,behavior:'smooth'});}
+        for(let n=0;n<=max*2;n++){var opt=h('button',{class:'weight-wheel-option',text:String(n/2),onclick:function(){choose(kg,'w',n/2);close();}});opt.style.height=step+'px';wheel.appendChild(opt);}
         wheel.addEventListener('scroll',paint,{passive:true});
-        panel.appendChild(wheel);panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Confirm',onclick:function(){choose(kg,'w',index()/2);close();}})]));
-        overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);wheel.scrollTop=Math.round(initial*2)*44;paint();
+        wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
+        wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy;drag.v=dy/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
+        wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-1.2,Math.min(1.2,d.v));function glide(){wheel.scrollTop+=v*16;v*=.84;if(Math.abs(v)>.06)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
+        wheel.addEventListener('pointercancel',function(){drag=null;snap();});
+        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round(initial*2)*step;paint();
       });
       rp.addEventListener('click',function(){
         var rect=rp.getBoundingClientRect(),height=Math.min(rect.height,Math.floor((window.innerHeight-40)/9)),gap=3;
