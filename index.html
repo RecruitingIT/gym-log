@@ -317,6 +317,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .schedule-progress-warning{margin:8px 0 12px;padding:9px 12px;border:1px solid var(--acc);border-radius:9px;background:color-mix(in srgb,var(--acc) 12%,var(--cardA));color:var(--acc);font-weight:600;text-align:center}
 .back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}.back:active{background:var(--cardB)}
 .submit-session{display:block;width:100%;margin:14px 0 8px;min-height:50px}
+.history-heading{position:relative;padding-right:0}.history-heading h1{padding-right:60px;padding-left:60px}.history-edit{position:absolute;right:0;top:0;min-height:36px;padding:6px 10px;font-size:14px}.history-delete{display:block;margin:10px 0 0 auto;color:var(--acc2);font-size:14px;min-height:36px;padding:6px 12px}
 </style>
 </head>
 <body>
@@ -487,7 +488,7 @@ function applyRemote(id,data){
   else if(id==='settings'){mergeSettings(data);lsSet('gl-settings',JSON.stringify(S.settings));}
   else if(id.indexOf('s-')===0){S.sessions[id.slice(2)]=data;lsSet('gl-s-'+id.slice(2),JSON.stringify(data));}
 }
-function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k]))a.push('s-'+k);});return a;}
+function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
 async function cloudPull(){
   var r=await sb.from('gl_docs').select('doc_id,data');
   if(r.error)throw r.error;
@@ -599,6 +600,7 @@ function getSession(key,day){
     var p=planFor(day);
     S.sessions[key]={day:day,date:key.slice(0,10),title:p.title,unit:U(),cardios:[],note:'',exercises:p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]}})};
   }
+  if(S.sessions[key].deleted){var p0=planFor(day);S.sessions[key]={day:day,date:key.slice(0,10),title:p0.title,unit:U(),cardios:[],note:'',exercises:[]};}
   var ses2=S.sessions[key];
   var p2=planFor(day);
   p2.ex.forEach(function(x){if((ses2.removed||[]).indexOf(x[0])>=0)return;if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
@@ -1012,7 +1014,7 @@ function logCardioTile(ses,key,tk){
 }
 function viewLog(){
   var tk=todayKey(), td=todayDay(), u=U(), now=new Date();
-  if(!S.sessions[tk])S.sessions[tk]={day:td,date:tk,title:'Session',unit:u,cardios:[],note:'',exercises:[]};
+  if(!S.sessions[tk]||S.sessions[tk].deleted)S.sessions[tk]={day:td,date:tk,title:'Session',unit:u,cardios:[],note:'',exercises:[]};
   var ses=S.sessions[tk], key=tk;
   if(!ses.exercises)ses.exercises=[];
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){(e.sets||[]).forEach(function(x){if(x.w)x.w=conv(x.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
@@ -1267,9 +1269,19 @@ function viewPlan(){
   return root;
 }
 
+var historyEditing=false;
+function confirmHistoryDelete(key,s){
+  var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
+  function close(){overlay.remove();}
+  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete session?'}),h('p',{text:(s.date||key.slice(0,10))+' · '+(s.title||s.day)+' — This will permanently remove the recorded workout.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){
+    clearTimeout(timers[key]);var empty={day:s.day,date:s.date||key.slice(0,10),title:s.title,unit:s.unit,exercises:[],cardios:[],note:'',deleted:true};
+    S.sessions[key]=empty;lsSet('gl-s-'+key,JSON.stringify(empty));var id='s-'+key,p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}if(col)col.doc(id).set(empty);delete openHist[key];close();render();
+  }}),h('button',{class:'btn',text:'No',onclick:close})])]));
+  overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+}
 function viewHistory(){
   var root=h('div'), u=U();
-  root.appendChild(h('h1',{text:'Activity History'}));
+  root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),h('button',{class:'btn history-edit',text:historyEditing?'Done':'Edit',onclick:function(){historyEditing=!historyEditing;render();}})]));
   var keys=Object.keys(S.sessions).sort().reverse().filter(function(k){return hasData(S.sessions[k]);});
   var prog={};
   Object.keys(S.sessions).sort().forEach(function(k){var ses=S.sessions[k];(ses.exercises||[]).forEach(function(e){
@@ -1291,6 +1303,7 @@ function viewHistory(){
     var s=S.sessions[k], card=h('div',{class:'card'});
     var hd=h('div',{class:'hist-h',onclick:function(){openHist[k]=!openHist[k];render();}},[h('div',{class:'ex-n',text:(s.date||k.slice(0,10))+' · '+(s.title||s.day)}),h('div',{class:'small',text:openHist[k]?'▲':'▼'})]);
     card.appendChild(hd);
+    if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s);}}));
     if(openHist[k]){
       (s.exercises||[]).forEach(function(e){
         var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
