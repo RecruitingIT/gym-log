@@ -351,6 +351,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 #app:has(.homewrap) .cog{width:clamp(44px,11vw,56px);height:clamp(44px,11vw,56px);bottom:calc(18px + env(safe-area-inset-bottom))}
 @media(max-height:480px){.homewrap{--home-width:min(78vw,280px);min-height:0;padding:18px 0 72px}}
 .workout-timing .fld{margin-bottom:8px}.timing-label{justify-content:space-between;font-size:13px}.workout-timing input[type=range]{width:100%;height:24px;padding:0;accent-color:#FAA944;touch-action:pan-y;background:transparent;border:0}.training-plan-page .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
+.training-preview-actions{margin-top:12px;gap:12px;align-items:stretch}.training-preview-actions>.btn{flex:1}.training-preview-actions>.training-action{flex:2;width:auto;margin:0}.training-plan-page>.training-action{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1139,7 +1140,7 @@ function buildTrainingPlan(d){
   return out;
 }
 function viewTrainingPlan(){
-  var d=trainingDraft, root=h('div',{class:'training-plan-page'+(d.mode==='custom'||d.days.length===7?' compact':'')}), card=h('div',{class:'card'});
+  var d=trainingDraft, root=h('div',{class:'training-plan-page'}), card=h('div',{class:'card'});
   function redraw(){render();}
   root.appendChild(h('h1',{text:'Training Plan'}));
   root.appendChild(h('div',{class:'sub',text:'Build a weekly schedule around your goals.'}));
@@ -1167,6 +1168,14 @@ function viewTrainingPlan(){
   ]));
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
+  root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
+  return root;
+}
+function viewTrainingPreview(){
+  var d=trainingDraft, root=h('div',{class:'training-plan-preview-page'});
+  var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
+  root.appendChild(h('h1',{text:'Weekly Training Plan'}));
+  root.appendChild(h('div',{class:'sub',text:'Review your workouts before implementing your schedule.'}));
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
   preview.appendChild(h('h3',{text:'Weekly preview'}));
   DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
@@ -1179,7 +1188,9 @@ function viewTrainingPlan(){
   });
   preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
   root.appendChild(preview);
-  root.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
+  var actions=h('div',{class:'row training-preview-actions'});
+  actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
+  actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'NO',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'YES',onclick:function(){
@@ -1190,6 +1201,7 @@ function viewTrainingPlan(){
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Do you want to rewrite the current schedule?'}),h('div',{class:'note',text:'Your existing workout history will be kept.'}),h('div',{class:'row'},[no,yes])]));
     document.body.appendChild(overlay);no.focus();
   }}));
+  root.appendChild(actions);
   return root;
 }
 
@@ -1636,7 +1648,7 @@ function viewDataDetail(){
   }
   root.appendChild(card);return root;
 }
-function backTab(){return tab==='training'?'plan':(tab==='login'||tab==='backup')?'settings':'home';}
+function backTab(){return tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup')?'settings':'home';}
 
 var histDepth=false, ignorePop=false;
 window.addEventListener('popstate',function(){
@@ -1656,7 +1668,7 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='training'?'Schedule':(tab==='login'||tab==='backup')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='trainingPreview'?'Back':tab==='training'?'Schedule':(tab==='login'||tab==='backup')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
@@ -1665,7 +1677,7 @@ function render(){
           }})
       ]));
     }
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():(tab==='login'||tab==='backup')?viewDataDetail():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():(tab==='login'||tab==='backup')?viewDataDetail():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='home';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   window.scrollTo(0,y);
