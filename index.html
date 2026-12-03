@@ -626,7 +626,11 @@ function cardioCard(ses,key,tk,n,back){
     var arr=cardiosOf(ses), filled=arr.filter(function(c){return c.min||c.dist}).length;
     for(var ci=0;ci<n;ci++){if(!arr[ci])arr[ci]={type:CARDIO[0],min:'',dist:'',du:D()};}
     arr.forEach(function(c){if(c.dist&&(c.du||'km')!==D()){c.dist=dconv(c.dist,c.du||'km',D());c.du=D();saveSession(key);}else if(!c.du){c.du=D();}});
-    var cc=h('div',{class:'card'});
+    var cc=h('div',{class:'card',style:'position:relative'});
+    if(!back){
+      cc.appendChild(h('button',{class:'rmx',text:'✕','aria-label':'Remove cardio',onclick:function(){var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Remove cardio?'}),h('p',{text:filled?'Recorded cardio for this workout will be deleted.':'Remove cardio from this workout?'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Remove',onclick:function(){arr.splice(0,arr.length);ses.cardioRemoved=true;ses.cardioStarted=false;ses.cardioDone=false;saveSession(key);close();render();}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}}));
+      if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;saveSession(key);render();}}));return cc;}
+    }
     var cdone=!!ses.cardioDone&&filled>0;
     if(cdone){
       cc.className='card done';
@@ -658,7 +662,7 @@ function cardioCard(ses,key,tk,n,back){
     });
     var sub=h('button',{class:'btn pri',style:'margin-top:10px;width:100%',text:'Submit cardio',onclick:function(){
       if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-      if(arr.some(function(c){return c.min||c.dist;}))ses.cardioDone=true;
+      if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioStarted=false;}
       saveSession(key);flash();render();
     }});
     cc.appendChild(sub);
@@ -842,7 +846,7 @@ function viewToday(){
 
   /* cardio */
   var cn=Math.max(S.settings.cardioCount,cardiosOf(ses).filter(function(c){return c.min||c.dist}).length);
-  if(cn>0)root.appendChild(cardioCard(ses,key,tk,cn));
+  if(cn>0&&!ses.cardioRemoved)root.appendChild(cardioCard(ses,key,tk,cn));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,selDay,ex);});
   root.appendChild(addExTile(ses,key));
   root.appendChild(notesTile(ses,key));
