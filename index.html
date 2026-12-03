@@ -350,6 +350,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .home-grid .ab.wide .alb{font-size:calc(var(--home-unit)*6.5)}
 #app:has(.homewrap) .cog{width:clamp(44px,11vw,56px);height:clamp(44px,11vw,56px);bottom:calc(18px + env(safe-area-inset-bottom))}
 @media(max-height:480px){.homewrap{--home-width:min(78vw,280px);min-height:0;padding:18px 0 72px}}
+.workout-timing .fld{margin-bottom:8px}.timing-label{justify-content:space-between;font-size:13px}.workout-timing input[type=range]{width:100%;height:24px;padding:0;accent-color:#FAA944;touch-action:pan-y;background:transparent;border:0}.training-plan-page .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
 </style>
 </head>
 <body>
@@ -1022,7 +1023,9 @@ function viewToday(){
 
   /* cardio */
   var cn=Math.max(S.settings.cardioCount,cardiosOf(ses).filter(function(c){return c.min||c.dist}).length);
-  if(cn>0&&!ses.cardioRemoved&&(!p.cleared||p.ex.length||ses.cardioStarted||ses.cardioDone||cardioList(ses).length))root.appendChild(cardioCard(ses,key,tk,cn));
+  if(p.cardioMinutes>0)cn=Math.max(1,cn);
+  if(p.cardioMinutes!=null)root.appendChild(h('div',{class:'small',text:timingText(p)}));
+  if(cn>0&&(p.cardioMinutes!==0||ses.cardioStarted||ses.cardioDone||cardioList(ses).length)&&!ses.cardioRemoved&&(!p.cleared||p.ex.length||ses.cardioStarted||ses.cardioDone||cardioList(ses).length))root.appendChild(cardioCard(ses,key,tk,cn));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,selDay,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
   root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,selDay);
@@ -1082,7 +1085,17 @@ var TRAIN_GROUPS={
  Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15']],
  Core:[['Plank',2,'30-45 sec'],['Cable crunch',2,'12-15']]
 };
+function workoutTiming(p,onChange){
+  var total=p.duration==null?60:p.duration, cardio=p.cardioMinutes==null?20:p.cardioMinutes;
+  var label=h('div',{class:'row timing-label'}), split=h('input',{type:'range',min:0,max:total,step:5,value:cardio,'aria-label':'Cardio minutes'});
+  function paint(){label.textContent='';label.appendChild(h('span',{text:'Cardio '+cardio+' min'}));label.appendChild(h('span',{text:'Weights '+(total-cardio)+' min'}));split.max=total;split.value=cardio;split.style.setProperty('--split',(100*cardio/total)+'%');}
+  var choices=seg([['30','30 min'],['45','45 min'],['60','60 min'],['90','90 min']],String(total),function(v){cardio=Math.min(+v,Math.round(cardio/total*(+v)/5)*5);total=+v;onChange(total,cardio);});
+  split.addEventListener('input',function(){cardio=+split.value;paint();});split.addEventListener('change',function(){onChange(total,cardio);});paint();
+  return h('div',{class:'workout-timing'},[fld('Workout duration',choices),fld('Cardio / Weights split',h('div',{},[label,split]))]);
+}
+function timingText(p){return p.duration==null?'':p.duration+' min · Cardio '+p.cardioMinutes+' min · Weights '+(p.duration-p.cardioMinutes)+' min';}
 function buildTrainingPlan(d){
+  var total=d.duration==null?60:d.duration, cardio=d.cardioMinutes==null?20:d.cardioMinutes, weights=total-cardio;
   var out={}, days=DAYS.filter(function(x){return d.days.indexOf(x)>=0;});
   DAYS.forEach(function(x){out[x]={title:'Rest day',ex:[]};});
   var upper=['Chest','Back','Shoulders','Arms'], lower=['Legs','Core'];
@@ -1092,7 +1105,7 @@ function buildTrainingPlan(d){
   days.forEach(function(day,i){
     // Seven-day schedules include recovery; avoid hard daily work on the same muscles.
     if(days.length===7&&d.activeRecovery!==false&&(i===3||i===6)){
-      out[day]={title:'Active recovery',ex:[]};return;
+      out[day]={title:'Active recovery',ex:[],duration:total,cardioMinutes:total};return;
     }
     var g;
     if(groups){
@@ -1119,7 +1132,9 @@ function buildTrainingPlan(d){
         ex.push(item);
       }
     });
-    out[day]={title:g.join(' + '),ex:ex};strengthCount++;
+    var budget=Math.floor(weights/3);
+    var selected=[];for(var j=0;j<ex.length&&budget>0;j++){var item=ex[j];item[1]=Math.min(item[1],budget);selected.push(item);budget-=item[1];}
+    out[day]={title:weights?g.join(' + '):'Cardio',ex:selected,duration:total,cardioMinutes:cardio};strengthCount++;
   });
   return out;
 }
@@ -1134,6 +1149,7 @@ function viewTrainingPlan(){
     DAYS.forEach(function(day){var on=d.days.indexOf(day)>=0;dayButtons.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:day,onclick:function(){if(on)d.days=d.days.filter(function(x){return x!==day;});else d.days.push(day);redraw();}}));});
     card.appendChild(fld('Choose your weekdays',dayButtons));
   }
+  card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
   card.appendChild(fld('Plan type',seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();})));
   if(d.kind==='preset'){
     var planButtons=seg([['full','Full Body'],['upper','Upper Body'],['lower','Lower Body'],['ppl','Push / Pull / Legs']],d.preset,function(v){d.preset=v;redraw();});
@@ -1156,6 +1172,7 @@ function viewTrainingPlan(){
   DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
+    details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:p.title==='Active recovery'?'Easy walking or mobility; no scheduled weights.':'No scheduled weights.'}));
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
@@ -1240,7 +1257,7 @@ function enableScheduleReorder(list,day){
   list.addEventListener('touchmove',function(e){var t=e.touches[0];if(drag){if(e.cancelable)e.preventDefault();move(t.clientY);}else if(pending&&Math.hypot(t.clientX-pending.x,t.clientY-pending.y)>10)clear();},{passive:false});
   list.addEventListener('touchend',function(e){if(drag){if(e.cancelable)e.preventDefault();e.stopPropagation();finish(false);}else clear();},{passive:false});
   list.addEventListener('touchcancel',function(){finish(true);});
-  list.addEventListener('contextmenu',function(e){if(e.target.closest('.schedule-exercise')&&!e.target.closest('button'))e.preventDefault();});
+  list.addEventListener('contextmenu',function(e){if(e.target.closest('.schedule-exercise,.workout-timing')&&!e.target.closest('button'))e.preventDefault();});
   list.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0||e.target.closest('button'))return;var row=e.target.closest('.schedule-exercise');if(!row)return;start(row,e.clientX,e.clientY);list.setPointerCapture(e.pointerId);});
   list.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;if(drag)move(e.clientY);else if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>10)clear();});
   list.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')finish(false);});
@@ -1277,6 +1294,7 @@ function viewPlan(){
     var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
     card.appendChild(title);
+    if(editing)card.appendChild(workoutTiming(p,function(t,c){S.plan[d].duration=t;S.plan[d].cardioMinutes=c;savePlan();render();}));else if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
       exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
