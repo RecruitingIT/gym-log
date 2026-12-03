@@ -739,8 +739,16 @@ function exCard(root,ses,key,tk,u,day,ex){
       var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Are you finished here?'});
       function close(){overlay.remove();document.removeEventListener('keydown',escape);}
       function escape(e){if(e.key==='Escape')close();}
-      var valid=other.sets.some(function(s){return s.ok!==false&&(s.w||s.r);})&&!other.sets.some(function(s){return s.ok===false;});
-      var panel=h('div',{class:'card'},[h('h3',{text:'Are you finished here?'}),h('p',{text:other.name}),h('div',{class:'small',text:valid?'Submit this exercise before starting '+ex.name+'.':'Enter all pending sets before submitting this exercise.'}),h('div',{class:'row'},[h('button',{class:'btn pri',disabled:!valid,text:'Submit',onclick:function(){if(!valid)return;close();other.done=true;other.active=false;stopRest();startSet();}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]);
+      var pendingSets=other.sets.some(function(s){return s.ok===false;});
+      function moveOn(discard){
+        if(discard)other.sets=other.sets.filter(function(s){return s.ok!==false;});
+        other.done=other.sets.some(function(s){return s.ok!==false&&(s.w||s.r);});
+        other.active=false;saveSession(key);stopRest();close();startSet();
+      }
+      var panel=h('div',{class:'card'},[h('h3',{text:'Are you finished here?'}),h('p',{text:other.name}),h('div',{class:'small',text:pendingSets?'You have an unentered set. Delete it and move on, or go back to finish it.':'Submit this exercise before starting '+ex.name+'.'}),h('div',{class:'row'},[
+        h('button',{class:'btn pri',text:pendingSets?'Delete set and move on':'Submit',onclick:function(){moveOn(pendingSets);}}),
+        h('button',{class:'btn',text:pendingSets?'Go back':'Cancel',onclick:close})
+      ])]);
       overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
       if(target){var rect=target.getBoundingClientRect();panel.style.position='fixed';panel.style.top=Math.max(8,Math.min(rect.top+(rect.height-panel.offsetHeight)/2,window.innerHeight-panel.offsetHeight-8))+'px';}
     }
