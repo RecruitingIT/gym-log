@@ -224,6 +224,12 @@ body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal 
 @media(prefers-reduced-motion:reduce){#gym-splash,.gs-figure,.gs-figure svg,.gs-scan,.gs-gym,.gs-log{animation:none}.gs-figure,.gs-scan{display:none}}
 .data-tile .data-tile-actions{margin:10px 0 0;min-height:58px;align-items:flex-end}
 .data-tile .data-tile-actions .btn{font-size:18px;padding:13px 18px;min-height:46px}
+/* Slightly lighter Gerion on internal screens only. */
+#app.internal-screen :is(h1,h2,h3,.htitle,.bigh,.alb,.pgd,button.btn,button.sg,button.tile,.training-action){-webkit-text-stroke:.025em var(--gerion-edge,var(--g0));}
+#app.internal-screen .card{--gerion-edge:var(--cardA)}
+#app.internal-screen :is(button.btn,button.sg,button.tile){--gerion-edge:var(--cardA)}
+#app.internal-screen :is(button.btn.pri,button.sg.on,.training-action){--gerion-edge:var(--acc)}
+#app.internal-screen .dtxt{-webkit-text-stroke:.025em var(--acc)}
 </style>
 </head>
 <body>
@@ -1204,6 +1210,7 @@ function syncHistory(){
   }catch(e){}
 }
 function render(){
+  app.classList.toggle('internal-screen',ready && tab!=='home');
   var y=window.scrollY;
   if(ready)syncHistory();
   app.innerHTML='';
