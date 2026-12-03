@@ -828,8 +828,8 @@ function buildTrainingPlan(d){
   var strengthCount=0, occurrences={};
   days.forEach(function(day,i){
     // Seven-day schedules include recovery; avoid hard daily work on the same muscles.
-    if((days.length===7&&(i===3||i===6))||(days.length>=4&&groups&&groups.length===1&&i%2===1)||(days.length>=4&&d.kind==='preset'&&d.preset==='lower'&&i%2===1)){
-      out[day]={title:d.activeRecovery!==false?'Active recovery':'Rest day',ex:[]};return;
+    if(d.activeRecovery!==false&&((days.length===7&&(i===3||i===6))||(days.length>=4&&groups&&groups.length===1&&i%2===1)||(days.length>=4&&d.kind==='preset'&&d.preset==='lower'&&i%2===1))){
+      out[day]={title:'Active recovery',ex:[]};return;
     }
     var g;
     if(groups){
@@ -890,14 +890,14 @@ function viewTrainingPlan(){
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
   preview.appendChild(h('h3',{text:'Weekly preview'}));
-  DAYS.forEach(function(day){
+  DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:p.title==='Active recovery'?'Easy walking or mobility; no scheduled weights.':'No scheduled weights.'}));
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
   });
-  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Active recovery is off; recovery slots remain rest days. You can edit exercises after implementing.'}));
+  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Active recovery is off; every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
   root.appendChild(preview);
   root.appendChild(h('button',{class:'training-action',text:'IMPLEMENT',onclick:function(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
