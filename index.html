@@ -1070,9 +1070,9 @@ function viewPlan(){
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
   root.appendChild(h('h1',{text:'Schedule'}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
-  function go(step){scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
+  function go(step){if(!step)return;scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var page=document.querySelector('.schedule-page');if(!page)return;var direction=step>0?1:-1;page.querySelectorAll('.schedule-workout,.schedule-day .pgd').forEach(function(el){el.animate([{transform:'translateX('+(direction*36)+'px)',opacity:.25},{transform:'translateX(0)',opacity:1}],{duration:250,easing:'cubic-bezier(.22,.75,.25,1)'});});}
   var dots=h('div',{class:'dots'});
-  DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;planDay=x;render();window.scrollTo(0,0);}}));});
+  DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){go(DAYS.indexOf(x)-DAYS.indexOf(planDay));}}));});
   root.appendChild(h('div',{class:'pager schedule-day'},[
     h('button',{class:'pg',text:'‹',onclick:function(){go(-1)}}),
     h('div',{class:'pgm'},[h('div',{class:'pgd',text:FULL[planDay]}),dots]),
