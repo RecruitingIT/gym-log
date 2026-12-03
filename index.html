@@ -408,7 +408,7 @@ async function init(){
   fin();
 }
 function cloudCard(card){
-  card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Cloud sync'}));
+  card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
@@ -1110,10 +1110,14 @@ function viewSettings(){
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();}),'Cardio distances you have already logged are converted for display.'));
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();}),'Any cardio you have already logged stays visible.'));
   }else{
-    var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
-    var msg=h('div',{class:'note'});
-    function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
-    cloudCard(card);
+    function dataTile(label,dest){
+      var tile=h('div',{class:'card',style:'margin-top:14px'});
+      tile.appendChild(h('button',{class:'btn pri',style:'width:100%',text:label,onclick:function(){tab=dest;render();window.scrollTo(0,0);}}));
+      root.appendChild(tile);
+    }
+    dataTile('LOGIN','login');
+    dataTile('Export and Backup','backup');
+    card=h('div',{class:'card',style:'margin-top:14px'});
     var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});
     var refreshBtn=h('button',{class:'btn pri',type:'button',text:'Refresh App',onclick:async function(){
       refreshBtn.disabled=true;refreshBtn.textContent='Refreshing…';refreshNote.textContent='Checking for updates…';
@@ -1149,7 +1153,21 @@ function viewSettings(){
         refreshBtn.disabled=false;refreshBtn.textContent='Refresh App';
       }
     }});
-    card.appendChild(h('div',{class:'ex-n',text:'Export and backup'}));
+    card.appendChild(h('div',{class:'ex-n',text:'App updates'}));
+    card.appendChild(refreshNote);
+    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
+  }
+  root.appendChild(card);
+  return root;
+}
+
+function viewDataDetail(){
+  var root=h('div',{class:'left'}),card=h('div',{class:'card',style:'margin-top:14px'});
+  root.appendChild(h('h1',{text:tab==='login'?'Login':'Export and Backup'}));
+  if(tab==='login'){cloudCard(card);}else{
+    var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
+    var msg=h('div',{class:'note'});
+    function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
     card.appendChild(h('div',{class:'note',text:'A copy is also kept on this phone. You can export a backup too.'}));
     card.appendChild(h('div',{class:'row',style:'margin:12px 0 10px'},[
       h('button',{class:'btn pri',text:'Download CSV',onclick:function(){dl('workout-log.csv',buildCsv(),'text/csv');msg.textContent='If nothing downloads, use Copy CSV instead.';}}),
@@ -1165,18 +1183,15 @@ function viewSettings(){
         }catch(e){msg.textContent='That does not look like a valid backup.';}}}),
       h('button',{class:'btn',text:'Reset settings',onclick:function(){S.settings=clone(DEF_SET);lsSet('gl-settings',JSON.stringify(S.settings));if(col){try{col.doc('settings').set(S.settings)}catch(e){}}applyScheme();render();}})]));
     card.appendChild(msg);
-    card.appendChild(h('div',{class:'ex-n',style:'margin-top:16px',text:'App updates'}));
-    card.appendChild(refreshNote);
-    card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
   }
-  root.appendChild(card);
-  return root;
+  root.appendChild(card);return root;
 }
+function backTab(){return tab==='training'?'plan':(tab==='login'||tab==='backup')?'settings':'home';}
 
 var histDepth=false, ignorePop=false;
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
-  if(histDepth){histDepth=false;tab=tab==='training'?'plan':'home';render();window.scrollTo(0,0);}
+  if(histDepth){histDepth=false;tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}
 });
 function syncHistory(){
   try{
@@ -1190,17 +1205,16 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='training'?'‹ Schedule':'‹ Home',onclick:function(){tab=tab==='training'?'plan':'home';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='training'?'‹ Schedule':(tab==='login'||tab==='backup')?'‹ Data':'‹ Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
           'aria-label':cloud.user?'Account (signed in)':'Log in',onclick:function(){
-            tab='settings';setTab='data';render();window.scrollTo(0,0);
-            document.getElementById('cloud-sync').focus();
+            tab='login';setTab='data';render();window.scrollTo(0,0);
           }})
       ]));
     }
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():(tab==='login'||tab==='backup')?viewDataDetail():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='home';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   window.scrollTo(0,y);
