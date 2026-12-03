@@ -336,6 +336,20 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .training-recovery-switch.bounce-on::after{animation:recovery-slide-on .38s ease-out}
 .training-recovery-switch.bounce-off::after{animation:recovery-slide-off .38s ease-out}
 @media(prefers-reduced-motion:reduce){.training-recovery-switch::after{animation:none!important;transition:none}}
+
+/* Responsive home: Pixel reference proportions, constrained by safe viewport height. */
+#app:has(.homewrap){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+.homewrap{--home-width:min(78vw,390px,calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px)*.64));--home-unit:calc(var(--home-width)/100);min-height:calc(100svh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+.homewrap .home-title{font-size:calc(var(--home-unit)*34);margin-bottom:calc(var(--home-unit)*13);max-width:100%}
+.home-grid{width:var(--home-width);gap:calc(var(--home-unit)*3.6)}
+.home-grid .ab{border-radius:calc(var(--home-unit)*5);gap:calc(var(--home-unit)*2)}
+.home-grid .aic{font-size:calc(var(--home-unit)*12)}
+.home-grid .alb{font-size:calc(var(--home-unit)*5.4);max-width:96%}
+.home-grid .ab.wide{height:calc(var(--home-unit)*21.5);gap:calc(var(--home-unit)*3.6)}
+.home-grid .ab.wide .aic{font-size:calc(var(--home-unit)*9)}
+.home-grid .ab.wide .alb{font-size:calc(var(--home-unit)*6.5)}
+#app:has(.homewrap) .cog{width:clamp(44px,11vw,56px);height:clamp(44px,11vw,56px);bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(max-height:480px){.homewrap{--home-width:min(78vw,280px);min-height:0;padding:18px 0 72px}}
 </style>
 </head>
 <body>
