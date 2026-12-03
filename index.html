@@ -402,6 +402,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 .saved-plan-dialog .card{max-height:85dvh;overflow:auto}.saved-plan-actions{margin:10px 0}.saved-plan-actions>.btn{flex:1}.saved-plan-actions>.btn:disabled{opacity:.45;filter:grayscale(1)}.saved-load-choice{display:block;width:100%;margin-bottom:8px}.saved-exercise-editor{margin:8px 0}.saved-exercise-editor .row{margin-top:5px}.saved-exercise-editor .row input{flex:1;min-width:0;width:0}.saved-plan-dialog .row{flex-wrap:wrap}
 .schedule-page .schedule-workout-top{justify-content:flex-end}
 .schedule-nav-row{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:12px}.schedule-heading-row{display:flex;flex-direction:column;align-items:center;padding-top:8px}.schedule-heading-row h1{margin:0;width:100%;text-align:center}.schedule-workout-link{font-size:clamp(15px,4.5vw,20px);font-weight:800;padding:10px 14px;flex:none}
+.schedule-workout-link:disabled{opacity:.35;cursor:default;pointer-events:none}
 </style>
 </head>
 <body>
@@ -1844,7 +1845,7 @@ function render(){
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='trainingPreview'?'Back':tab==='training'?'Schedule':(tab==='login'||tab==='backup'||tab==='savedPlans')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
-    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);nav.appendChild(h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}}));}
+    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});workoutLink.disabled=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);nav.appendChild(workoutLink);}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
