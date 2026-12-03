@@ -1619,7 +1619,7 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='training'?'‹ Schedule':(tab==='login'||tab==='backup')?'‹ Data':'‹ Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='training'?'Schedule':(tab==='login'||tab==='backup')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
