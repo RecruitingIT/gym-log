@@ -285,6 +285,15 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .effort-anchor-overlay{position:fixed;inset:0;z-index:110;background:transparent}
 .effort-anchor-menu{position:fixed;display:grid;margin:0;padding:0;box-shadow:0 4px 16px #0007;border-radius:9px}
 .effort-anchor-menu .eff{min-height:0;height:100%;padding:0;font-size:13px;border-radius:9px}
+.set-value{min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--inp);color:var(--txt);font:inherit;padding:9px 2px;cursor:pointer;text-align:center}
+.set.entered .set-value{opacity:.5}
+.reps-anchor-menu .set-value{padding:0;height:100%}
+.reps-anchor-menu .selected{background:var(--acc);color:var(--inp)}
+.weight-wheel-dialog .card{max-width:280px;text-align:center}
+.weight-wheel{height:220px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;padding:88px 0;box-sizing:border-box;scrollbar-width:none;background:var(--inp);border-radius:12px;margin-top:12px}
+.weight-wheel::-webkit-scrollbar{display:none}
+.weight-wheel-option{display:block;width:100%;height:44px;scroll-snap-align:center;border:0;background:transparent;color:var(--mut);font:inherit;font-size:20px;cursor:pointer}
+.weight-wheel-option.selected{color:var(--acc);font-size:26px;font-weight:bold;background:var(--cardA)}
 </style>
 </head>
 <body>
@@ -706,7 +715,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(addBtn.disabled||incomplete())return;
       if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&complete(x))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
-      if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw)rw.querySelector('input').focus();return;}
+      if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw){var field=rw.querySelector('.set-value');if(field)field.focus();}return;}
       var prev=ex.sets[ex.sets.length-1];
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
       var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
@@ -720,14 +729,36 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
-      var kg=h('input',{type:'number',inputmode:'decimal',step:'0.5',placeholder:u,value:s.w||''});
-      var rp=h('input',{type:'number',inputmode:'numeric',placeholder:'reps',value:s.r||''});
+      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?String(s.w):u});
+      var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r):'reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){var ok=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(ok?' entered':'');}
+      function updN(){rowEl.className='set'+(s.ok!==false&&(s.w||s.r)?' entered':'');}
       updN();
-      kg.addEventListener('input',function(){s.w=kg.value;s.ok=false;saveSession(key);updN();refreshBtns();});
-      rp.addEventListener('input',function(){s.r=rp.value;s.ok=false;saveSession(key);updN();refreshBtns();});
+      function choose(button,field,value){s[field]=String(value);button.textContent=String(value);s.ok=false;saveSession(key);updN();refreshBtns();}
+      kg.addEventListener('click',function(){
+        var overlay=h('div',{class:'training-confirm weight-wheel-dialog',role:'dialog','aria-label':'Select weight'});
+        var panel=h('div',{class:'card'},[h('h3',{text:'Select weight ('+u+')'})]);
+        var wheel=h('div',{class:'weight-wheel'});
+        var initial=String(s.w??'')!==''?Number(s.w):20;
+        var max=Math.max(u==='kg'?300:660,Math.ceil(initial+20));
+        function close(){overlay.remove();}
+        function index(){return Math.max(0,Math.min(max*2,Math.round(wheel.scrollTop/44)));}
+        function paint(){var old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');wheel.children[index()].classList.add('selected');}
+        for(let n=0;n<=max*2;n++)wheel.appendChild(h('button',{class:'weight-wheel-option',text:String(n/2),onclick:function(){choose(kg,'w',n/2);close();}}));
+        wheel.addEventListener('scroll',paint,{passive:true});
+        panel.appendChild(wheel);panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Confirm',onclick:function(){choose(kg,'w',index()/2);close();}})]));
+        overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);wheel.scrollTop=Math.round(initial*2)*44;paint();
+      });
+      rp.addEventListener('click',function(){
+        var rect=rp.getBoundingClientRect(),height=Math.min(rect.height,Math.floor((window.innerHeight-40)/9)),gap=3;
+        var overlay=h('div',{class:'effort-anchor-overlay'});
+        var menu=h('div',{class:'effort-anchor-menu reps-anchor-menu',role:'group','aria-label':'Select reps'});
+        var top=Math.max(8,Math.min(rect.top-4*(height+gap),window.innerHeight-9*height-8*gap-8));
+        menu.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
+        for(let n=6;n<=14;n++)menu.appendChild(h('button',{class:'set-value'+(Number(s.r)===n?' selected':''),text:String(n),onclick:function(){choose(rp,'r',n);overlay.remove();}}));
+        overlay.appendChild(menu);overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});document.body.appendChild(overlay);
+      });
       var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){
         var rect=eb.getBoundingClientRect();
         var overlay=h('div',{class:'effort-anchor-overlay'});
