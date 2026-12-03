@@ -1098,7 +1098,7 @@ function viewLog(){
 var trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
 var TRAIN_GROUPS={
  Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15']],
- Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12']],
+ Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12'],['Dumbbell shrug',2,'10-15']],
  Shoulders:[['Machine shoulder press',3,'8-12'],['Lateral raise',2,'12-15'],['Rear delt fly',2,'12-15']],
  Arms:[['Dumbbell curl',3,'10-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',2,'10-12'],['Overhead triceps extension',2,'10-12']],
  Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15']],
@@ -1152,7 +1152,23 @@ function buildTrainingPlan(d){
       }
     });
     var budget=Math.floor(weights/3);
-    var selected=[];for(var j=0;j<ex.length&&budget>0;j++){var item=ex[j];item[1]=Math.min(item[1],budget);selected.push(item);budget-=item[1];}
+    var selected=[];
+    // Allocate across muscle groups before adding extra exercises or sets.
+    var pools=g.map(function(group){return ex.filter(function(item){return TRAIN_GROUPS[group].some(function(x){return x[0]===item[0];});});});
+    if(g.indexOf('Back')>=0){
+      var bi=g.indexOf('Back'), back=TRAIN_GROUPS.Back;
+      pools[bi]=strengthCount%2===0?[clone(back[1]),clone(back[3]),clone(back[0]),clone(back[2])]:[clone(back[2]),clone(back[3]),clone(back[0]),clone(back[1])];
+    }
+    for(var round=0;round<4&&budget>0;round++){
+      for(var j=0;j<pools.length&&budget>0;j++){
+        var item=pools[j][round];if(!item)continue;
+        var reserve=round===0?Math.min(budget-1,pools.slice(j+1).filter(function(p){return p.length;}).length*2):0;
+        var count=Math.min(item[1],budget-reserve,round===0?2:item[1]);
+        if(count>0){item[1]=count;selected.push(item);budget-=count;}
+      }
+    }
+    // Use remaining time to restore sets, rather than exceeding the session budget.
+    selected.forEach(function(item){if(budget>0&&item[1]<3){var add=Math.min(3-item[1],budget);item[1]+=add;budget-=add;}});
     out[day]={title:weights?g.join(' + '):'Cardio',ex:selected,duration:total,cardioMinutes:cardio};strengthCount++;
   });
   return out;
@@ -1486,7 +1502,8 @@ function muscleTargets(name,group){
   if(g==='biceps'||/curl/.test(n))add('biceps','forearms');
   if(g==='triceps'||/triceps|skullcrusher|kickback/.test(n))add('triceps');
   if(g==='back'||/lat pulldown|pull.?up|seated cable row|bent.?over row|dumbbell row|t.?bar row|straight.?arm pulldown/.test(n))add('lats','upperBack','biceps');
-  if(/shrug/.test(n))add('traps');
+  if(/shrug/.test(n))return ['traps'];
+  if(/seated cable row|bent.?over row|dumbbell row|t.?bar row/.test(n))return ['upperBack','lats','traps','biceps','rearDelts'];
   if(g==='core'||/plank|leg raise|cable crunch|russian twist|ab wheel/.test(n))add('abs','obliques');
   if(/squat|leg press|lunge|leg extension|quad ext/.test(n))add('quads','glutes');
   if(/deadlift|romanian|rdl|leg curl|hamstring/.test(n))add('hamstrings','glutes','lowerBack');
