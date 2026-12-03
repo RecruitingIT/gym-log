@@ -1112,7 +1112,6 @@ function viewSettings(){
   }else{
     function dataTile(title,summary,label,dest){
       var tile=h('div',{class:'card',style:'margin-top:14px'});
-      tile.appendChild(h('div',{class:'ex-n',text:title}));
       tile.appendChild(h('div',{class:'note',text:summary}));
       tile.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[
         h('button',{class:'btn pri',type:'button',text:label,onclick:function(){tab=dest;render();window.scrollTo(0,0);}})
@@ -1157,7 +1156,6 @@ function viewSettings(){
         refreshBtn.disabled=false;refreshBtn.textContent='Refresh App';
       }
     }});
-    card.appendChild(h('div',{class:'ex-n',text:'App updates'}));
     card.appendChild(refreshNote);
     card.appendChild(h('div',{class:'row',style:'margin:10px 0 20px'},[refreshBtn]));
   }
