@@ -273,6 +273,15 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .training-weekdays .sg{min-width:0;width:100%;padding:10px 0;font-size:clamp(11px,3.4vw,14px)}
 .btn:disabled{opacity:.42;cursor:default;filter:grayscale(1)}
+.effort-dialog .card{width:min(360px,100%);text-align:center}
+.effort-spectrum{display:grid;gap:6px;margin:14px 0}
+.effort-spectrum .eff{width:100%;min-height:44px;font-size:18px}
+.effort-spectrum .e1{background:#26834b;color:#fff}
+.effort-spectrum .e2{background:#86b83e;color:#172510}
+.effort-spectrum .e3{background:#edc344;color:#302400}
+.effort-spectrum .e4{background:#e88732;color:#251603}
+.effort-spectrum .e5{background:#b8323b;color:#fff}
+.effort-spectrum [aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-5px}
 </style>
 </head>
 <body>
@@ -710,7 +719,16 @@ function exCard(root,ses,key,tk,u,day,ex){
       updN();
       kg.addEventListener('input',function(){s.w=kg.value;s.ok=false;saveSession(key);updN();refreshBtns();});
       rp.addEventListener('input',function(){s.r=rp.value;s.ok=false;saveSession(key);updN();refreshBtns();});
-      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){s.e=((s.e||0)+1)%6;eb.className='eff'+(s.e?' e'+s.e:'');eb.textContent=s.e?EFF[s.e]:'Rate';s.ok=false;saveSession(key);updN();refreshBtns();}});
+      var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Rate',onclick:function(){
+        var overlay=h('div',{class:'training-confirm effort-dialog',role:'dialog','aria-modal':'true','aria-label':'Select effort'});
+        function close(){overlay.remove();document.removeEventListener('keydown',escape);eb.focus();}
+        function escape(e){if(e.key==='Escape')close();}
+        var panel=h('div',{class:'card'},[h('h3',{text:'Select effort'})]);
+        var spectrum=h('div',{class:'effort-spectrum'});
+        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label+(s.e===rating?' ✓':''),onclick:function(){s.e=rating;eb.className='eff e'+rating;eb.textContent=label;s.ok=false;saveSession(key);updN();refreshBtns();close();}}));});
+        panel.appendChild(spectrum);panel.appendChild(h('button',{class:'btn',text:'Cancel',onclick:close}));overlay.appendChild(panel);
+        overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);spectrum.querySelector('button').focus();
+      }});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){ex.sets.splice(i,1);saveSession(key);render();}});
       [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});
       card.appendChild(rowEl);
