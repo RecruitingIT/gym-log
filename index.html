@@ -214,7 +214,7 @@ button.tile {
 .gs-figure img,.gs-figure svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .gs-figure svg{mix-blend-mode:color;animation:gsActivate 4.7s both}
 .gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:#FAA944;box-shadow:0 0 14px 3px #FAA944;animation:gsScan 4.7s both}
-.gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:clamp(84px,28vw,164px);font-weight:400;line-height:.85;letter-spacing:0}
+.gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:min(36vw,220px);font-weight:400;line-height:.85;letter-spacing:0}
 .gs-gym{color:#FAA944;animation:gsGym 4.7s both}.gs-log{color:#DCE6F1;animation:gsLog 4.7s both}
 @keyframes gsFigure{0%{opacity:0;transform:scale(.94)}8%,63.64%{opacity:1;transform:scale(1) translateX(0)}77.66%,100%{opacity:1;transform:translateX(130vw)}}
 @keyframes gsActivate{0%,8%{clip-path:inset(0 0 100% 0);animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,100%{clip-path:inset(0 0 0 0)}}
@@ -1897,6 +1897,7 @@ function showGymSplash(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
     if(reduced||!target||!brand){finish();return;}
     var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
+    brand.style.fontSize=getComputedStyle(brand).fontSize;
     brand.style.position='fixed';brand.style.left=from.left+'px';brand.style.top=from.top+'px';brand.style.width=from.width+'px';brand.style.margin='0';
     brand.style.transition='left .65s ease,top .65s ease,width .65s ease,font-size .65s ease,line-height .65s ease';
     brand.getBoundingClientRect();
