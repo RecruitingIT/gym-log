@@ -753,10 +753,17 @@ function topExercises(){
     if(!ex||!ex.name||seen[ex.name])return;if(!(ex.sets||[]).some(function(x){return x.w||x.r;}))return;seen[ex.name]=1;cnt[ex.name]=(cnt[ex.name]||0)+1;});});}catch(e){}
   return Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||(a<b?-1:1);}).slice(0,8);
 }
+function exerciseLibrary(){
+  var out=clone(LIB),removed=S.settings.removedExercises||[],custom=S.settings.customExercises||[];
+  custom.forEach(function(e){if(!out[e.group])out[e.group]=[];if(out[e.group].indexOf(e.name)<0)out[e.group].push(e.name);});
+  Object.keys(out).forEach(function(g){out[g]=out[g].filter(function(n){return removed.indexOf(n)<0;});});
+  return out;
+}
 function exOptions(n){
-  var fav=topExercises();
+  var lib=exerciseLibrary(),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
+  var fav=(S.settings.exerciseFavourites||[]).filter(function(n){return all.indexOf(n)>=0;});
   if(fav.length){var fg=h('optgroup',{label:'★ Favourites'});fav.forEach(function(nm){fg.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(fg);}
-  Object.keys(LIB).forEach(function(grp){var og=h('optgroup',{label:grp});LIB[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(og);});
+  Object.keys(lib).forEach(function(grp){var og=h('optgroup',{label:grp});lib[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});if(og.children.length)n.appendChild(og);});
 }
 function exPicker(){
   var n=h('select',{class:'sel'});
@@ -1626,6 +1633,7 @@ function muscleTargets(name,group){
   return a;
 }
 function muscleGroup(name){
+  var custom=(S.settings.customExercises||[]).find(function(e){return e.name===name;});if(custom)return custom.group;
   for(var g in LIB)if(LIB[g].indexOf(name)>=0)return g;
   return '';
 }
@@ -1739,6 +1747,30 @@ function buildCsv(){
   return rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n');
 }
 function dl(name,text,type){var b=new Blob([text],{type:type});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
+function viewExerciseLibrary(){
+  var root=h('div',{class:'left'}),st=S.settings;
+  root.appendChild(h('h1',{text:'Exercise List'}));
+  var add=h('div',{class:'card'}),name=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left'}),group=h('select',{class:'sel'}),msg=h('div',{class:'note'});
+  Object.keys(LIB).forEach(function(g){group.appendChild(h('option',{value:g,text:g}));});
+  add.appendChild(fld('Add exercise',name));add.appendChild(fld('Muscle group',group));
+  add.appendChild(h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
+    var n=name.value.trim();if(!n){msg.textContent='Enter an exercise name.';return;}
+    var lib=exerciseLibrary(),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
+    if(all.some(function(x){return x.toLowerCase()===n.toLowerCase();})){msg.textContent='This exercise is already in your list.';return;}
+    st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});
+    if(!Object.keys(LIB).some(function(g){return LIB[g].indexOf(n)>=0;})&&!(st.customExercises||[]).some(function(e){return e.name===n;}))st.customExercises=(st.customExercises||[]).concat([{name:n,group:group.value}]);
+    saveSettings();render();
+  }}));add.appendChild(msg);root.appendChild(add);
+  var lib=exerciseLibrary();
+  Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g}));
+    lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0;
+      card.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin:8px 0'},[
+        h('span',{text:n,style:'flex:1'}),h('button',{class:'btn'+(fav?' pri':''),text:fav?'★':'☆','aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
+        h('button',{class:'btn',text:'Remove',onclick:function(){if(!confirm('Remove '+n+' from the exercise list? Existing workouts will be kept.'))return;st.removedExercises=(st.removedExercises||[]).concat([n]);st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});saveSettings();render();}})
+      ]));
+    });root.appendChild(card);
+  });return root;
+}
 function viewSettings(){
   var st=S.settings, root=h('div',{class:'left'});
   root.appendChild(h('h1',{text:'Settings'}));
@@ -1806,6 +1838,7 @@ function viewSettings(){
     card.appendChild(h('div',{class:'row data-tile-actions'},[refreshBtn]));
   }
   root.appendChild(card);
+  if(setTab==='train'){var edit=h('div',{class:'card',style:'margin-top:14px'});edit.appendChild(h('div',{class:'note',text:'Add or remove exercises and choose your favourites.'}));edit.appendChild(h('button',{class:'btn pri',text:'Edit exercise list',onclick:function(){tab='exerciseLibrary';render();window.scrollTo(0,0);}}));root.appendChild(edit);}
   return root;
 }
 
@@ -1834,12 +1867,12 @@ function viewDataDetail(){
   }
   root.appendChild(card);return root;
 }
-function backTab(){return tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
+function backTab(){return tab==='exerciseLibrary'?'settings':tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
 
 var histDepth=false, ignorePop=false;
 window.addEventListener('popstate',function(){
   if(ignorePop){ignorePop=false;return;}
-  if(histDepth){histDepth=false;tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}
+  if(histDepth){histDepth=false;tab=backTab();if(tab==='settings'&&setTab!=='train')setTab='data';render();window.scrollTo(0,0);}
 });
 function syncHistory(){
   try{
@@ -1863,7 +1896,7 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='trainingPreview'?'Back':tab==='training'?'Schedule':(tab==='login'||tab==='backup'||tab==='savedPlans')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings')setTab='data';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='exerciseLibrary'?'‹ Training':tab==='trainingPreview'?'Back':tab==='training'?'Schedule':(tab==='login'||tab==='backup'||tab==='savedPlans')?'‹ Data':'Home',onclick:function(){tab=backTab();if(tab==='settings'&&setTab!=='train')setTab='data';render();window.scrollTo(0,0);}}));
     if(tab==='today'){var todayHome=app.querySelector('.back'),todayNav=h('div',{class:'schedule-nav-row'});todayHome.replaceWith(todayNav);todayNav.appendChild(todayHome);todayNav.appendChild(h('button',{class:'back',text:'Schedule',onclick:function(){selDay=todayDay();tab='plan';render();window.scrollTo(0,0);}}));}
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});workoutLink.disabled=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);nav.appendChild(workoutLink);}
     if(tab==='home'){
@@ -1874,7 +1907,7 @@ function render(){
           }})
       ]));
     }
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   if(tab==='home')balanceHomeTitle();
