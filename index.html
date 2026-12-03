@@ -316,6 +316,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .session-between>.exercise-next .btn{border-color:var(--acc);background:var(--acc);color:#251603}
 .schedule-progress-warning{margin:8px 0 12px;padding:9px 12px;border:1px solid var(--acc);border-radius:9px;background:color-mix(in srgb,var(--acc) 12%,var(--cardA));color:var(--acc);font-weight:600;text-align:center}
 .back{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}.back:active{background:var(--cardB)}
+.submit-session{display:block;width:100%;margin:14px 0 8px;min-height:50px}
 </style>
 </head>
 <body>
@@ -924,6 +925,29 @@ function addExTile(ses,key){
   [heading,fields,customWrap,btn,amsg].forEach(function(el){ac.appendChild(el);});
   return ac;
 }
+function submitSessionButton(root,ses,key,day){
+  var entered=(ses.exercises||[]).some(function(e){return (e.sets||[]).some(function(s){return s.ok!==false&&(s.w||s.r);});});
+  var outstanding=(ses.exercises||[]).some(function(e){return (e.sets||[]).some(function(s){return s.ok===false;});});
+  if(outstanding||(!entered&&!ses.cardioDone)||(!ses.cardioDone&&(ses.cardioStarted||cardioList(ses).length)))return;
+  root.appendChild(h('button',{class:'btn pri submit-session',text:'SUBMIT SESSION',onclick:function(){
+    var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Are you sure?'});
+    function close(){overlay.remove();}
+    function finish(){
+      var archiveKey=key.slice(0,10)+'-completed-'+Date.now();while(S.sessions[archiveKey])archiveKey+='-1';
+      var archived=clone(ses);archived.sessionSubmitted=true;archived.sessionSubmittedAt=Date.now();
+      archived.exercises.forEach(function(e){if(e.sets.some(function(s){return s.ok!==false&&(s.w||s.r);}))e.done=true;e.active=false;});
+      var p=day?planFor(day):null;
+      var fresh={day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]};}):[]};
+      clearTimeout(timers[key]);
+      S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
+      S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
+      if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
+      stopRest();close();flash();render();window.scrollTo(0,0);
+    }
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Are you sure?'}),h('p',{text:"This will save today's data and reset the session ready for next week."}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:finish}),h('button',{class:'btn',text:'No',onclick:close})])]));
+    overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+  }}));
+}
 function notesTile(ses,key){
   var nc=h('div',{class:'card'});
   nc.appendChild(h('div',{class:'ex-n',text:'Notes'}));
@@ -958,7 +982,7 @@ function viewToday(){
   if(cn>0&&!ses.cardioRemoved)root.appendChild(cardioCard(ses,key,tk,cn));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,selDay,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
-  root.appendChild(notesTile(ses,key));
+  root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,selDay);
   return root;
 }
 
@@ -1000,7 +1024,7 @@ function viewLog(){
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
-  root.appendChild(notesTile(ses,key));
+  root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,null);
   return root;
 }
 
@@ -1207,7 +1231,7 @@ function viewPlan(){
       h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
     ]));
     var tk=todayKey();
-    var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
+    var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
     card.appendChild(title);
     var exerciseList=h('div',{class:'schedule-exercise-list'});
