@@ -1906,7 +1906,7 @@ function showGymSplash(){
     var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
     brand.style.fontSize=getComputedStyle(brand).fontSize;
     brand.style.position='fixed';brand.style.left=from.left+'px';brand.style.top=from.top+'px';brand.style.width=from.width+'px';brand.style.margin='0';
-    brand.style.transition='left .65s ease,top .65s ease,width .65s ease,font-size .65s ease,line-height .65s ease';
+    brand.style.transition=['left','top','width','font-size','line-height'].map(function(prop){return prop+' .95s cubic-bezier(.65,0,.35,1)';}).join(',');
     brand.getBoundingClientRect();
     brand.style.left=to.left+'px';brand.style.top=to.top+'px';brand.style.width=to.width+'px';brand.style.fontSize=style.fontSize;brand.style.lineHeight=style.lineHeight;
     setTimeout(function(){
@@ -1914,7 +1914,7 @@ function showGymSplash(){
       layer.style.background='transparent';layer.style.pointerEvents='none';
       target.style.visibility='visible';brand.style.visibility='hidden';
       setTimeout(function(){target.style.visibility='';finish();},600);
-    },680);
+    },980);
   },reduced?350:4700);
 }
 function touchGymActivity(){splashLast=Date.now();lsSet('gl-last-active',String(splashLast));}
