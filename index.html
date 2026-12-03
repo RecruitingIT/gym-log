@@ -297,6 +297,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .anchored-weight-wheel{position:fixed;margin:0;touch-action:none;scroll-snap-type:none;box-shadow:0 4px 16px #0007;border:0}
 .anchored-weight-wheel .weight-wheel-option{font-size:14px;padding:0}
 .anchored-weight-wheel .weight-wheel-option.selected{font-size:17px}
+.exercise-remove-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);padding:20px;text-align:center}.exercise-remove-dialog .small{font-size:15px;line-height:1.5}.exercise-remove-dialog .row{flex-wrap:wrap;gap:8px}.exercise-remove-dialog h3{margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -668,11 +669,15 @@ function exCard(root,ses,key,tk,u,day,ex){
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
     var subHolder=card;
-    card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){confirmRm=(confirmRm===rid?null:rid);render();}}));
+    card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',style:ex.sets.length?'':'display:none',text:ex.target+' reps'})]));
-    if(confirmRm===rid){
+    function openRemove(){
+      var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Remove exercise'});
+      function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+      function escape(e){if(e.key==='Escape')close();}
       var logged=ex.sets.some(function(x){return x.w||x.r});
       function dropIt(alsoPlan){
+        close();
         if(rnd>1){ses.exercises=ses.exercises.filter(function(e){return e!==ex});saveSession(key);confirmRm=null;render();return;}
         ses.exercises=ses.exercises.filter(function(e){return e.name!==ex.name});
         ses.removed=(ses.removed||[]);if(ses.removed.indexOf(ex.name)<0)ses.removed.push(ex.name);
@@ -680,13 +685,15 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(alsoPlan&&S.plan&&S.plan[day]){S.plan[day].ex=S.plan[day].ex.filter(function(x){return x[0]!==ex.name});markCustom(day);savePlan();}
         confirmRm=null;render();
       }
-      card.appendChild(h('div',{class:'rmbox'},[
+      overlay.appendChild(h('div',{class:'card'},[
+        h('h3',{text:rnd>1?'Remove round?':'Remove exercise?'}),
         h('div',{class:'small',text:logged?'Remove '+ex.name+'? Sets logged for it today will be deleted.':'Remove '+ex.name+'?'}),
         h('div',{class:'row',style:'justify-content:center;margin-top:8px'},(rnd>1||!day?[
           h('button',{class:'btn pri',text:rnd>1?'Remove round':'Remove',onclick:function(){dropIt(false)}})]:[
           h('button',{class:'btn pri',text:'Just today',onclick:function(){dropIt(false)}}),
           h('button',{class:'btn',text:'Schedule too',onclick:function(){dropIt(true)}})]).concat([
-          h('button',{class:'btn',text:'Cancel',onclick:function(){confirmRm=null;render();}})]))]));
+          h('button',{class:'btn',text:'Cancel',onclick:function(){close();}})]))]));
+      overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
     }
     if(ex.done&&confirmRm!==rid){
       card.className='card done';
