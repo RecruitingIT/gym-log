@@ -660,7 +660,7 @@ function cardioCard(ses,key,tk,n,back){
     var arr=cardiosOf(ses), filled=arr.filter(function(c){return c.min||c.dist}).length;
     for(var ci=0;ci<n;ci++){if(!arr[ci])arr[ci]={type:CARDIO[0],min:'',dist:'',du:D()};}
     arr.forEach(function(c){if(c.dist&&(c.du||'km')!==D()){c.dist=dconv(c.dist,c.du||'km',D());c.du=D();saveSession(key);}else if(!c.du){c.du=D();}});
-    var cc=h('div',{class:'card',style:'position:relative'});
+    var cc=h('div',{class:'card workout-exercise',style:'position:relative'});cc.dataset.submittedAt=ses.cardioSubmittedAt||0;
     if(!back){
       cc.appendChild(h('button',{class:'rmx',text:'✕','aria-label':'Remove cardio',onclick:function(){
         var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
@@ -681,7 +681,7 @@ function cardioCard(ses,key,tk,n,back){
     }
     var cdone=!!ses.cardioDone&&filled>0;
     if(cdone){
-      cc.className='card done';var cardioRemove=cc.querySelector('.rmx');if(cardioRemove)cardioRemove.remove();
+      cc.className='card done workout-exercise';var cardioRemove=cc.querySelector('.rmx');if(cardioRemove)cardioRemove.remove();
       cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'Cardio'})]));
       var dsum=h('div',{class:'dsum'});
       arr.slice(0,n).forEach(function(c){if(!(c.min||c.dist))return;
@@ -710,7 +710,7 @@ function cardioCard(ses,key,tk,n,back){
     });
     var sub=h('button',{class:'btn pri',style:'margin-top:10px;width:100%',text:'Submit cardio',onclick:function(){
       if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-      if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioStarted=false;}
+      if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioSubmittedAt=Date.now();ses.cardioStarted=false;}
       saveSession(key);flash();render();
     }});
     cc.appendChild(sub);
@@ -719,12 +719,13 @@ function cardioCard(ses,key,tk,n,back){
     return cc;
 }
 function activeExercise(ses){return ses.exercises.find(function(e){return !e.done&&e.active===true;})||ses.exercises.find(function(e){return !e.done&&e.active!==false&&e.sets.length>0;});}
-function focusActiveExercise(root,ses){if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
+function orderSubmitted(root,ses){var cards=Array.from(root.children).filter(function(el){return el.classList.contains('workout-exercise');});var done=cards.filter(function(el){return el.classList.contains('done');}).sort(function(a,b){return Number(a.dataset.submittedAt||0)-Number(b.dataset.submittedAt||0);});if(cards.length){var anchor=document.createComment('exercise-order');root.insertBefore(anchor,cards[0]);done.forEach(function(el){root.insertBefore(el,anchor);});anchor.remove();}}
+function focusActiveExercise(root,ses){orderSubmitted(root,ses);if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
 function exCard(root,ses,key,tk,u,day,ex){
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
-    var subHolder=card;if(!ex.done&&!ex.sets.length)card.classList.add('exercise-ready');
+    card.classList.add('workout-exercise');card.dataset.submittedAt=ex.submittedAt||0;var subHolder=card;if(!ex.done&&!ex.sets.length)card.classList.add('exercise-ready');
     if(activeExercise(ses)===ex)card.classList.add('active-exercise');card.dataset.exerciseId=rid;
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name+(multi?' · Round '+rnd:'')}),h('div',{class:'tgt',style:ex.sets.length?'':'display:none',text:ex.target+' reps'})]));
@@ -753,7 +754,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
     }
     if(ex.done&&confirmRm!==rid){
-      card.className='card done';
+      card.className='card done workout-exercise';
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var tgEl=card.querySelector('.tgt');if(tgEl)tgEl.remove();
       var done=h('div',{class:'dsum'});
@@ -786,7 +787,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){
       if(submitBtn.disabled)return;
-      function finish(){ex.done=true;ex.active=false;saveSession(key);stopRest();render();}
+      function finish(){ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();}
       if(ex.sets.filter(function(s){return s.ok!==false&&(s.w||s.r);}).length===1){confirmSingleSet(finish,startSet);return;}
       finish();
     }});
@@ -803,7 +804,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       function moveOn(discard){
         if(discard)other.sets=other.sets.filter(function(s){return s.ok!==false;});
         other.done=other.sets.some(function(s){return s.ok!==false&&(s.w||s.r);});
-        other.active=false;saveSession(key);stopRest();close();startSet();
+        if(other.done)other.submittedAt=Date.now();other.active=false;saveSession(key);stopRest();close();startSet();
       }
       var panel=h('div',{class:'card'},[h('h3',{text:'Are you finished here?'}),h('p',{text:other.name}),h('div',{class:'small',text:pendingSets?'You have an unentered set. Delete it and move on, or go back to finish it.':'Submit this exercise before starting '+ex.name+'.'}),h('div',{class:'row'},[
         h('button',{class:'btn pri',text:pendingSets?'Delete set and move on':'Submit',onclick:function(){moveOn(pendingSets);}}),
