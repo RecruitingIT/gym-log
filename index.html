@@ -319,6 +319,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .submit-session{display:block;width:100%;margin:14px 0 8px;min-height:50px}
 .history-heading{position:relative;padding-right:0}.history-heading h1{padding-right:60px;padding-left:60px}.history-edit{position:absolute;right:0;top:0;min-height:36px;padding:6px 10px;font-size:14px}.history-delete{display:block;margin:10px 0 0 auto;color:var(--acc2);font-size:14px;min-height:36px;padding:6px 12px}
 .schedule-reset-actions{justify-content:center;gap:10px;flex-wrap:wrap}.schedule-reset-actions .btn{flex:1}
+.training-recovery-switch{position:relative;min-width:0;width:54px;min-height:0;height:30px;padding:0;border-radius:999px;background:var(--inp);transition:background .2s,border-color .2s}.training-recovery-switch::after{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:var(--txt);transition:transform .2s ease}.training-recovery-switch.on{background:var(--acc);border-color:var(--acc)}.training-recovery-switch.on::after{transform:translateX(24px);background:#fff}
 </style>
 </head>
 <body>
@@ -1060,7 +1061,7 @@ function buildTrainingPlan(d){
   var strengthCount=0, occurrences={};
   days.forEach(function(day,i){
     // Seven-day schedules include recovery; avoid hard daily work on the same muscles.
-    if(d.activeRecovery!==false&&((days.length===7&&(i===3||i===6))||(days.length>=4&&groups&&groups.length===1&&i%2===1)||(days.length>=4&&d.kind==='preset'&&d.preset==='lower'&&i%2===1))){
+    if(days.length===7&&d.activeRecovery!==false&&(i===3||i===6)){
       out[day]={title:'Active recovery',ex:[]};return;
     }
     var g;
@@ -1113,10 +1114,10 @@ function viewTrainingPlan(){
     Object.keys(TRAIN_GROUPS).forEach(function(g){var on=d.focus.indexOf(g)>=0;areas.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:g,onclick:function(){if(on)d.focus=d.focus.filter(function(x){return x!==g;});else d.focus.push(g);redraw();}}));});
     card.appendChild(fld('Choose focus areas',areas,'Select one or more muscle groups.'));
   }
-  var recoveryOn=d.activeRecovery!==false;
-  card.appendChild(h('div',{class:'training-recovery-row'},[
+  var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
+  if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
     h('span',{text:'Include Active Recovery days?'}),
-    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',text:recoveryOn?'ON':'OFF',onclick:function(){d.activeRecovery=!recoveryOn;redraw();}})
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();}})
   ]));
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
@@ -1129,7 +1130,7 @@ function viewTrainingPlan(){
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
   });
-  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Active recovery is off; every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
+  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
   root.appendChild(preview);
   root.appendChild(h('button',{class:'training-action',text:'IMPLEMENT',onclick:function(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
