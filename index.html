@@ -415,7 +415,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .gym-lift-row{overflow:visible}
 .gym-lift-word{display:inline-block;position:relative;white-space:nowrap;transform-origin:center bottom}
 .gym-lift-y{display:inline-block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.gym-lift-bar{position:absolute;left:50%;bottom:var(--bar-bottom,88%);width:158%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
+.gym-lift-bar{position:absolute;left:50%;bottom:var(--bar-bottom,88%);width:145%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
 .gym-lift-bar svg{width:100%;height:auto;overflow:visible}
 .gym-lift-side{display:inline-block}
 .gym-lift-y{position:relative}
@@ -1643,7 +1643,7 @@ function gymLiftTitle(){
     var ctx=document.createElement('canvas').getContext('2d'),style=getComputedStyle(y);
     ctx.font=style.fontSize+' '+style.fontFamily;
     var metrics=ctx.measureText('Y'),ink=metrics.actualBoundingBoxAscent+metrics.actualBoundingBoxDescent;
-    var top=(height-ink)/2,barHeight=word.getBoundingClientRect().width*1.58*50/360;
+    var top=(height-ink)/2,barHeight=word.getBoundingClientRect().width*1.45*50/360;
     word.style.setProperty('--bar-bottom',(height-top+8-barHeight*.42)+'px');
     var armHeight=Math.max(1,height*.52-top);
     word.style.setProperty('--reach-scale',1+8/armHeight);
