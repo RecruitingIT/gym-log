@@ -301,6 +301,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-page{overflow-x:clip;touch-action:pan-y;overscroll-behavior-x:none}
 html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-behavior-x:none}
 .session-active>*:not(.active-exercise){opacity:.65;transition:opacity .2s ease}.session-active>.active-exercise{opacity:1;outline:2px solid var(--acc);outline-offset:-2px}.active-switch-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);text-align:center;padding:20px}.active-switch-dialog .row{justify-content:center;margin-top:12px;gap:10px}
+.set .incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -773,7 +774,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' reps':'Reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';}
+      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var pending=s.ok===false;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value)+' '+(field==='w'?u:'reps');s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
