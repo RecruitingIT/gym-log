@@ -238,6 +238,16 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 #app h1{font-size:32px;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px;text-align:center}
 .mmap-titlerow{flex-direction:column;align-items:stretch;gap:0}
 .mmap-titlerow .mmap-toggle{align-self:flex-end;margin-bottom:10px}
+/* Schedule navigation and bottom training action. */
+.schedule-page{display:flex;flex-direction:column;min-height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#app:has(.schedule-page){padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+.schedule-day{background:#FAA944;color:#19365D;border-radius:16px;padding:10px 8px}
+.schedule-day .pg{background:#24497C;color:#DCE6F1;border-color:#24497C}
+.schedule-day .dot{background:#19365D55}.schedule-day .dot.on{background:#19365D}
+.schedule-page>.card{margin-bottom:0}
+.schedule-training-space{flex:1;display:flex;align-items:center;justify-content:center;min-height:100px;padding:18px 0}
+.schedule-training-space .training-action{margin:0}
+.schedule-reset{align-self:center}
 </style>
 </head>
 <body>
@@ -875,14 +885,14 @@ function viewTrainingPlan(){
 }
 
 function viewPlan(){
-  var root=h('div');
+  var root=h('div',{class:'schedule-page'});
+  var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
   root.appendChild(h('h1',{text:'Schedule'}));
-  root.appendChild(h('button',{class:'training-action',text:'TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms']};tab='training';render();window.scrollTo(0,0);}}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
   function go(step){planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);}
   var dots=h('div',{class:'dots'});
   DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){planDay=x;render();window.scrollTo(0,0);}}));});
-  root.appendChild(h('div',{class:'pager'},[
+  root.appendChild(h('div',{class:'pager schedule-day'},[
     h('button',{class:'pg',text:'‹',onclick:function(){go(-1)}}),
     h('div',{class:'pgm'},[h('div',{class:'pgd',text:FULL[planDay]}),dots]),
     h('button',{class:'pg',text:'›',onclick:function(){go(1)}})]));
@@ -913,7 +923,10 @@ function viewPlan(){
     card.appendChild(n);card.appendChild(cust);card.appendChild(r);
     root.appendChild(card);
   });
-  root.appendChild(h('button',{class:'btn',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}));
+  root.appendChild(h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){S.plan=clone(DEFAULT_PLAN);savePlan();render();}}));
+  var actions=h('div',{class:'schedule-training-space'});
+  actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms']};tab='training';render();window.scrollTo(0,0);}}));
+  root.insertBefore(actions,root.lastChild);
   return root;
 }
 
