@@ -352,6 +352,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 @media(max-height:480px){.homewrap{--home-width:min(78vw,280px);min-height:0;padding:18px 0 72px}}
 .workout-timing .fld{margin-bottom:8px}.timing-label{justify-content:space-between;font-size:13px}.workout-timing input[type=range]{width:100%;height:24px;padding:0;accent-color:#FAA944;touch-action:pan-y;background:transparent;border:0}.training-plan-page .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
 .training-preview-actions{margin-top:12px;gap:12px;align-items:stretch}.training-preview-actions>.btn{flex:1}.training-preview-actions>.training-action{flex:2;width:auto;margin:0}.training-plan-page>.training-action{margin-top:12px}
+.training-coverage-warning{border:2px solid #FAA944;margin:10px 0;padding:14px}.training-coverage-warning h3{color:#FAA944;margin:0 0 8px}.training-coverage-warning p{margin:6px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -1177,6 +1178,19 @@ function viewTrainingPreview(){
   root.appendChild(h('h1',{text:'Weekly Training Plan'}));
   root.appendChild(h('div',{class:'sub',text:'Review your workouts before implementing your schedule.'}));
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
+  var desired=d.kind==='focus'?d.focus.slice():d.preset==='upper'?['Chest','Back','Shoulders','Arms']:d.preset==='lower'?['Legs','Core']:Object.keys(TRAIN_GROUPS);
+  var covered=new Set();
+  DAYS.forEach(function(day){(plan[day].ex||[]).forEach(function(ex){if(Number(ex[1])>0)desired.forEach(function(group){if(TRAIN_GROUPS[group].some(function(item){return item[0]===ex[0];}))covered.add(group);});});});
+  var missing=desired.filter(function(group){return !covered.has(group);});
+  if(missing.length){
+    var minutes=DAYS.reduce(function(sum,day){var p=plan[day];return sum+(p.duration||0)-(p.cardioMinutes||0);},0);
+    root.appendChild(h('div',{class:'card training-coverage-warning',role:'alert'},[
+      h('h3',{text:'Incomplete muscle coverage'}),
+      h('p',{text:'With '+minutes+' minutes of weights per week, this plan does not schedule every desired muscle group at least once.'}),
+      h('p',{text:'Not scheduled: '+missing.join(', ')+'.'}),
+      h('div',{class:'small',text:'Increase weights time, add training days, or reduce your focus areas. You can still implement this plan if you wish.'})
+    ]));
+  }
   preview.appendChild(h('h3',{text:'Weekly preview'}));
   DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
