@@ -786,12 +786,12 @@ function pinInput(label){return h('input',{type:'password',inputmode:'numeric',m
 function pinSetup(card){
   var p=pinInput('Create six-digit PIN'),q=pinInput('Confirm PIN');
   card.appendChild(h('div',{class:'ex-n',text:'Create your Gym Log PIN'}));
-  card.appendChild(h('div',{class:'note',text:'Use six digits to sign in next time.'}));
+  card.appendChild(h('div',{class:'note',text:cloud.user?.user_metadata?.gym_log_pin_set?'You can reuse your previous six-digit PIN or choose a new one.':'Use six digits to sign in next time.'}));
   card.appendChild(p);card.appendChild(q);
   var b=h('button',{class:'btn pri',text:'Save PIN',onclick:async function(){
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
-    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error)throw r.error;cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
+    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
   }});card.appendChild(b);
 }
 function deleteAccountPanel(card){
