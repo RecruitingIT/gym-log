@@ -789,7 +789,7 @@ function deleteAccountPanel(card){
     panel.appendChild(h('div',{class:'note',text:'This permanently deletes your account, workouts, training plans and settings. This cannot be undone.'}));
     panel.appendChild(pin);panel.appendChild(confirmation);panel.appendChild(h('div',{class:'row',style:'margin-top:10px'},[cancel,go]));panel.appendChild(status);
   }});
-  panel.appendChild(open);card.appendChild(panel);
+  panel.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},[h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}}),open]));card.appendChild(panel);
 }
 function changePinPanel(card){
   var box=h('div',{style:'margin:12px 0'});
@@ -832,7 +832,7 @@ async function revokeBiometrics(uid){
     var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
     for(var k of keys){if(!k.id)throw Error('Missing passkey ID');var d=await sb.auth.passkey.delete({passkeyId:k.id});if(d.error)throw d.error;}
     var email=cloud.user.email.toLowerCase();var a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));
-    biometricState={uid:cloud.user.id,status:'disabled'};cloud.msg='Biometric login disabled.';cloud.step='email';
+    biometricState={uid:cloud.user.id,status:'disabled'};cloud.msg='';cloud.step='email';
   }catch(e){cloud.msg='Could not confirm biometric login was disabled. Please try again.';}
   finally{passkeyBusy=false;render();}
 }
@@ -853,19 +853,17 @@ function cloudCard(card){
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
     if(needsPin()||cloud.step==='pinSetup'){pinSetup(card);card.appendChild(msg);return;}
-    card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
+    card.appendChild(h('div',{class:'note'},[h('span',{text:'Signed in as '}),h('span',{style:'color:#ff922b',text:cloud.user.email||''}),h('span',{text:'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')})]));
     if(passkeySupported()){
       if(biometricState.uid!==cloud.user.id||biometricState.status==='unknown')refreshBiometricState();
       var enabled=biometricState.status==='enabled', checking=biometricState.status==='loading', failed=biometricState.status==='error';
-      if(!enabled&&!checking&&!failed)card.appendChild(h('div',{class:'note',text:'Enable easier sign in by using your device biometrics, instead of your 6-digit PIN.'}));
+      if(!checking&&!failed)card.appendChild(h('div',{class:'note',text:enabled?'Biometric login currently enabled.':'Enable easier sign in by using your device biometrics, instead of your 6-digit PIN.'}));
       card.appendChild(h('div',{class:'row',style:'margin:10px 0;'+(enabled?'justify-content:flex-end':'')},[
         h('button',{class:enabled?'btn':'btn pri',text:checking?'Checking biometrics…':failed?'Retry biometric check':enabled?'Disable biometrics':'Enable biometric login',...((passkeyBusy||checking)?{disabled:true}:{}),onclick:function(){if(failed)refreshBiometricState();else if(enabled)disableBiometrics();else usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
       ]));
     }
-    card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-      h('div',{class:'note',text:cloud.state==='err'||pendingGet().length?'Sync pending — retries automatically':'Automatic cloud sync enabled'}),
-      h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
+    if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
     changePinPanel(card);
     deleteAccountPanel(card);
   }else{
