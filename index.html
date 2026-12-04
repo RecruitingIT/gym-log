@@ -644,7 +644,7 @@ function saveSession(key){
   timers[key]=setTimeout(function(){
     var s=S.sessions[key];lsSet('gl-s-'+key,JSON.stringify(s));
     if(col){try{col.doc('s-'+key).set(s)}catch(e){}}
-    flash();
+    
   },500);
 }
 function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
@@ -658,13 +658,13 @@ function reconcileScheduleDay(day,oldPlan){
   });
 }
 function implementedPlan(){try{return JSON.parse(lsGet('gl-implemented-plan')||'null')||DEFAULT_PLAN;}catch(e){return DEFAULT_PLAN;}}
-function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan,implemented:implementedPlan()})}catch(e){}}flash();}
+function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan,implemented:implementedPlan()})}catch(e){}}}
 function saveSettings(){
   clearTimeout(timers.settings);
   timers.settings=setTimeout(function(){
     lsSet('gl-settings',JSON.stringify(S.settings));
     if(col){try{col.doc('settings').set(S.settings)}catch(e){}}
-    flash();
+    
   },350);
 }
 function mergeSettings(o){S.settings=Object.assign({},clone(DEF_SET),o||{});}
@@ -1085,7 +1085,7 @@ function cardioCard(ses,key,tk,n,back){
     var sub=h('button',{class:'btn pri',style:'margin-top:10px;width:100%',text:'Submit cardio',onclick:function(){
       if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
       if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioSubmittedAt=Date.now();ses.cardioStarted=false;}
-      saveSession(key);flash();render();
+      saveSession(key);render();
     }});
     cc.appendChild(sub);
     if(back&&!filled)cc.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'edit',text:'Change answer',onclick:back})]));
