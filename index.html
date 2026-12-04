@@ -806,7 +806,26 @@ function changePinPanel(card){
   }});box.appendChild(button);card.appendChild(box);
 }
 async function disableBiometrics(){
-  if(passkeyBusy||!cloud.user||!confirm('Disable biometric login on all devices for this account? You can still sign in with your PIN.'))return;
+  if(passkeyBusy||!cloud.user)return;
+  var uid=cloud.user.id,email=cloud.user.email;
+  var dialog=h('dialog',{style:'width:min(90vw,380px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
+  var pin=pinInput('Confirm six-digit PIN'),msg=h('div',{class:'note'});
+  var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){dialog.close();}});
+  var go=h('button',{class:'btn pri',text:'Disable biometrics',onclick:async function(){
+    if(!/^[0-9]{6}$/.test(pin.value)){msg.textContent='Enter your six-digit PIN.';return;}
+    if(cloud.user?.id!==uid){dialog.close();return;}
+    go.disabled=true;cancel.disabled=true;pin.disabled=true;msg.textContent='Verifying PIN…';
+    try{var auth=await sb.auth.signInWithPassword({email:email,password:pin.value});if(auth.error||auth.data.user?.id!==uid)throw Error('Verification failed');pin.value='';dialog.close();await revokeBiometrics(uid);}
+    catch(e){msg.textContent='PIN verification failed. Please try again.';go.disabled=false;cancel.disabled=false;pin.disabled=false;}
+  }});
+  dialog.appendChild(h('div',{class:'ex-n',text:'Disable biometrics?'}));
+  dialog.appendChild(h('div',{class:'note',style:'margin:12px 0',text:'Biometric login will be disabled on all devices. You will need your six-digit PIN to sign in instead. Confirm your PIN to continue.'}));
+  dialog.appendChild(pin);dialog.appendChild(msg);dialog.appendChild(h('div',{class:'row',style:'margin-top:14px;justify-content:flex-end'},[cancel,go]));
+  dialog.addEventListener('cancel',function(e){if(go.disabled)e.preventDefault();});
+  dialog.addEventListener('close',function(){dialog.remove();});document.body.appendChild(dialog);dialog.showModal();
+}
+async function revokeBiometrics(uid){
+  if(passkeyBusy||cloud.user?.id!==uid)return;
   passkeyBusy=true;
   try{
     var r=await sb.auth.passkey.list();if(r.error)throw r.error;
