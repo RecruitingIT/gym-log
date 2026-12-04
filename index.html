@@ -268,7 +268,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
 .training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
-.training-start-select{font:inherit;font-size:16px;text-transform:uppercase;color:inherit;background:#30251c;border:1px solid #e57b28;border-radius:8px;padding:9px 10px;max-width:48%;min-width:120px;color-scheme:dark}.training-start-row label{font-size:16px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-start-row label{grid-column:1;font-size:14px;line-height:1.1}.training-start-row .training-start-select{grid-column:2;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1535,6 +1535,13 @@ function viewTrainingPlan(){
     DAYS.forEach(function(day){var on=d.days.indexOf(day)>=0;dayButtons.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:day,onclick:function(){if(on)d.days=d.days.filter(function(x){return x!==day;});else d.days.push(day);redraw();}}));});
     card.appendChild(fld('Choose your weekdays',dayButtons));
   }
+  var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
+  if(startChoices.length){
+    if(startChoices.indexOf(d.startDay||'Mon')<0)d.startDay=startChoices[0];
+    var startSelect=h('select',{id:'training-start-day','aria-label':'Select start day',class:'sg training-start-select',onchange:function(e){d.startDay=e.target.value;redraw();}},startChoices.map(function(day){return h('option',{value:day,text:FULL[day]});}));
+    startSelect.value=d.startDay||'Mon';
+    card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'SELECT START DAY'}),startSelect]));
+  }
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
   card.appendChild(fld('Plan type',seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();})));
   if(d.kind==='preset'){
@@ -1551,13 +1558,6 @@ function viewTrainingPlan(){
     h('span',{text:'Include Active Recovery days?'}),
     h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
   ]));
-  var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
-  if(startChoices.length){
-    if(startChoices.indexOf(d.startDay||'Mon')<0)d.startDay=startChoices[0];
-    var startSelect=h('select',{id:'training-start-day','aria-label':'Select start day',class:'training-start-select',onchange:function(e){d.startDay=e.target.value;redraw();}},startChoices.map(function(day){return h('option',{value:day,text:FULL[day]});}));
-    startSelect.value=d.startDay||'Mon';
-    card.appendChild(h('div',{class:'training-recovery-row training-start-row'},[h('label',{for:'training-start-day',text:'SELECT START DAY'}),startSelect]));
-  }
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
