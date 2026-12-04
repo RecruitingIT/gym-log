@@ -1615,7 +1615,6 @@ function viewTrainingPreview(){
   var d=trainingDraft, root=h('div',{class:'training-plan-preview-page'});
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
   root.appendChild(h('h1',{text:'Weekly Training Plan'}));
-  root.appendChild(h('div',{class:'sub',text:'Review your workouts before implementing your schedule.'}));
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
   var desired=d.kind==='focus'?d.focus.slice():d.preset==='upper'?['Chest','Back','Shoulders','Arms']:d.preset==='lower'?['Legs','Core']:Object.keys(TRAIN_GROUPS);
   var covered=new Set();
@@ -1641,7 +1640,7 @@ function viewTrainingPreview(){
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
   });
-  preview.appendChild(h('div',{class:'note',text:recoveryOn?'Active recovery days are included where appropriate. You can edit exercises after implementing.':'Every selected day includes exercises. Allow adequate recovery between sessions targeting the same muscles.'}));
+  if(recoveryOn)preview.appendChild(h('div',{class:'note',text:'Active recovery days are included where appropriate. You can edit exercises after implementing.'}));
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
   map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
