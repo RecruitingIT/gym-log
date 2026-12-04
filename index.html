@@ -1361,17 +1361,11 @@ function submitSessionButton(root,ses,key,day){
       if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
       stopRest();close();flash();render();window.scrollTo(0,0);
     }
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Are you sure?'}),h('p',{text:"This will save today's data and reset the session."}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:finish}),h('button',{class:'btn',text:'No',onclick:close})])]));
+    overlay.setAttribute('aria-label','Session notes');
+    var nt=h('textarea',{placeholder:'How did it feel? Anything to remember?','aria-label':'Session notes',style:'width:100%;box-sizing:border-box;min-height:100px;resize:vertical;text-align:left;margin:12px 0'});nt.value=ses.note||'';
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Session notes'}),h('p',{text:'Add any optional notes before saving your session.'}),nt,h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap;gap:8px'},[h('button',{class:'btn pri',text:'SAVE & SUBMIT',onclick:function(){ses.note=nt.value.trim();finish();}}),h('button',{class:'btn',text:'SKIP & SUBMIT',onclick:function(){ses.note='';finish();}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }}));
-}
-function notesTile(ses,key){
-  var nc=h('div',{class:'card'});
-  nc.appendChild(h('div',{class:'ex-n',text:'Notes'}));
-  var nt=h('input',{type:'text',placeholder:'How did it feel? Anything to remember?',value:ses.note||'',style:'margin-top:8px;text-align:left'});
-  nt.addEventListener('input',function(){ses.note=nt.value;saveSession(key);});
-  nc.appendChild(nt);
-  return nc;
 }
 
 function viewToday(){
@@ -1395,7 +1389,7 @@ function viewToday(){
   if(cn>0&&(p.cardioMinutes!==0||ses.cardioStarted||ses.cardioDone||cardioList(ses).length)&&!ses.cardioRemoved&&(!p.cleared||p.ex.length||ses.cardioStarted||ses.cardioDone||cardioList(ses).length))root.appendChild(cardioCard(ses,key,tk,cn,null,p.cardioMinutes));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,selDay,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
-  root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,selDay);
+  submitSessionButton(root,ses,key,selDay);
   return root;
 }
 
@@ -1437,7 +1431,7 @@ function viewLog(){
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
-  root.appendChild(notesTile(ses,key));submitSessionButton(root,ses,key,null);
+  submitSessionButton(root,ses,key,null);
   return root;
 }
 
