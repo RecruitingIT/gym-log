@@ -1529,7 +1529,6 @@ function viewTrainingPlan(){
   var d=trainingDraft, root=h('div',{class:'training-plan-page'}), card=h('div',{class:'card'});
   function redraw(){render();}
   root.appendChild(h('h1',{text:'Training Plan'}));
-  root.appendChild(h('div',{class:'sub',text:'Build a weekly schedule around your goals.'}));
   card.appendChild(fld('Training days',seg([['5','5 days'],['7','7 days'],['custom','Custom']],d.mode,function(v){d.mode=v;if(v!=='custom')d.days=DAYS.slice(0,+v);redraw();})));
   if(d.mode==='custom'){
     var dayButtons=h('div',{class:'seg training-weekdays'});
@@ -1544,19 +1543,22 @@ function viewTrainingPlan(){
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel start-day-wheel',role:'group','aria-label':'Select start day'});
         wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-2*step,window.innerHeight-5*step-4))+'px;width:'+rect.width+'px;height:'+5*step+'px;padding:'+2*step+'px 0';
-        var frame=0,drag=null,lastTick=null,lastHaptic=0;
+        var frame=0,drag=null,lastTick=null,lastHaptic=0, count=startChoices.length, copies=21, middle=10*count, cycle=count*step;
+        function wrap(){var top=wheel.scrollTop, center=middle*step;if(top<center-3*cycle||top>center+3*cycle){wheel.scrollTop=center+((top-center)%cycle+cycle)%cycle;}}
+        function move(delta){var center=middle*step, top=wheel.scrollTop+delta; if(top<center-3*cycle||top>center+3*cycle)top=center+((top-center)%cycle+cycle)%cycle;wheel.scrollTop=top;}
         function close(){cancelAnimationFrame(frame);overlay.remove();window.removeEventListener('resize',close);}
-        function selectDay(n){d.startDay=startChoices[n];close();redraw();}
-        function index(){return Math.max(0,Math.min(startChoices.length-1,Math.round(wheel.scrollTop/step)));}
-        function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j;}
+        function selectDay(n){d.startDay=startChoices[n%count];close();redraw();}
+        function index(){return Math.max(0,Math.min(count*copies-1,Math.round(wheel.scrollTop/step)));}
+        function paint(){wrap();var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j%count!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j%count;}
         function snap(){var from=wheel.scrollTop,to=index()*step,start=performance.now();function settle(now){var t=Math.min(1,(now-start)/240);wheel.scrollTop=from+(to-from)*(1-Math.pow(1-t,2));if(t<1)frame=requestAnimationFrame(settle);}frame=requestAnimationFrame(settle);}
-        for(let n=0;n<startChoices.length;n++){var opt=h('button',{class:'weight-wheel-option',text:FULL[startChoices[n]],onclick:function(){selectDay(n);}});opt.style.height=step+'px';wheel.appendChild(opt);}
+        for(let n=0;n<count*copies;n++){var opt=h('button',{class:'weight-wheel-option',text:FULL[startChoices[n%count]],onclick:function(){selectDay(n);}});opt.style.height=step+'px';wheel.appendChild(opt);}
         wheel.addEventListener('scroll',paint,{passive:true});
+        wheel.addEventListener('wheel',function(e){e.preventDefault();cancelAnimationFrame(frame);move(e.deltaY*(e.deltaMode===1?step:e.deltaMode===2?5*step:1));snap();},{passive:false});
         wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
-        wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2.0;drag.v=dy*2.0/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
-        wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-3.5,Math.min(3.5,d.v));function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=.94;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
+        wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);move(dy*2.0);drag.v=dy*2.0/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
+        wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-3.5,Math.min(3.5,d.v));function glide(){var before=wheel.scrollTop;move(v*16);v*=.94;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=initial*step;paint();
+        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=(middle+initial)*step;paint();
     }});
     card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
   }
