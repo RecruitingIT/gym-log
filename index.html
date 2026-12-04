@@ -267,6 +267,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
+.training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
 .training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
@@ -326,6 +327,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .training-plan-page.compact .sg{padding:7px 4px}
 .training-plan-page.compact .training-grid{gap:5px}
 .training-plan-page.compact .training-grid .sg{min-height:43px;font-size:16px;padding:6px 4px}
+.training-plan-page.compact .training-grid-two .sg,.training-plan-page.compact .training-grid-three .sg{height:43px}
 .training-plan-page.compact .training-recovery-row{margin-top:8px}
 .training-plan-page.compact .sub{margin-bottom:7px}
 .training-plan-page.compact .training-preview{margin-top:4px}
