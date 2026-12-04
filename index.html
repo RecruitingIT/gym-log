@@ -789,7 +789,20 @@ function deleteAccountPanel(card){
     panel.appendChild(h('div',{class:'note',text:'This permanently deletes your account, workouts, training plans and settings. This cannot be undone.'}));
     panel.appendChild(pin);panel.appendChild(confirmation);panel.appendChild(h('div',{class:'row',style:'margin-top:10px'},[cancel,go]));panel.appendChild(status);
   }});
-  panel.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},[h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}}),open]));card.appendChild(panel);
+  panel.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},[h('button',{class:'btn',text:'Sign out',onclick:confirmSignOut}),open]));card.appendChild(panel);
+}
+function confirmSignOut(){
+  var uid=cloud.user?.id;
+  var d=h('dialog',{style:'width:min(90vw,360px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
+  var no=h('button',{class:'btn',text:'NO',onclick:function(){d.close();}});
+  var msg=h('div',{class:'note',role:'alert'});
+  var yes=h('button',{class:'btn pri',text:'YES',onclick:async function(){
+    if(cloud.user?.id!==uid){d.close();return;}
+    yes.disabled=true;no.disabled=true;
+    try{var r=await sb.auth.signOut();if(r.error)throw r.error;cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';pinUpdatedFor=null;d.close();render();}
+    catch(e){msg.textContent='Unable to sign out. Please try again.';yes.disabled=false;no.disabled=false;}
+  }});
+  d.appendChild(h('div',{class:'ex-n',text:'Confirm sign out?'}));d.appendChild(msg);d.appendChild(h('div',{class:'row',style:'margin-top:20px;justify-content:flex-end;gap:12px'},[no,yes]));d.addEventListener('cancel',function(e){if(yes.disabled)e.preventDefault();});d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
 }
 var pinUpdatedFor=null;
 function changePinPanel(card){
@@ -904,12 +917,14 @@ function cloudCard(card){
     em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
     if(cloud.step==='pin'){
       var pin=pinInput('Six-digit PIN');
-      card.appendChild(pin);
+      var pinGroup=h('div',{style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
+      pin.style.cssText='box-sizing:border-box;width:100%;max-width:100%;margin:0;position:relative;scroll-margin:16px';
+      pinGroup.appendChild(pin);card.appendChild(pinGroup);
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
-      }});card.appendChild(pb);
-      card.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
+      }});pinGroup.appendChild(pb);
+      pinGroup.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
     }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
       var section=h('div',{class:'registration-fields',style:'margin-top:12px'});
