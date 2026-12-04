@@ -541,6 +541,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-switch.rebound-on::after{animation:schedule-rebound-on .52s ease-in-out;transition:none}
 .schedule-mode-switch.rebound-off::after{animation:schedule-rebound-off .52s ease-in-out;transition:none}
 @media(prefers-reduced-motion:reduce){.schedule-mode-switch.rebound-on::after,.schedule-mode-switch.rebound-off::after{animation:none}}
+.schedule-more.schedule-delete{font-size:18px;color:#fff;font-family:Alatsi,sans-serif}
 </style>
 </head>
 <body>
@@ -1777,7 +1778,8 @@ function viewPlan(){
     if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
-      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
+      var manual=!((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});
+      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'X':'⋮','aria-label':(manual?'Delete ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
     });
     card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel',style:'margin-top:8px'});
