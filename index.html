@@ -2030,11 +2030,39 @@ function showGymSplash(){
   var loadingSince=Date.now();
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function finish(){layer.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;touchGymActivity();}
+  // Check the deployed app shell while the launch screen is visible.
+  var updatePending=true, updateReloading=false;
+  var updateDeadline=setTimeout(function(){updatePending=false;},10000);
+  (async function(){
+    try{
+      if(!navigator.onLine||!('serviceWorker' in navigator))return;
+      var reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+      var controller=navigator.serviceWorker.controller;
+      if(!controller)return;
+      await reg.update();
+      var candidate=reg.installing||reg.waiting;
+      if(candidate&&candidate.state!=='activated'&&candidate.state!=='redundant'){
+        loading.textContent='INSTALLING LATEST UPDATE…';
+        await new Promise(function(resolve){
+          function changed(){if(candidate.state==='activated'||candidate.state==='redundant'){candidate.removeEventListener('statechange',changed);resolve();}}
+          candidate.addEventListener('statechange',changed);changed();
+          setTimeout(resolve,9000);
+        });
+      }
+      if(updatePending&&splashRunning&&!document.hidden&&navigator.serviceWorker.controller!==controller){
+        updateReloading=true;
+        window.location.reload();
+      }
+    }catch(err){}finally{clearTimeout(updateDeadline);updatePending=false;}
+  })();
   var started=false,loadTimeout;
   function begin(failed){
     if(started)return;started=true;clearTimeout(loadTimeout);
     figureImage.removeEventListener('load',loaded);figureImage.removeEventListener('error',failedLoad);
     setTimeout(function(){
+    function revealWhenReady(){
+    if(updateReloading)return;
+    if(updatePending){setTimeout(revealWhenReady,100);return;}
     loading.remove();if(failed)figure.style.display='none';
     layer.classList.remove('gs-waiting');
     setTimeout(function(){
@@ -2060,6 +2088,8 @@ function showGymSplash(){
       setTimeout(function(){target.style.visibility='';finish();},600);
     },1080);
   },reduced?350:4700);
+    }
+    revealWhenReady();
     },Math.max(0,2000-(Date.now()-loadingSince)));
   }
   function loaded(){if(figureImage.decode)figureImage.decode().then(function(){begin(false);},function(){begin(false);});else begin(false);}
