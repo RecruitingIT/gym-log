@@ -659,6 +659,11 @@ async function init(){
   try{
     if(window.supabase){
       sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+      sb.auth.onAuthStateChange(function(event,session){
+        if(event==='SIGNED_OUT'&&!session&&cloud.user){
+          cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='Your session ended. Sign in again using your passkey or email.';applyScheme();render();
+        }
+      });
       var sess=(await sb.auth.getSession()).data.session;
       switchProfile(sess&&sess.user?sess.user.id:'guest',true);
       var initialSync=sess&&sess.user?cloudStart(sess.user):null;
@@ -674,17 +679,38 @@ async function init(){
   }catch(e){}
   switchProfile('guest',true);fin();
 }
+function passkeySupported(){return !!(window.isSecureContext&&window.PublicKeyCredential&&sb&&typeof sb.auth.registerPasskey==='function'&&typeof sb.auth.signInWithPasskey==='function');}
+var passkeyBusy=false;
+async function usePasskey(register){
+  if(passkeyBusy||!passkeySupported())return;
+  passkeyBusy=true;cloud.msg=register?'Follow your device security prompt to create a passkey.':'Follow your device security prompt to sign in.';render();
+  try{
+    var r=register?await sb.auth.registerPasskey():await sb.auth.signInWithPasskey();
+    if(r.error)throw r.error;
+    if(register){cloud.msg='Passkey enabled. You can use it next time you sign in.';cloud.step='email';}
+    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
+  }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Passkey sign-in was not completed. Try again or use an emailed code.';}
+  finally{passkeyBusy=false;render();}
+}
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
+    if(passkeySupported()){
+      card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
+      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
+        h('button',{class:'btn pri',text:'Enable passkey',disabled:passkeyBusy,onclick:function(){usePasskey(true);}}),
+        ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
+      ]));
+    }
     card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
       h('button',{class:'btn pri',text:'Sync now',onclick:async function(){try{var c=await withTimeout(cloudPull(),8000);cloud.state='ok';cloud.msg='Synced.';if(c)applyScheme();}catch(e){cloud.state='err';cloud.msg='Sync failed. Check your connection.';}render();}}),
       h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
+    if(passkeySupported())card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Sign in with passkey',disabled:passkeyBusy,onclick:function(){usePasskey(false);}})]));
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email'});
     card.appendChild(h('div',{style:'margin-top:10px'},[em]));
     if(cloud.step==='code'){
@@ -695,7 +721,7 @@ function cloudCard(card){
           cloud.email=em.value.trim();
           var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});
           if(r.error||!r.data||!r.data.user){cloud.msg='That code did not work. Check it and try again.';render();return;}
-          cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();}}),
+          cloud.msg='Signed in.';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();}}),
         h('button',{class:'btn',text:'Resend',onclick:function(){cloud.step='email';render();}})]));
     }else{
       card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Email me a code',onclick:async function(){
