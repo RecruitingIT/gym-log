@@ -477,8 +477,13 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 @media(max-height:700px){.registration-welcome .welcome-brand{font-size:34px}.registration-field{margin:6px 0}.registration-field select{min-height:36px;padding-top:6px;padding-bottom:6px}.registration-welcome{margin-bottom:8px}}
 .registration-fields .registration-verify:has(.registration-code-guidance){margin-top:28px!important}
 .registration-code-guidance{flex-basis:100%;font-size:16px;line-height:1.2;color:var(--txt);margin-bottom:5px}
-.registration-resend-row{flex-basis:100%;display:flex;justify-content:center;margin-top:15px}
+.registration-resend-row{grid-column:2;display:flex;justify-content:flex-end;margin-top:12px}
 .registration-fields .registration-resend{min-height:30px;font-size:12px;padding:5px 12px;color:var(--mut);border:1px solid var(--line);background:transparent}
+.registration-fields .registration-verify:has(.registration-code-guidance){display:grid!important;grid-template-columns:minmax(0,1fr) max-content;column-gap:5px}
+.registration-code-guidance{grid-column:1/-1}
+.registration-verify input{width:100%;min-width:0}
+.registration-fields .registration-resend{width:75%;box-sizing:border-box;min-height:30px}
+.registration-confirm-code{grid-column:2}
 </style>
 </head>
 <body>
@@ -782,7 +787,7 @@ function cloudCard(card){
         try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
       }});
       if(cloud.step==='code'){verifyArea.appendChild(h('div',{class:'registration-code-guidance',text:'A code has been sent to you to verify your email address. Check spam and junk folders'}));send.className='btn registration-resend';verifyArea.appendChild(cd);
-      verifyArea.appendChild(h('button',{class:'btn pri',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
+      verifyArea.appendChild(h('button',{class:'btn pri registration-confirm-code',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
         if((!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))||cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
           if(!recovery&&!r.data.user.user_metadata?.gym_log_profile){var saved=await sb.auth.updateUser({data:{gym_log_profile:{gender:profile.gender,age_bracket:profile.age,location:profile.location,training_frequency:profile.frequency}}});if(saved.error)cloud.msg='Signed in, but profile details could not be saved.';else cloud.msg='Signed in.';}else cloud.msg='Signed in.';
