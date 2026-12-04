@@ -714,30 +714,46 @@ function cloudCard(card){
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
 
-    var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email'});
-    card.appendChild(h('div',{style:'margin-top:10px'},[em]));
-    if(passkeySupported()&&cloud.step!=='code'){
-      var passkeyRow=h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Sign in with passkey',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.email=em.value.trim();usePasskey(false);}})]);
-      function updatePasskeyVisibility(){cloud.email=em.value.trim();passkeyRow.style.display=rememberedPasskeyEmail(cloud.email,false)?'':'none';}
-      em.addEventListener('input',updatePasskeyVisibility);em.addEventListener('change',updatePasskeyVisibility);updatePasskeyVisibility();card.appendChild(passkeyRow);
+    var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email',style:'flex:1;min-width:0'});
+    var enter=h('button',{class:'btn pri',text:'Enter',onclick:function(){
+      if(!em.checkValidity()||!em.value.trim()){cloud.msg='Enter a valid email address.';render();return;}
+      cloud.email=em.value.trim();cloud.step=rememberedPasskeyEmail(cloud.email,false)?'recovery':'profile';cloud.recovery=cloud.step==='recovery';cloud.msg='';render();
+    }});
+    var sign=h('button',{class:'btn pri',text:'Sign in',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.email=em.value.trim();usePasskey(false);}});
+    card.appendChild(h('div',{class:'row',style:'margin-top:10px;align-items:center'},[em,enter,sign]));
+    function updateEmail(){
+      var value=em.value.trim();if(value!==cloud.email){cloud.email=value;cloud.step='email';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';var section=card.querySelector('.registration-fields');if(section)section.style.display='none';}
+      sign.style.display=passkeySupported()&&rememberedPasskeyEmail(value,false)?'':'none';
     }
-    if(cloud.step==='code'){
-      var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Code from the email',autocomplete:'one-time-code',style:'margin-top:8px'});
-      card.appendChild(cd);
-      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-        h('button',{class:'btn pri',text:'Verify and sync',onclick:async function(){
-          cloud.email=em.value.trim();
-          var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});
-          if(r.error||!r.data||!r.data.user){cloud.msg='That code did not work. Check it and try again.';render();return;}
-          cloud.msg='Signed in.';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();}}),
-        h('button',{class:'btn',text:'Resend',onclick:function(){cloud.step='email';render();}})]));
-    }else{
-      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Email me a code',onclick:async function(){
-        cloud.email=em.value.trim();if(!cloud.email){cloud.msg='Enter your email first.';render();return;}
-        var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:true}});
-        if(r.error){cloud.msg='Could not send the code: '+r.error.message;}else{cloud.step='code';cloud.msg='Code sent. Check your email.';}
-        render();}})]));
+    em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
+    if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
+      var section=h('div',{class:'registration-fields',style:'margin-top:12px'});
+      var profile=cloud.profile||(cloud.profile={});
+      var recovery=cloud.step==='recovery'||cloud.recovery===true;
+      var fields=[['gender','Gender',['Female','Male','Non-binary','Other','Prefer not to say']],['age','Age bracket',['Under 18','18–24','25–34','35–44','45–54','55–64','65+','Prefer not to say']],['location','Location',null],['frequency','How often do you train?',['Less than once a week','1–2 days per week','3–4 days per week','5–6 days per week','Every day']]];
+      var verifyArea=h('div',{style:'margin-top:12px'});
+      function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'':'none';}
+      if(!recovery)fields.forEach(function(f){
+        var input=f[2]?h('select',{},[h('option',{value:'',text:'Select '+f[1].toLowerCase()}),...f[2].map(function(v){return h('option',{value:v,text:v});})]):h('input',{type:'text',placeholder:'Country or region (or prefer not to say)',autocomplete:'country-name'});
+        input.value=profile[f[0]]||'';input.addEventListener('input',function(){profile[f[0]]=input.value;updateComplete();});input.addEventListener('change',function(){profile[f[0]]=input.value;updateComplete();});
+        section.appendChild(h('div',{style:'margin-top:10px'},[h('div',{class:'note',text:f[1]}),input]));
+      });
+      var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Enter code',autocomplete:'one-time-code',style:'margin-top:8px'});
+      var send=h('button',{class:'btn pri',text:cloud.step==='code'?'Resend code':'Verify email',onclick:async function(){
+        if(send.disabled)return;send.disabled=true;
+        try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='Code sent. Check your email.';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
+      }});
+      verifyArea.appendChild(send);verifyArea.appendChild(cd);
+      verifyArea.appendChild(h('button',{class:'btn pri',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
+        if(cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
+        try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
+          if(!recovery&&!r.data.user.user_metadata?.gym_log_profile){var saved=await sb.auth.updateUser({data:{gym_log_profile:{gender:profile.gender,age_bracket:profile.age,location:profile.location,training_frequency:profile.frequency}}});if(saved.error)cloud.msg='Signed in, but profile details could not be saved.';else cloud.msg='Signed in.';}else cloud.msg='Signed in.';
+          cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
+        }catch(e){cloud.msg='That code did not work. Check it and try again.';render();}
+      }}));
+      section.appendChild(verifyArea);updateComplete();card.appendChild(section);
     }
+    if(cloud.step==='profile')card.appendChild(h('button',{class:'btn',text:'Already have an account? Verify by email',style:'margin-top:10px',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
   }
   card.appendChild(msg);
   card.appendChild(h('div',{style:'height:14px'}));
