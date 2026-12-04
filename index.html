@@ -1816,6 +1816,7 @@ function viewPlan(){
     }
     function clear(days){
       days.forEach(function(d){S.plan[d]={title:'Rest day',ex:[],cleared:true};});
+      if(days.length===DAYS.length){lsSet('gl-implemented-plan',JSON.stringify(DEFAULT_PLAN));S.settings.scheduleAuto=false;saveSettings();}
       if(days.indexOf(todayDay())>=0){
         var date=todayKey(),day=todayDay();
         Object.keys(S.sessions).forEach(function(k){
