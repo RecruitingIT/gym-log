@@ -517,6 +517,17 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-switch span{position:absolute;left:42px;right:6px;top:50%;transform:translateY(-50%);text-align:center;line-height:1.1}
 .schedule-mode-switch.on span{left:6px;right:42px}
 .schedule-mode-disabled{opacity:.38;filter:grayscale(1);pointer-events:none}
+.schedule-clear-actions{justify-content:center;margin:0 0 10px;gap:10px}
+.schedule-clear-actions .schedule-clear{width:calc((100% - 10px)/2);background:#24497C;color:#fff;border-color:#24497C}
+.schedule-clear-actions .schedule-clear:disabled{opacity:.45;filter:grayscale(1)}
+.schedule-page .schedule-mode-actions{grid-template-columns: minmax(0,46fr) minmax(0,54fr);margin-top:auto}
+.schedule-mode-switch{height:40px;font-size:15px}
+.schedule-mode-switch::after{width:30px;height:30px}
+.schedule-mode-switch.on::after{left:calc(100% - 35px)}
+.schedule-mode-switch span{left:37px;right:4px}
+.schedule-mode-switch.on span{left:4px;right:37px}
+.schedule-mode-switch[hidden]{display:none}
+.schedule-mode-actions.intact{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -1591,7 +1602,7 @@ function viewTrainingPreview(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'NO',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'YES',onclick:function(){
-      S.plan=clone(plan);lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
+      S.plan=clone(plan);S.settings.scheduleAuto=false;saveSettings();lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
       // Keep all recorded sessions, including today's logged sets.
       overlay.remove();planDay=todayDay();selDay=todayDay();tab='plan';render();window.scrollTo(0,0);
     }});
@@ -1801,22 +1812,18 @@ function viewPlan(){
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Submitted workouts will be kept. Clearing today also resets its unsubmitted scheduled workout.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){confirmClear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){confirmClear(DAYS.slice());}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
-  function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null]);}
-  function baselineDay(d){return implementedPlan()[d]||{title:'Rest day',ex:[]};}
-  function canReset(){return planSignature(planFor(planDay))!==planSignature(baselineDay(planDay));}
-  var resetButton=h('button',{class:'btn schedule-reset',text:'Reset plan to default',onclick:function(){if(!canReset())return;var day=planDay;var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Reset plan'});var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});var ok=h('button',{class:'btn pri',text:'OK',onclick:function(){S.plan[day]=clone(baselineDay(day));savePlan();scheduleEditDay=null;scheduleAddOpen=false;overlay.remove();render();}});overlay.appendChild(h('div',{class:'card'},[h('p',{text:"This will undo any changes you've made to the plan"}),h('div',{class:'row'},[cancel,ok])]));document.body.appendChild(overlay);cancel.focus();}});
-  resetButton.disabled=!canReset();
-  var clearButton=h('button',{class:'btn schedule-reset',text:'Clear schedule',onclick:clearSchedule});
+  function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null,!!p.cleared]);}
+  function intactPlan(){var baseline=implementedPlan();return DAYS.some(function(d){var p=baseline[d];return p&&(p.duration!=null||p.cardioMinutes!=null||(p.ex||[]).length>0);})&&DAYS.every(function(d){return planSignature(planFor(d))===planSignature(baseline[d]||DEFAULT_PLAN[d]);});}
+  var clearButton=h('button',{class:'btn schedule-clear',text:'Clear schedule',onclick:clearSchedule});
   clearButton.disabled=!planFor(planDay).ex.length&&!(planFor(planDay).cardioMinutes>0);
-  root.appendChild(h('div',{class:'row schedule-reset-actions'},[resetButton,clearButton]));
-  root.addEventListener('change',function(){resetButton.disabled=!canReset();});
+  root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
   var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();}},[modeLabel]);
   var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
-  actions.appendChild(modeSwitch);actions.appendChild(build);root.insertBefore(actions,root.querySelector('.schedule-reset-actions'));
-  function applyMode(){var auto=!!S.settings.scheduleAuto;modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.hidden=!auto;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
-  applyMode();
+  actions.appendChild(modeSwitch);actions.appendChild(build);root.appendChild(actions);
+  function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.hidden=!auto&&!intact;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
+  root.addEventListener('change',applyMode);applyMode();
   return root;
 }
 
