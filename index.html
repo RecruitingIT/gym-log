@@ -501,6 +501,8 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .ex-n {font-family:'Alatsi',sans-serif;font-weight:400;font-size:17px;line-height:1.3;}
 
 .login-pin::placeholder{font-size:13px;letter-spacing:0;}
+.settings-train .card,.settings-data .card,.settings-train .fld>label,.settings-train .note,.settings-data .note{color:#fff}
+.settings-data .data-tile .data-tile-actions .btn{font-size:14px;padding:11px 10px;min-height:0;line-height:normal;border-width:1px}
 </style>
 </head>
 <body>
@@ -2065,9 +2067,10 @@ function viewExerciseLibrary(){
   });return root;
 }
 function viewSettings(){
-  var st=S.settings, root=h('div',{class:'left'});
+  var st=S.settings, root=h('div',{class:'left settings-page'});
   root.appendChild(h('h1',{text:'Settings'}));
   if(!['account','train','data'].includes(setTab))setTab='account';
+  root.classList.add('settings-'+setTab);
   root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
