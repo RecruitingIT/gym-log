@@ -484,6 +484,17 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-verify input{width:100%;min-width:0}
 .registration-fields .registration-resend{width:75%;box-sizing:border-box;min-height:30px}
 .registration-confirm-code{grid-column:2}
+
+/* Readable supporting typography across the interface. */
+.note,.small,.tgt,.last,.hint,.ok,.clab,.fld>label,.saved,.mmap-summary,.mmap-note,.mmap-legend,.timing-label,.weekly-preview-timing,.set .n {
+  font-family:'Alatsi',sans-serif;
+  font-size:15px;
+  line-height:1.4;
+}
+.lbl,.mmap-panel .small {font-family:'Alatsi',sans-serif;font-size:14px;line-height:1.3;}
+.mmap-panel .small {letter-spacing:.03em;overflow-wrap:anywhere;}
+.tgt {white-space:normal;}
+@media(max-width:360px){.mmap-panel .small,.mmap-date-label{font-size:14px;}}
 </style>
 </head>
 <body>
