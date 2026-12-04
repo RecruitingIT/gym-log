@@ -691,6 +691,7 @@ function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){se
 async function cloudStart(user){
   switchProfile(user.id,false);
   cloud.user=user;
+  biometricState={uid:null,status:'unknown'};
   col={doc:function(id){return {set:function(d){cloudPush(id,d);}};}};
   try{var ch=await withTimeout(cloudPull(),8000);cloud.state='ok';return ch;}catch(e){cloud.state='err';return false;}
 }
@@ -730,7 +731,7 @@ async function usePasskey(register){
   try{
     var r=register?await sb.auth.registerPasskey():await sb.auth.signInWithPasskey();
     if(r.error)throw r.error;
-    if(register){rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='Passkey enabled. You can use it next time you sign in.';cloud.step='email';}
+    if(register){biometricState={uid:cloud.user.id,status:'enabled'};rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='Passkey enabled. You can use it next time you sign in.';cloud.step='email';}
     else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
   }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Passkey sign-in was not completed. Try again or use an emailed code.';}
   finally{passkeyBusy=false;render();}
@@ -812,9 +813,20 @@ async function disableBiometrics(){
     var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
     for(var k of keys){if(!k.id)throw Error('Missing passkey ID');var d=await sb.auth.passkey.delete({passkeyId:k.id});if(d.error)throw d.error;}
     var email=cloud.user.email.toLowerCase();var a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));
-    cloud.msg='Biometric login disabled.';cloud.step='email';
+    biometricState={uid:cloud.user.id,status:'disabled'};cloud.msg='Biometric login disabled.';cloud.step='email';
   }catch(e){cloud.msg='Could not confirm biometric login was disabled. Please try again.';}
   finally{passkeyBusy=false;render();}
+}
+var biometricState={uid:null,status:'unknown'};
+async function refreshBiometricState(){
+  var uid=cloud.user?.id;if(!uid)return;
+  biometricState={uid:uid,status:'loading'};
+  try{var r=await sb.auth.passkey.list();if(r.error)throw r.error;var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
+    if(cloud.user?.id!==uid)return;
+    biometricState={uid:uid,status:keys.length?'enabled':'disabled'};
+    if(!keys.length){try{var email=cloud.user.email.toLowerCase(),a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));}catch(e){}}
+  }catch(e){if(cloud.user?.id===uid)biometricState={uid:uid,status:'error'};}
+  if(cloud.user?.id===uid&&tab==='login')render();
 }
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
@@ -825,9 +837,10 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
     if(passkeySupported()){
       card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
-      var enabled=rememberedPasskeyEmail(cloud.user.email,false);
+      if(biometricState.uid!==cloud.user.id||biometricState.status==='unknown')refreshBiometricState();
+      var enabled=biometricState.status==='enabled', checking=biometricState.status==='loading', failed=biometricState.status==='error';
       card.appendChild(h('div',{class:'row',style:'margin:10px 0;'+(enabled?'justify-content:flex-end':'')},[
-        h('button',{class:enabled?'btn':'btn pri',text:enabled?'Disable biometrics':'Enable biometric login',...(passkeyBusy?{disabled:true}:{}),onclick:function(){if(enabled)disableBiometrics();else usePasskey(true);}}),
+        h('button',{class:enabled?'btn':'btn pri',text:checking?'Checking biometrics…':failed?'Retry biometric check':enabled?'Disable biometrics':'Enable biometric login',...((passkeyBusy||checking)?{disabled:true}:{}),onclick:function(){if(failed)refreshBiometricState();else if(enabled)disableBiometrics();else usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
       ]));
     }
@@ -847,6 +860,7 @@ function cloudCard(card){
         var result=await sb.functions.invoke('check-account',{body:{email:email}});
         if(em.value.trim().toLowerCase()!==email||cloud.email.toLowerCase()!==email)return;
         if(result.error||typeof result.data?.exists!=='boolean')throw Error('Account check failed');
+        if(!result.data.exists){try{['gl-known-emails','gl-passkey-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email;})));});}catch(e){}}
         cloud.step=result.data.exists?'pin':'profile';cloud.profile={};cloud.msg='';render();
       }catch(e){if(em.value.trim().toLowerCase()===email){cloud.msg='Unable to check your account. Please try again shortly.';render();}}
       finally{enter.disabled=false;enter.textContent='Enter';}
