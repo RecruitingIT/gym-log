@@ -749,7 +749,7 @@ async function usePasskey(register){
     var r=register?await sb.auth.registerPasskey():await sb.auth.signInWithPasskey();
     if(r.error)throw r.error;
     if(register){biometricState={uid:cloud.user.id,status:'enabled'};rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='';cloud.step='email';}
-    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
+    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
   }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Biometric sign-in was not completed. Try again or use your PIN instead.';}
   finally{passkeyBusy=false;render();}
 }
@@ -904,7 +904,9 @@ function cloudCard(card){
     }
     if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
     changePinPanel(card);
+    if(cloud.msg&&cloud.msg!=='Signed in.')card.appendChild(msg);
     deleteAccountPanel(card);
+    return;
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
 
@@ -942,7 +944,7 @@ function cloudCard(card){
       pinGroup.appendChild(pin);card.appendChild(pinGroup);
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
-        pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
+        pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
       }});pinGroup.appendChild(pb);
       pinGroup.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
     }
@@ -972,7 +974,7 @@ function cloudCard(card){
       verifyArea.appendChild(h('button',{class:'btn pri registration-confirm-code',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
         if((!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))||cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
-          if(!recovery&&!r.data.user.user_metadata?.gym_log_profile){var saved=await sb.auth.updateUser({data:{gym_log_profile:{gender:profile.gender,age_bracket:profile.age,location:profile.location,training_frequency:profile.frequency}}});if(saved.error)cloud.msg='Signed in, but profile details could not be saved.';else cloud.msg='Signed in.';}else cloud.msg='Signed in.';
+          if(!recovery&&!r.data.user.user_metadata?.gym_log_profile){var saved=await sb.auth.updateUser({data:{gym_log_profile:{gender:profile.gender,age_bracket:profile.age,location:profile.location,training_frequency:profile.frequency}}});if(saved.error)cloud.msg='Signed in, but profile details could not be saved.';else cloud.msg='';}else cloud.msg='';
           knownEmail(r.data.user.email,true);cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step='pinSetup';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
         }catch(e){cloud.msg='That code did not work. Check it and try again.';render();}
       }}));
@@ -2144,7 +2146,7 @@ function viewSettings(){
   root.appendChild(seg([['account','Account'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
-    if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';}cloudCard(card);
+    if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';card.style.padding='12px';}cloudCard(card);
   }else if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();})));
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();})));
@@ -2212,7 +2214,7 @@ function viewSettings(){
 function viewDataDetail(){
   var root=h('div',{class:'left'}),card=h('div',{class:'card',style:'margin-top:14px'});
   root.appendChild(h('h1',{text:tab==='login'?(cloud.user?'Account':'Login'):'Export and Backup'}));
-  if(tab==='login'){if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';}cloudCard(card);}else{
+  if(tab==='login'){if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';card.style.padding='12px';}cloudCard(card);}else{
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
     var msg=h('div',{class:'note'});
     function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
