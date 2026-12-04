@@ -268,7 +268,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
 .training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
-.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.training-start-select{font:inherit;font-size:16px;text-transform:uppercase;color:inherit;background:#30251c;border:1px solid #e57b28;border-radius:8px;padding:9px 10px;max-width:48%;min-width:120px;color-scheme:dark}.training-start-row label{font-size:16px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1459,9 +1459,14 @@ function workoutTiming(p,onChange){
   return h('div',{class:'workout-timing'},[fld('Workout duration',choices),fld('Cardio / Weights split',h('div',{},[label,split]))]);
 }
 function timingText(p){return p.duration==null?'':p.duration+' min · Cardio '+p.cardioMinutes+' min · Weights '+(p.duration-p.cardioMinutes)+' min';}
+function trainingDays(d){
+  var start=Math.max(0,DAYS.indexOf(d.startDay||'Mon'));
+  var ordered=DAYS.slice(start).concat(DAYS.slice(0,start));
+  return d.mode==='custom'?ordered.filter(function(day){return d.days.indexOf(day)>=0;}):ordered.slice(0,Number(d.mode));
+}
 function buildTrainingPlan(d){
   var total=d.duration==null?60:d.duration, cardio=d.cardioMinutes==null?20:d.cardioMinutes, weights=total-cardio;
-  var out={}, days=DAYS.filter(function(x){return d.days.indexOf(x)>=0;});
+  var out={}, days=trainingDays(d);
   DAYS.forEach(function(x){out[x]={title:'Rest day',ex:[]};});
   var upper=['Chest','Back','Shoulders','Arms'], lower=['Legs','Core'];
   var patterns={full:[['Chest','Back','Legs'],['Shoulders','Arms','Core'],['Legs','Back','Chest'],['Core','Shoulders','Arms']],upper:[['Chest','Shoulders'],['Back','Arms'],['Chest','Arms'],['Back','Shoulders']],lower:[['Legs','Core']],ppl:[['Chest','Shoulders','Arms'],['Back','Arms'],['Legs','Core']]};
@@ -1546,6 +1551,13 @@ function viewTrainingPlan(){
     h('span',{text:'Include Active Recovery days?'}),
     h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
   ]));
+  var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
+  if(startChoices.length){
+    if(startChoices.indexOf(d.startDay||'Mon')<0)d.startDay=startChoices[0];
+    var startSelect=h('select',{id:'training-start-day','aria-label':'Select start day',class:'training-start-select',onchange:function(e){d.startDay=e.target.value;redraw();}},startChoices.map(function(day){return h('option',{value:day,text:FULL[day]});}));
+    startSelect.value=d.startDay||'Mon';
+    card.appendChild(h('div',{class:'training-recovery-row training-start-row'},[h('label',{for:'training-start-day',text:'SELECT START DAY'}),startSelect]));
+  }
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
@@ -1596,7 +1608,7 @@ function viewTrainingPreview(){
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   var standardDay=DAYS.map(function(day){return plan[day];}).find(function(p){return p.duration!=null&&p.title!=='Active recovery';});
   if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Training days':'')}));
-  DAYS.filter(function(day){return d.days.indexOf(day)>=0;}).forEach(function(day){
+  DAYS.filter(function(day){return trainingDays(d).indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
     if(p.title==='Active recovery')details.appendChild(h('div',{class:'small',text:timingText(p)}));
