@@ -542,6 +542,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-switch.rebound-off::after{animation:schedule-rebound-off .52s ease-in-out;transition:none}
 @media(prefers-reduced-motion:reduce){.schedule-mode-switch.rebound-on::after,.schedule-mode-switch.rebound-off::after{animation:none}}
 .schedule-more.schedule-delete{font-size:18px;color:#fff;font-family:Alatsi,sans-serif}
+.planned-exercise-target{font:400 15px Alatsi,sans-serif;color:#FAA944;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -1144,6 +1145,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     if(activeExercise(ses)===ex)card.classList.add('active-exercise');card.dataset.exerciseId=rid;
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
     card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')})]));
+    var prescribed=day&&rnd===1&&(planFor(day).ex||[]).find(function(x){return x[0]===ex.name&&((implementedPlan()[day]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});});
+    if(prescribed){ex.target=prescribed[2];ex.plannedSets=Number(prescribed[1]);if(!ex.done)card.appendChild(h('div',{class:'planned-exercise-target',text:ex.plannedSets+' sets × '+ex.target+' reps'}));}
     function openRemove(){
       var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Remove exercise'});
       function close(){overlay.remove();document.removeEventListener('keydown',escape);}
@@ -1233,7 +1236,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var prev=ex.sets[ex.sets.length-1];
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
       var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
-      base.ok=false;ex.sets.push(base);saveSession(key);render();}
+      if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
