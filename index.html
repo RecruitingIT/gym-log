@@ -1571,7 +1571,7 @@ function viewTrainingPlan(){
   }else{
     var areas=h('div',{class:'seg training-grid training-grid-three'});
     Object.keys(TRAIN_GROUPS).forEach(function(g){var on=d.focus.indexOf(g)>=0;areas.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:g,onclick:function(){if(on)d.focus=d.focus.filter(function(x){return x!==g;});else d.focus.push(g);redraw();}}));});
-    card.appendChild(fld('Choose focus areas',areas,'Select one or more muscle groups.'));
+    card.appendChild(fld('Choose focus areas',areas));
   }
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
   if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
