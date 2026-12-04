@@ -855,9 +855,9 @@ function cloudCard(card){
     if(needsPin()||cloud.step==='pinSetup'){pinSetup(card);card.appendChild(msg);return;}
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
     if(passkeySupported()){
-      card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
       if(biometricState.uid!==cloud.user.id||biometricState.status==='unknown')refreshBiometricState();
       var enabled=biometricState.status==='enabled', checking=biometricState.status==='loading', failed=biometricState.status==='error';
+      if(!enabled&&!checking&&!failed)card.appendChild(h('div',{class:'note',text:'Enable easier sign in by using your device biometrics, instead of your 6-digit PIN.'}));
       card.appendChild(h('div',{class:'row',style:'margin:10px 0;'+(enabled?'justify-content:flex-end':'')},[
         h('button',{class:enabled?'btn':'btn pri',text:checking?'Checking biometrics…':failed?'Retry biometric check':enabled?'Disable biometrics':'Enable biometric login',...((passkeyBusy||checking)?{disabled:true}:{}),onclick:function(){if(failed)refreshBiometricState();else if(enabled)disableBiometrics();else usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
