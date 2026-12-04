@@ -701,7 +701,7 @@ function cloudCard(card){
     if(passkeySupported()){
       card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
       card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-        h('button',{class:'btn pri',text:'Enable passkey',disabled:passkeyBusy,onclick:function(){usePasskey(true);}}),
+        h('button',{class:'btn pri',text:'Enable passkey',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
       ]));
     }
@@ -710,7 +710,7 @@ function cloudCard(card){
       h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
-    if(passkeySupported())card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Sign in with passkey',disabled:passkeyBusy,onclick:function(){usePasskey(false);}})]));
+    if(passkeySupported())card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[h('button',{class:'btn pri',text:'Sign in with passkey',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(false);}})]));
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email'});
     card.appendChild(h('div',{style:'margin-top:10px'},[em]));
     if(cloud.step==='code'){
