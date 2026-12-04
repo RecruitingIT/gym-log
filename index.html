@@ -753,7 +753,7 @@ function pinSetup(card){
 }
 function deleteAccountPanel(card){
   var panel=h('div',{style:'margin-top:24px;border-top:1px solid var(--line);padding-top:14px'});
-  var open=h('button',{class:'btn',text:'Delete account and data',style:'color:#ff9292;border-color:#e77979;background:transparent',onclick:function(){
+  var open=h('button',{class:'btn',text:'Delete account and data',style:'color:#ff9292;border-color:#e77979;background:transparent;display:block;margin-left:auto',onclick:function(){
     if(deletingAccount)return;
     open.disabled=true;
     var uid=cloud.user.id,email=cloud.user.email;
@@ -2103,7 +2103,7 @@ function viewSettings(){
 
 function viewDataDetail(){
   var root=h('div',{class:'left'}),card=h('div',{class:'card',style:'margin-top:14px'});
-  root.appendChild(h('h1',{text:tab==='login'?'Login':'Export and Backup'}));
+  root.appendChild(h('h1',{text:tab==='login'?(cloud.user?'Account':'Login'):'Export and Backup'}));
   if(tab==='login'){cloudCard(card);}else{
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
     var msg=h('div',{class:'note'});
