@@ -536,6 +536,11 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-switch::after{transition:left .38s cubic-bezier(.22,.8,.3,1)}
 .schedule-mode-switch:active::after{transform:scale(.94)}
 .schedule-exercise-name{font-family:Alatsi,sans-serif;color:#fff;text-transform:uppercase;font-weight:400}
+@keyframes schedule-rebound-on{0%{left:5px}60%{left:calc(100% - 35px)}78%{left:calc(100% - 43px)}90%{left:calc(100% - 35px)}95%{left:calc(100% - 37px)}100%{left:calc(100% - 35px)}}
+@keyframes schedule-rebound-off{0%{left:calc(100% - 35px)}60%{left:5px}78%{left:13px}90%{left:5px}95%{left:7px}100%{left:5px}}
+.schedule-mode-switch.rebound-on::after{animation:schedule-rebound-on .52s ease-in-out;transition:none}
+.schedule-mode-switch.rebound-off::after{animation:schedule-rebound-off .52s ease-in-out;transition:none}
+@media(prefers-reduced-motion:reduce){.schedule-mode-switch.rebound-on::after,.schedule-mode-switch.rebound-off::after{animation:none}}
 </style>
 </head>
 <body>
@@ -1827,7 +1832,7 @@ function viewPlan(){
   root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
-  var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();}},[modeLabel]);
+  var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');}},[modeLabel]);
   var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
   actions.appendChild(modeSwitch);actions.appendChild(build);root.appendChild(actions);
   function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.hidden=!auto&&!intact;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
