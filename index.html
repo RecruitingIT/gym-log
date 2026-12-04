@@ -739,11 +739,11 @@ function cloudCard(card){
         section.appendChild(h('div',{style:'margin-top:10px'},[h('div',{class:'note',text:f[1]}),input]));
       });
       var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Enter code',autocomplete:'one-time-code',style:'margin-top:8px'});
-      var send=h('button',{class:'btn pri',text:cloud.step==='code'?'Resend code':'Verify email',onclick:async function(){
+      var send=h('button',{class:'btn pri',text:cloud.step==='code'?'Resend code':'SIGN IN',onclick:async function(){
         if(send.disabled)return;send.disabled=true;
         try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='Code sent. Check your email.';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
       }});
-      verifyArea.appendChild(send);verifyArea.appendChild(cd);
+      verifyArea.appendChild(send);if(cloud.step==='code'){verifyArea.appendChild(cd);
       verifyArea.appendChild(h('button',{class:'btn pri',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
         if(cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
@@ -751,6 +751,7 @@ function cloudCard(card){
           cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
         }catch(e){cloud.msg='That code did not work. Check it and try again.';render();}
       }}));
+      }
       section.appendChild(verifyArea);updateComplete();card.appendChild(section);
     }
     if(cloud.step==='profile')card.appendChild(h('button',{class:'btn',text:'Already have an account? Verify by email',style:'margin-top:10px',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
