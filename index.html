@@ -932,7 +932,7 @@ function cloudCard(card){
       enter.style.display='none';
       card.appendChild(h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:18px 0'},[
         h('button',{class:'btn pri',text:'SIGN IN',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(false);}}),
-        h('button',{class:'btn',style:'font-size:14px;background:none;border:0;padding:6px 0;color:var(--mut)',text:'Use PIN instead',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.step='pin';cloud.msg='';render();}})
+        h('button',{class:'btn',style:'background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1.5px solid var(--acc);color:var(--txt)',text:'Use PIN instead',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.step='pin';cloud.msg='';render();}})
       ]));
     }
     if(cloud.step==='pin'){
