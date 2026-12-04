@@ -708,7 +708,6 @@ function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){se
 async function cloudStart(user){
   switchProfile(user.id,false);
   cloud.user=user;
-  biometricState={uid:null,status:'unknown'};
   col={doc:function(id){return {set:function(d){cloudPush(id,d);}};}};
   try{var ch=await withTimeout(cloudPull(),8000);cloud.state='ok';return ch;}catch(e){cloud.state='err';return false;}
 }
@@ -718,7 +717,7 @@ async function init(){
       sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
       sb.auth.onAuthStateChange(function(event,session){
         if(event==='SIGNED_OUT'&&!session&&cloud.user){
-          cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='Your session ended. Sign in again using your passkey or email.';applyScheme();render();
+          cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='Your session ended. Sign in again using your PIN or magic code.';applyScheme();render();
         }
       });
       var sess=(await sb.auth.getSession()).data.session;
@@ -737,24 +736,8 @@ async function init(){
   }catch(e){}
   switchProfile('guest',true);fin();
 }
-function passkeySupported(){return !!(window.isSecureContext&&window.PublicKeyCredential&&sb&&typeof sb.auth.registerPasskey==='function'&&typeof sb.auth.signInWithPasskey==='function');}
-var passkeyBusy=false;
-function rememberedPasskeyEmail(email,save){
-  try{var key='gl-passkey-emails',list=JSON.parse(localStorage.getItem(key)||'[]'),value=String(email||'').trim().toLowerCase();if(!value)return false;if(save&&list.indexOf(value)<0){list.push(value);localStorage.setItem(key,JSON.stringify(list));}return list.indexOf(value)>=0;}catch(e){return false;}
-}
-async function usePasskey(register){
-  if(passkeyBusy||!passkeySupported())return;
-  passkeyBusy=true;cloud.msg=register?'':'Follow your device security prompt to sign in.';render();
-  try{
-    var r=register?await sb.auth.registerPasskey():await sb.auth.signInWithPasskey();
-    if(r.error)throw r.error;
-    if(register){biometricState={uid:cloud.user.id,status:'enabled'};rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='';cloud.step='email';}
-    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
-  }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Biometric sign-in was not completed. Try again or use your PIN instead.';}
-  finally{passkeyBusy=false;render();}
-}
 function knownEmail(email,save){
-  try{var k='gl-known-emails',a=JSON.parse(localStorage.getItem(k)||'[]'),v=String(email||'').trim().toLowerCase();if(save&&v&&!a.includes(v)){a.push(v);localStorage.setItem(k,JSON.stringify(a));}return a.includes(v)||rememberedPasskeyEmail(v,false);}catch(e){return rememberedPasskeyEmail(email,false);}
+  try{var k='gl-known-emails',a=JSON.parse(localStorage.getItem(k)||'[]'),v=String(email||'').trim().toLowerCase();if(save&&v&&!a.includes(v)){a.push(v);localStorage.setItem(k,JSON.stringify(a));}return a.includes(v);}catch(e){return false;}
 }
 function needsPin(){return cloud.user&&!cloud.user.user_metadata?.gym_log_pin_set;}
 function pinInput(label){return h('input',{type:'password',inputmode:'numeric',maxlength:'6',autocomplete:'off',placeholder:label});}
@@ -766,7 +749,7 @@ function pinSetup(card){
   var b=h('button',{class:'btn pri',text:'Save PIN',onclick:async function(){
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
-    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error)throw r.error;cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step=passkeySupported()?'passkey':'email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
+    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error)throw r.error;cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
   }});card.appendChild(b);
 }
 function deleteAccountPanel(card){
@@ -795,8 +778,8 @@ function deleteAccountPanel(card){
         clearTimeout(timers.settings);
         try{
           Object.keys(localStorage).filter(function(k){return k.indexOf('gym-profile:'+uid+':')===0;}).forEach(function(k){localStorage.removeItem(k);});
-          if(localStorage.getItem('gym-legacy-owner')===uid){Object.keys(localStorage).filter(function(k){return k.indexOf('gl-')===0&&k!=='gl-known-emails'&&k!=='gl-passkey-emails';}).forEach(function(k){localStorage.removeItem(k);});}
-          ['gl-known-emails','gl-passkey-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email.toLowerCase();})));});
+          if(localStorage.getItem('gym-legacy-owner')===uid){Object.keys(localStorage).filter(function(k){return k.indexOf('gl-')===0&&k!=='gl-known-emails';}).forEach(function(k){localStorage.removeItem(k);});}
+          ['gl-known-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email.toLowerCase();})));});
         }catch(e){}
         cloud.user=null;col=null;try{await sb.auth.signOut({scope:'local'});}catch(e){}
         switchProfile('guest',false);cloud.email='';cloud.step='email';cloud.msg='';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';tab='home';render();alert('Your account and cloud data have been deleted.');
@@ -843,48 +826,6 @@ function changePinPanel(card){
     box.appendChild(h('div',{class:'row',style:'margin-top:14px'},[cancel,save]));box.appendChild(msg);
   }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
 }
-async function disableBiometrics(){
-  if(passkeyBusy||!cloud.user)return;
-  var uid=cloud.user.id,email=cloud.user.email;
-  var dialog=h('dialog',{style:'width:min(90vw,380px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
-  var pin=pinInput('Confirm six-digit PIN'),msg=h('div',{class:'note'});
-  var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){dialog.close();}});
-  var go=h('button',{class:'btn pri',text:'Disable biometrics',onclick:async function(){
-    if(!/^[0-9]{6}$/.test(pin.value)){msg.textContent='Enter your six-digit PIN.';return;}
-    if(cloud.user?.id!==uid){dialog.close();return;}
-    go.disabled=true;cancel.disabled=true;pin.disabled=true;msg.textContent='Verifying PIN…';
-    try{var auth=await sb.auth.signInWithPassword({email:email,password:pin.value});if(auth.error||auth.data.user?.id!==uid)throw Error('Verification failed');pin.value='';dialog.close();await revokeBiometrics(uid);}
-    catch(e){msg.textContent='PIN verification failed. Please try again.';go.disabled=false;cancel.disabled=false;pin.disabled=false;}
-  }});
-  dialog.appendChild(h('div',{class:'ex-n',text:'Disable biometrics?'}));
-  dialog.appendChild(h('div',{class:'note',style:'margin:12px 0',text:'Biometric login will be disabled on all devices. You will need your six-digit PIN to sign in instead. Confirm your PIN to continue.'}));
-  dialog.appendChild(pin);dialog.appendChild(msg);dialog.appendChild(h('div',{class:'row',style:'margin-top:14px;justify-content:flex-end'},[cancel,go]));
-  dialog.addEventListener('cancel',function(e){if(go.disabled)e.preventDefault();});
-  dialog.addEventListener('close',function(){dialog.remove();});document.body.appendChild(dialog);dialog.showModal();
-}
-async function revokeBiometrics(uid){
-  if(passkeyBusy||cloud.user?.id!==uid)return;
-  passkeyBusy=true;
-  try{
-    var r=await sb.auth.passkey.list();if(r.error)throw r.error;
-    var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
-    for(var k of keys){if(!k.id)throw Error('Missing passkey ID');var d=await sb.auth.passkey.delete({passkeyId:k.id});if(d.error)throw d.error;}
-    var email=cloud.user.email.toLowerCase();var a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));
-    biometricState={uid:cloud.user.id,status:'disabled'};cloud.msg='';cloud.step='email';
-  }catch(e){cloud.msg='Could not confirm biometric login was disabled. Please try again.';}
-  finally{passkeyBusy=false;render();}
-}
-var biometricState={uid:null,status:'unknown'};
-async function refreshBiometricState(){
-  var uid=cloud.user?.id;if(!uid)return;
-  biometricState={uid:uid,status:'loading'};
-  try{var r=await sb.auth.passkey.list();if(r.error)throw r.error;var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
-    if(cloud.user?.id!==uid)return;
-    biometricState={uid:uid,status:keys.length?'enabled':'disabled'};
-    if(!keys.length){try{var email=cloud.user.email.toLowerCase(),a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));}catch(e){}}
-  }catch(e){if(cloud.user?.id===uid)biometricState={uid:uid,status:'error'};}
-  if(cloud.user?.id===uid&&(tab==='login'||(tab==='settings'&&setTab==='account')))render();
-}
 function cloudCard(card){
   if(cloud.user)card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Profile'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
@@ -893,15 +834,6 @@ function cloudCard(card){
     if(needsPin()||cloud.step==='pinSetup'){pinSetup(card);card.appendChild(msg);return;}
     card.appendChild(h('div',{class:'note'},[h('span',{text:'Signed in as '}),h('span',{style:'color:#ff922b',text:cloud.user.email||''}),h('span',{text:'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')})]));
     card.appendChild(h('div',{class:'ex-n',style:'margin-top:20px',text:'Access'}));
-    if(passkeySupported()){
-      if(biometricState.uid!==cloud.user.id||biometricState.status==='unknown')refreshBiometricState();
-      var enabled=biometricState.status==='enabled', checking=biometricState.status==='loading', failed=biometricState.status==='error';
-      if(!checking&&!failed)card.appendChild(h('div',{class:'note',text:enabled?'Biometric login currently enabled.':'Enable easier sign in by using your device biometrics, instead of your 6-digit PIN.'}));
-      card.appendChild(h('div',{class:'row',style:'margin:10px 0;justify-content:flex-start'},[
-        h('button',{class:enabled?'btn':'btn pri',text:checking?'Checking biometrics…':failed?'Retry biometric check':enabled?'Disable biometrics':'Enable biometric login',...((passkeyBusy||checking)?{disabled:true}:{}),onclick:function(){if(failed)refreshBiometricState();else if(enabled)disableBiometrics();else usePasskey(true);}}),
-        ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
-      ]));
-    }
     if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
     changePinPanel(card);
     if(cloud.msg&&cloud.msg!=='Signed in.')card.appendChild(msg);
@@ -918,8 +850,8 @@ function cloudCard(card){
         var result=await sb.functions.invoke('check-account',{body:{email:email}});
         if(em.value.trim().toLowerCase()!==email||cloud.email.toLowerCase()!==email)return;
         if(result.error||typeof result.data?.exists!=='boolean')throw Error('Account check failed');
-        if(!result.data.exists){try{['gl-known-emails','gl-passkey-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email;})));});}catch(e){}}
-        cloud.step=result.data.exists?(passkeySupported()&&rememberedPasskeyEmail(email,false)?'biometric':'pin'):'profile';cloud.profile={};cloud.msg='';render();
+        if(!result.data.exists){try{['gl-known-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email;})));});}catch(e){}}
+        cloud.step=result.data.exists?'pin':'profile';cloud.profile={};cloud.msg='';render();
       }catch(e){if(em.value.trim().toLowerCase()===email){cloud.msg='Unable to check your account. Please try again shortly.';render();}}
       finally{enter.disabled=false;enter.textContent='Enter';}
     }});
@@ -928,13 +860,6 @@ function cloudCard(card){
       var value=em.value.trim();if(value!==cloud.email){cloud.email=value;cloud.step='email';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';var section=card.querySelector('.registration-fields');if(section)section.style.display='none';var auth=card.querySelector('.login-method');if(auth)auth.remove();enter.style.display='';}
     }
     em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
-    if(cloud.step==='biometric'){
-      enter.style.display='none';
-      card.appendChild(h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:18px 0'},[
-        h('button',{class:'btn pri',text:'SIGN IN',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(false);}}),
-        h('button',{class:'btn',style:'background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1.5px solid var(--acc);color:var(--txt)',text:'Use PIN instead',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.step='pin';cloud.msg='';render();}})
-      ]));
-    }
     if(cloud.step==='pin'){
       var pin=pinInput('6 digit pin');
       pin.classList.add('login-pin');pin.setAttribute('aria-label','6 digit pin');
@@ -946,7 +871,7 @@ function cloudCard(card){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
       }});pinGroup.appendChild(pb);
-      pinGroup.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
+      pinGroup.appendChild(h('button',{class:'btn',text:'Sign in with magic code instead',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
     }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
       var section=h('div',{class:'registration-fields',style:'margin-top:12px'});
