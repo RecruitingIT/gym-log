@@ -1234,7 +1234,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2.0;drag.v=dy*2.0/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
         wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-3.5,Math.min(3.5,d.v));function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=.94;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round(initial*2)*step;paint();
+        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);choose(kg,'w',index()/2);close();}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round(initial*2)*step;paint();
       });
       rp.addEventListener('click',function(){
         var rect=rp.getBoundingClientRect(),height=Math.min(rect.height,Math.floor((window.innerHeight-40)/9)),gap=3;
