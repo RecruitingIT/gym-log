@@ -808,7 +808,7 @@ function confirmSignOut(){
 }
 var pinUpdatedFor=null;
 function changePinPanel(card){
-  var box=h('div',{style:'margin:12px 0 0;padding-bottom:36px'});
+  var box=h('div',{style:'margin:12px 0 0;padding-bottom:12px'});
   var notice=h('span',{class:'note',style:'color:var(--acc)',text:pinUpdatedFor===cloud.user.id?'New PIN Updated':''});
   var button=h('button',{class:'btn',text:'Change PIN',onclick:function(){
     button.disabled=true;pinUpdatedFor=null;notice.textContent='';
@@ -829,13 +829,13 @@ function changePinPanel(card){
   }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
 }
 function cloudCard(card){
-  if(cloud.user)card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Profile'}));
+  if(cloud.user)card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',style:'color:#fff',text:'Profile'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
     if(needsPin()||cloud.step==='pinSetup'){pinSetup(card);card.appendChild(msg);return;}
     card.appendChild(h('div',{class:'note'},[h('span',{text:'Signed in as '}),h('span',{style:'color:#ff922b',text:cloud.user.email||''}),h('span',{text:'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')})]));
-    card.appendChild(h('div',{class:'ex-n',style:'margin-top:20px',text:'Access'}));
+    card.appendChild(h('div',{class:'ex-n',style:'margin-top:20px;color:#fff',text:'Access'}));
     if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
     changePinPanel(card);
     if(cloud.msg&&cloud.msg!=='Signed in.')card.appendChild(msg);
@@ -2074,7 +2074,7 @@ function viewSettings(){
   root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
-    if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';card.style.padding='12px';}cloudCard(card);
+    if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);
   }else if(setTab==='train'){
     card.appendChild(fld('Weight units',seg([['kg','Kilograms (kg)'],['lb','Pounds (lb)']],st.units,function(v){st.units=v;saveSettings();render();})));
     card.appendChild(fld('Distance units',seg([['km','Kilometres (km)'],['mi','Miles (mi)']],st.distUnit,function(v){st.distUnit=v;saveSettings();render();})));
@@ -2142,7 +2142,7 @@ function viewSettings(){
 function viewDataDetail(){
   var root=h('div',{class:'left'}),card=h('div',{class:'card',style:'margin-top:14px'});
   root.appendChild(h('h1',{text:tab==='login'?(cloud.user?'Account':'Login'):'Export and Backup'}));
-  if(tab==='login'){if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';card.style.padding='12px';}cloudCard(card);}else{
+  if(tab==='login'){if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);}else{
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
     var msg=h('div',{class:'note'});
     function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
