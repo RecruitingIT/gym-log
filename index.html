@@ -2274,7 +2274,7 @@ function render(){
       app.appendChild(h('div',{class:'home-account'},[
         h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
           'aria-label':cloud.user?'Account (signed in)':'Log in',onclick:function(){
-            loginOrigin='home';tab='login';setTab='data';render();window.scrollTo(0,0);
+            loginOrigin='home';tab='settings';setTab='account';render();window.scrollTo(0,0);
           }})
       ]));
     }
