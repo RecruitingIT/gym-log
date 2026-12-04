@@ -662,13 +662,14 @@ var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
 function localDoc(id){if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
+var deletingAccount=false, activeCloudWrites=new Set();
 function cloudPush(id,data){
-  if(!sb||!cloud.user||!data)return;
+  if(deletingAccount||!sb||!cloud.user||!data)return;
   var uid=cloud.user.id;function current(){return cloud.user&&cloud.user.id===uid;}
   function fail(){if(!current())return;var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
-  try{sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
+  try{var write=sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
     if(!current())return;if(r.error)fail();else{pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
-  },fail);}catch(e){fail();}
+  },fail);activeCloudWrites.add(write);write.then(function(){activeCloudWrites.delete(write);},function(){activeCloudWrites.delete(write);});}catch(e){fail();}
 }
 function applyRemote(id,data){
   if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));if(data.implemented)lsSet('gl-implemented-plan',JSON.stringify(data.implemented));}
@@ -677,9 +678,9 @@ function applyRemote(id,data){
 }
 function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
 async function cloudPull(){
-  var uid=cloud.user&&cloud.user.id;if(!uid)return false;
+  var uid=cloud.user&&cloud.user.id;if(deletingAccount||!uid)return false;
   var r=await sb.from('gl_docs').select('doc_id,data').eq('user_id',uid);
-  if(!cloud.user||cloud.user.id!==uid)return false;
+  if(deletingAccount||!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
   (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;var before=JSON.stringify(localDoc(d.doc_id));applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
@@ -750,6 +751,45 @@ function pinSetup(card){
     try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error)throw r.error;cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step=passkeySupported()?'passkey':'email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
   }});card.appendChild(b);
 }
+function deleteAccountPanel(card){
+  var panel=h('div',{style:'margin-top:24px;border-top:1px solid var(--line);padding-top:14px'});
+  var open=h('button',{class:'btn',text:'Delete account and data',style:'color:#ff9292;border-color:#e77979;background:transparent',onclick:function(){
+    if(deletingAccount)return;
+    open.disabled=true;
+    var uid=cloud.user.id,email=cloud.user.email;
+    var pin=pinInput('Confirm your six-digit PIN');
+    var confirmation=h('input',{type:'text',placeholder:'Type DELETE',autocomplete:'off'});
+    var status=h('div',{class:'note'});
+    var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){render();}});
+    var go=h('button',{class:'btn',text:'Permanently delete account',style:'color:#ff9292;border-color:#e77979',onclick:async function(){
+      if(deletingAccount||!cloud.user||cloud.user.id!==uid)return;
+      if(confirmation.value!=='DELETE'||!/^[0-9]{6}$/.test(pin.value)){status.textContent='Enter your PIN and type DELETE to confirm.';return;}
+      deletingAccount=true;go.disabled=true;cancel.disabled=true;status.textContent='Verifying identity…';
+      var attempted=false;
+      try{
+        var auth=await sb.auth.signInWithPassword({email:email,password:pin.value});
+        pin.value='';
+        if(auth.error||auth.data.user?.id!==uid||!auth.data.session)throw new Error('PIN verification failed.');
+        await Promise.allSettled(Array.from(activeCloudWrites));
+        status.textContent='Deleting account and data…';attempted=true;
+        var response=await sb.functions.invoke('delete-account',{body:{confirmation:'DELETE'},headers:{Authorization:'Bearer '+auth.data.session.access_token}});
+        if(response.error||response.data?.success!==true)throw new Error('Deletion could not be confirmed.');
+        clearTimeout(timers.settings);
+        try{
+          Object.keys(localStorage).filter(function(k){return k.indexOf('gym-profile:'+uid+':')===0;}).forEach(function(k){localStorage.removeItem(k);});
+          if(localStorage.getItem('gym-legacy-owner')===uid){Object.keys(localStorage).filter(function(k){return k.indexOf('gl-')===0&&k!=='gl-known-emails'&&k!=='gl-passkey-emails';}).forEach(function(k){localStorage.removeItem(k);});}
+          ['gl-known-emails','gl-passkey-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email.toLowerCase();})));});
+        }catch(e){}
+        cloud.user=null;col=null;try{await sb.auth.signOut({scope:'local'});}catch(e){}
+        switchProfile('guest',false);cloud.email='';cloud.step='email';cloud.msg='';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';tab='home';render();alert('Your account and cloud data have been deleted.');
+      }catch(e){status.textContent=attempted?'Deletion could not be confirmed. Some cloud data may already have been removed. Please contact support before retrying.':'PIN verification failed. Your account has not been deleted.';go.disabled=false;cancel.disabled=false;}
+      finally{deletingAccount=false;}
+    }});
+    panel.appendChild(h('div',{class:'note',text:'This permanently deletes your account, workouts, training plans and settings. This cannot be undone.'}));
+    panel.appendChild(pin);panel.appendChild(confirmation);panel.appendChild(h('div',{class:'row',style:'margin-top:10px'},[cancel,go]));panel.appendChild(status);
+  }});
+  panel.appendChild(open);card.appendChild(panel);
+}
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
@@ -767,6 +807,7 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
       h('div',{class:'note',text:cloud.state==='err'||pendingGet().length?'Sync pending — retries automatically':'Automatic cloud sync enabled'}),
       h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
+    deleteAccountPanel(card);
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
 
