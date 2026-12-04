@@ -791,19 +791,31 @@ function deleteAccountPanel(card){
   }});
   panel.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},[h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}}),open]));card.appendChild(panel);
 }
+var pinUpdatedFor=null;
 function changePinPanel(card){
   var box=h('div',{style:'margin:12px 0;padding-bottom:16px'});
+  var notice=h('span',{class:'note',style:'color:var(--acc)',text:pinUpdatedFor===cloud.user.id?'New PIN Updated':''});
   var button=h('button',{class:'btn',text:'Change PIN',onclick:function(){
-    button.disabled=true;
-    var old=pinInput('Current PIN'),p=pinInput('New six-digit PIN'),q=pinInput('Confirm new PIN'),msg=h('div',{class:'note'});
+    button.disabled=true;pinUpdatedFor=null;notice.textContent='';
+    var uid=cloud.user.id;
+    var old=pinInput(''),p=pinInput(''),q=pinInput(''),msg=h('div',{class:'note',style:'color:#ff9292','role':'alert'});
+    function error(message){
+      msg.textContent=message;
+      var d=h('dialog',{style:'width:min(90vw,360px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
+      d.appendChild(h('div',{class:'ex-n',text:'Change PIN'}));d.appendChild(h('div',{style:'margin:12px 0',text:message}));d.appendChild(h('button',{class:'btn pri',text:'OK',onclick:function(){d.close();}}));d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
+    }
     var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){render();}});
     var save=h('button',{class:'btn pri',text:'Save new PIN',onclick:async function(){
-      if(!/^[0-9]{6}$/.test(old.value)||!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||p.value===old.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){msg.textContent='Enter your current PIN and choose a matching, different, secure six-digit PIN.';return;}
-      save.disabled=true;cancel.disabled=true;
-      try{var uid=cloud.user.id;var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;cloud.msg='PIN changed successfully.';render();}catch(e){msg.textContent='Could not change PIN. Check your current PIN and try again.';save.disabled=false;cancel.disabled=false;}
+      if(!/^[0-9]{6}$/.test(old.value)||!/^[0-9]{6}$/.test(p.value)){error('Enter a valid six-digit current and new PIN.');return;}
+      if(p.value===old.value){error("Your new PIN can't be the same as your current one.");return;}
+      if(/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){error('This PIN is too easy to guess. Please choose a more secure six-digit PIN.');return;}
+      if(p.value!==q.value){error('Your new PINs do not match.');return;}
+      save.disabled=true;cancel.disabled=true;msg.textContent='';
+      try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
     }});
-    [old,p,q,h('div',{class:'row'},[cancel,save]),msg].forEach(function(el){box.appendChild(el);});
-  }});box.appendChild(button);card.appendChild(box);
+    [[old,'Current PIN'],[p,'New PIN'],[q,'Confirm new PIN']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field]));});
+    box.appendChild(h('div',{class:'row',style:'margin-top:14px'},[cancel,save]));box.appendChild(msg);
+  }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
 }
 async function disableBiometrics(){
   if(passkeyBusy||!cloud.user)return;
