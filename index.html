@@ -475,6 +475,10 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-verify .btn{margin-top:0!important}
 .registration-verify .btn:first-child{flex-basis:100%}
 @media(max-height:700px){.registration-welcome .welcome-brand{font-size:34px}.registration-field{margin:6px 0}.registration-field select{min-height:36px;padding-top:6px;padding-bottom:6px}.registration-welcome{margin-bottom:8px}}
+.registration-fields .registration-verify:has(.registration-code-guidance){margin-top:28px!important}
+.registration-code-guidance{flex-basis:100%;font-size:16px;line-height:1.2;color:var(--txt);margin-bottom:5px}
+.registration-resend-row{flex-basis:100%;display:flex;justify-content:center;margin-top:15px}
+.registration-fields .registration-resend{min-height:30px;font-size:12px;padding:5px 12px;color:var(--mut);border:1px solid var(--line);background:transparent}
 </style>
 </head>
 <body>
@@ -775,9 +779,9 @@ function cloudCard(card){
       var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Enter code',autocomplete:'one-time-code',style:'margin-top:8px'});
       var send=h('button',{class:'btn pri',text:cloud.step==='code'?'Resend code':'SIGN IN',onclick:async function(){
         if(send.disabled)return;if(!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))return;send.disabled=true;
-        try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='Code sent. Check your email, including your spam or junk folders.';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
+        try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
       }});
-      if(cloud.step==='code'){send.className='edit';send.style.cssText='display:block;margin:3px 0 0;padding:3px 0;font-size:12px;color:var(--mut);opacity:.8;text-align:left';msg.appendChild(send);verifyArea.appendChild(cd);
+      if(cloud.step==='code'){verifyArea.appendChild(h('div',{class:'registration-code-guidance',text:'A code has been sent to you to verify your email address. Check spam and junk folders'}));send.className='btn registration-resend';verifyArea.appendChild(cd);
       verifyArea.appendChild(h('button',{class:'btn pri',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
         if((!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))||cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
@@ -785,6 +789,7 @@ function cloudCard(card){
           cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
         }catch(e){cloud.msg='That code did not work. Check it and try again.';render();}
       }}));
+      verifyArea.appendChild(h('div',{class:'registration-resend-row'},[send]));
       }else{verifyArea.appendChild(send);}
       section.appendChild(verifyArea);updateComplete();card.appendChild(section);
     }
