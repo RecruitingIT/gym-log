@@ -268,7 +268,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
 .training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
-.training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-start-row label{grid-column:1;font-size:14px;line-height:1.1}.training-start-row .training-start-select{grid-column:2;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-plan-page .training-start-row label{grid-column:1;font-size:16px;font-weight:650;color:#fff;line-height:1.1;margin:0}.training-start-row .training-start-select{grid-column:2;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -357,7 +357,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .training-coverage-warning{border:2px solid #FAA944;margin:10px 0;padding:14px}.training-coverage-warning h3{color:#FAA944;margin:0 0 8px}.training-coverage-warning p{margin:6px 0;font-size:14px}
 .training-plan-page>.card{padding:18px 16px}
 .training-plan-page .fld{margin-bottom:22px}
-.training-plan-page .fld>label{font-size:16px;font-weight:650;color:var(--txt);margin-bottom:10px}
+.training-plan-page .fld>label{font-size:16px;font-weight:650;color:#fff;margin-bottom:10px}
 .training-plan-page .seg{gap:8px}
 .training-plan-page .training-weekdays{gap:4px}
 .training-plan-page .training-recovery-row{margin-top:22px;margin-bottom:6px}
@@ -1541,7 +1541,7 @@ function viewTrainingPlan(){
     if(startChoices.indexOf(d.startDay||'Mon')<0)d.startDay=startChoices[0];
     var startSelect=h('select',{id:'training-start-day','aria-label':'Select start day',class:'sg training-start-select',onchange:function(e){d.startDay=e.target.value;redraw();}},startChoices.map(function(day){return h('option',{value:day,text:FULL[day]});}));
     startSelect.value=d.startDay||'Mon';
-    card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'SELECT START DAY'}),startSelect]));
+    card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
   }
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
   card.appendChild(fld('Plan type',seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();})));
