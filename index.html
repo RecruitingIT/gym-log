@@ -748,7 +748,7 @@ async function usePasskey(register){
     if(r.error)throw r.error;
     if(register){biometricState={uid:cloud.user.id,status:'enabled'};rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='';cloud.step='email';}
     else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
-  }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Passkey sign-in was not completed. Try again or use an emailed code.';}
+  }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Biometric sign-in was not completed. Try again or use your PIN instead.';}
   finally{passkeyBusy=false;render();}
 }
 function knownEmail(email,save){
@@ -915,20 +915,26 @@ function cloudCard(card){
         if(em.value.trim().toLowerCase()!==email||cloud.email.toLowerCase()!==email)return;
         if(result.error||typeof result.data?.exists!=='boolean')throw Error('Account check failed');
         if(!result.data.exists){try{['gl-known-emails','gl-passkey-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email;})));});}catch(e){}}
-        cloud.step=result.data.exists?'pin':'profile';cloud.profile={};cloud.msg='';render();
+        cloud.step=result.data.exists?(passkeySupported()&&rememberedPasskeyEmail(email,false)?'biometric':'pin'):'profile';cloud.profile={};cloud.msg='';render();
       }catch(e){if(em.value.trim().toLowerCase()===email){cloud.msg='Unable to check your account. Please try again shortly.';render();}}
       finally{enter.disabled=false;enter.textContent='Enter';}
     }});
-    var sign=h('button',{class:'btn pri',text:'Sign in',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.email=em.value.trim();usePasskey(false);}});
-    card.appendChild(h('div',{class:'row',style:'margin-top:10px;align-items:center'},[em,enter,sign]));
+    card.appendChild(h('div',{class:'row',style:'margin-top:10px;align-items:center'},[em,enter]));
     function updateEmail(){
-      var value=em.value.trim();if(value!==cloud.email){cloud.email=value;cloud.step='email';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';var section=card.querySelector('.registration-fields');if(section)section.style.display='none';}
-      sign.style.display=cloud.step==='pin'&&passkeySupported()&&rememberedPasskeyEmail(value,false)?'':'none';
+      var value=em.value.trim();if(value!==cloud.email){cloud.email=value;cloud.step='email';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';var section=card.querySelector('.registration-fields');if(section)section.style.display='none';var auth=card.querySelector('.login-method');if(auth)auth.remove();enter.style.display='';}
     }
     em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
+    if(cloud.step==='biometric'){
+      enter.style.display='none';
+      card.appendChild(h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin:18px 0'},[
+        h('button',{class:'btn pri',text:'SIGN IN',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(false);}}),
+        h('button',{class:'btn',style:'font-size:14px;background:none;border:0;padding:6px 0;color:var(--mut)',text:'Use PIN instead',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.step='pin';cloud.msg='';render();}})
+      ]));
+    }
     if(cloud.step==='pin'){
       var pin=pinInput('Six-digit PIN');
-      var pinGroup=h('div',{style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
+      enter.style.display='none';
+      var pinGroup=h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
       pin.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
       pinGroup.appendChild(pin);card.appendChild(pinGroup);
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
