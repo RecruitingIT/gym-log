@@ -1739,7 +1739,7 @@ function viewPlan(){
     var tk=todayKey();
     var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !isAdHoc(s)&&!s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
-    card.appendChild(title);
+    if(DAYS.some(function(day){var baseline=implementedPlan()[day];return baseline&&(baseline.duration!=null||baseline.cardioMinutes!=null||(baseline.ex||[]).length>0);}))card.appendChild(title);
     if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
