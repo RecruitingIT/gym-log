@@ -549,6 +549,10 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-actions .training-action{font-size:22px!important}
 
 .training-plan-page .fld>label,.training-plan-page .workout-timing .fld>label,.training-plan-page .training-start-row label{font-family:Alatsi,sans-serif;font-size:16px;font-weight:400;font-stretch:normal;font-style:normal;letter-spacing:normal;line-height:1.4;color:#fff;text-transform:none}
+
+/* Match muscle selection tile button heights to the duration controls. */
+.training-plan-page>.training-muscle-tile .training-grid .sg{height:var(--duration-button-height,40px);min-height:0;padding:0 5px}
+.training-plan-page.compact>.training-muscle-tile .training-grid .sg{height:var(--duration-button-height,32px);min-height:0;padding:0 4px}
 </style>
 </head>
 <body>
@@ -1574,7 +1578,7 @@ function viewTrainingPlan(){
   card=h('div',{class:'card'});
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
   root.appendChild(card);
-  card=h('div',{class:'card'});
+  card=h('div',{class:'card training-muscle-tile'});
   var typeButtons=seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();});
   typeButtons.classList.add('training-grid','training-grid-two');
   card.appendChild(fld('Plan type',typeButtons));
@@ -1588,6 +1592,7 @@ function viewTrainingPlan(){
     card.appendChild(fld('Choose focus areas',areas));
   }
   root.appendChild(card);
+  requestAnimationFrame(function(){if(!root.isConnected)return;var duration=root.querySelector('.workout-timing .sg');if(duration)root.style.setProperty('--duration-button-height',duration.getBoundingClientRect().height+'px');});
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
   return root;
