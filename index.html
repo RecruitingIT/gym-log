@@ -477,8 +477,24 @@ function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs
 function clone(o){return JSON.parse(JSON.stringify(o));}
 function todayKey(){return new Date().toLocaleDateString('en-CA');}
 function todayDay(){var d=new Date().getDay();return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d];}
-function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var storageScope='guest';
+function storageKey(k){return 'gym-profile:'+storageScope+':'+k;}
+function lsGet(k){try{return localStorage.getItem(storageKey(k))}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(storageKey(k),v)}catch(e){}}
+function switchProfile(scope,migrate){
+  clearTimeout(timers.settings);
+  if(storageScope===scope&&!migrate)return;
+  storageScope=scope;
+  if(migrate){try{
+    var owner=localStorage.getItem('gym-legacy-owner');
+    if(!owner){var keys=Object.keys(localStorage).filter(function(k){return k.indexOf('gl-')===0;});
+      keys.forEach(function(k){if(lsGet(k)===null)lsSet(k,localStorage.getItem(k));});
+      localStorage.setItem('gym-legacy-owner',scope);
+    }
+  }catch(e){}}
+  S.plan=clone(DEFAULT_PLAN);S.sessions={};S.settings=clone(DEF_SET);
+  loadLocal();applyScheme();
+}
 
 /* ---------- theme ---------- */
 function hex2rgb(x){x=x.replace('#','');return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)];}
@@ -586,7 +602,7 @@ function loadLocal(){
   var p=lsGet('gl-plan');if(p){try{S.plan=JSON.parse(p)}catch(e){}}
   var st=lsGet('gl-settings');if(st){try{mergeSettings(JSON.parse(st))}catch(e){}}
   if(!lsGet('gl-rest60')){if(S.settings.restSecs===45){S.settings.restSecs=60;lsSet('gl-settings',JSON.stringify(S.settings));}lsSet('gl-rest60','1');}
-  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf('gl-s-')===0){S.sessions[k.slice(5)]=JSON.parse(localStorage.getItem(k));}}}catch(e){}
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(storageKey('gl-s-'))===0){S.sessions[k.slice(storageKey('gl-s-').length)]=JSON.parse(localStorage.getItem(k));}}}catch(e){}
 }
 function dataOf(d){return typeof d.data==='function'?d.data():d.data;}
 /* ---------- cloud sync (Supabase) ---------- */
@@ -597,9 +613,10 @@ function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
 function localDoc(id){if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
 function cloudPush(id,data){
   if(!sb||!cloud.user||!data)return;
-  function fail(){var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
+  var uid=cloud.user.id;function current(){return cloud.user&&cloud.user.id===uid;}
+  function fail(){if(!current())return;var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
   try{sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
-    if(r.error)fail();else{pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
+    if(!current())return;if(r.error)fail();else{pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
   },fail);}catch(e){fail();}
 }
 function applyRemote(id,data){
@@ -609,7 +626,9 @@ function applyRemote(id,data){
 }
 function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
 async function cloudPull(){
-  var r=await sb.from('gl_docs').select('doc_id,data');
+  var uid=cloud.user&&cloud.user.id;if(!uid)return false;
+  var r=await sb.from('gl_docs').select('doc_id,data').eq('user_id',uid);
+  if(!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
   (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;var before=JSON.stringify(localDoc(d.doc_id));applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
@@ -618,16 +637,17 @@ async function cloudPull(){
 }
 function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
 async function cloudStart(user){
+  switchProfile(user.id,false);
   cloud.user=user;
   col={doc:function(id){return {set:function(d){cloudPush(id,d);}};}};
   try{var ch=await withTimeout(cloudPull(),8000);cloud.state='ok';return ch;}catch(e){cloud.state='err';return false;}
 }
 async function init(){
-  loadLocal();applyScheme();
   try{
     if(window.supabase){
       sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
       var sess=(await sb.auth.getSession()).data.session;
+      switchProfile(sess&&sess.user?sess.user.id:'guest',true);
       var initialSync=sess&&sess.user?cloudStart(sess.user):null;
       fin();
       if(initialSync&&await initialSync){applyScheme();render();}
@@ -639,7 +659,7 @@ async function init(){
       return;
     }
   }catch(e){}
-  fin();
+  switchProfile('guest',true);fin();
 }
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
@@ -649,7 +669,7 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
     card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
       h('button',{class:'btn pri',text:'Sync now',onclick:async function(){try{var c=await withTimeout(cloudPull(),8000);cloud.state='ok';cloud.msg='Synced.';if(c)applyScheme();}catch(e){cloud.state='err';cloud.msg='Sync failed. Check your connection.';}render();}}),
-      h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;cloud.step='email';cloud.msg='';render();}})]));
+      h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email'});
@@ -1860,9 +1880,9 @@ function viewSettings(){
       refreshBtn.disabled=true;refreshBtn.textContent='Refreshing…';refreshNote.textContent='Checking for updates…';
       try{
         // Persist current data without clearing storage or signing out.
-        localStorage.setItem('gl-settings',JSON.stringify(S.settings));
-        if(S.plan)localStorage.setItem('gl-plan',JSON.stringify(S.plan));
-        Object.keys(S.sessions).forEach(function(k){localStorage.setItem('gl-s-'+k,JSON.stringify(S.sessions[k]));});
+        lsSet('gl-settings',JSON.stringify(S.settings));
+        if(S.plan)lsSet('gl-plan',JSON.stringify(S.plan));
+        Object.keys(S.sessions).forEach(function(k){lsSet('gl-s-'+k,JSON.stringify(S.sessions[k]));});
         await new Promise(function(resolve){setTimeout(resolve,650);});
         if('serviceWorker' in navigator){
           var reg=await navigator.serviceWorker.getRegistration();
