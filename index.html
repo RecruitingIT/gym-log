@@ -814,15 +814,21 @@ function cloudCard(card){
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email',style:'flex:1;min-width:0'});
     var enter=h('button',{class:'btn pri',text:'Enter',onclick:function(){
       if(!em.checkValidity()||!em.value.trim()){cloud.msg='Enter a valid email address.';render();return;}
-      cloud.email=em.value.trim();cloud.step=knownEmail(cloud.email,false)?'pin':'profile';cloud.recovery=false;cloud.msg='';render();
+      cloud.email=em.value.trim();cloud.step='chooseAccount';cloud.recovery=false;cloud.msg='';render();
     }});
     var sign=h('button',{class:'btn pri',text:'Sign in',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.email=em.value.trim();usePasskey(false);}});
     card.appendChild(h('div',{class:'row',style:'margin-top:10px;align-items:center'},[em,enter,sign]));
     function updateEmail(){
       var value=em.value.trim();if(value!==cloud.email){cloud.email=value;cloud.step='email';cloud.profile={};cloud.recovery=false;cloud.sentEmail='';var section=card.querySelector('.registration-fields');if(section)section.style.display='none';}
-      sign.style.display=passkeySupported()&&rememberedPasskeyEmail(value,false)?'':'none';
+      sign.style.display=cloud.step==='pin'&&passkeySupported()&&rememberedPasskeyEmail(value,false)?'':'none';
     }
     em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
+    if(cloud.step==='chooseAccount'){
+      card.appendChild(h('div',{class:'row',style:'margin-top:16px'},[
+        h('button',{class:'btn pri',text:'Create account',onclick:function(){cloud.step='profile';cloud.profile={};cloud.recovery=false;render();}}),
+        h('button',{class:'btn',text:'Sign in',onclick:function(){cloud.step='pin';cloud.recovery=false;render();}})
+      ]));
+    }
     if(cloud.step==='pin'){
       var pin=pinInput('Six-digit PIN');
       card.appendChild(pin);
@@ -830,6 +836,7 @@ function cloudCard(card){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
       }});card.appendChild(pb);
+      card.appendChild(h('button',{class:'btn',text:'Create account instead',onclick:function(){cloud.step='profile';cloud.profile={};cloud.recovery=false;cloud.msg='';render();}}));
       card.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
     }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
