@@ -1565,7 +1565,16 @@ function viewTrainingPlan(){
     }});
     card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
   }
+  var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
+  if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
+    h('span',{text:'Include Active Recovery days?'}),
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
+  ]));
+  root.appendChild(card);
+  card=h('div',{class:'card'});
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
+  root.appendChild(card);
+  card=h('div',{class:'card'});
   var typeButtons=seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();});
   typeButtons.classList.add('training-grid','training-grid-two');
   card.appendChild(fld('Plan type',typeButtons));
@@ -1578,11 +1587,6 @@ function viewTrainingPlan(){
     Object.keys(TRAIN_GROUPS).forEach(function(g){var on=d.focus.indexOf(g)>=0;areas.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:g,onclick:function(){if(on)d.focus=d.focus.filter(function(x){return x!==g;});else d.focus.push(g);redraw();}}));});
     card.appendChild(fld('Choose focus areas',areas));
   }
-  var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
-  if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
-    h('span',{text:'Include Active Recovery days?'}),
-    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
-  ]));
   root.appendChild(card);
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
