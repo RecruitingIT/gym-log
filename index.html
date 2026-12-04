@@ -1756,10 +1756,8 @@ function viewPlan(){
     n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
     function getName(){return (n.value==='__other'?cust.value:n.value).trim();}
     var r=h('div',{class:'row',style:'margin-top:6px'});
-    var sets=h('input',{type:'number',inputmode:'numeric',placeholder:'Sets',value:'3',style:'width:70px'});
-    var reps=h('input',{type:'text',placeholder:'Reps e.g. 8-12',value:'8-12',style:'flex:1'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([getName(),parseInt(sets.value,10)||3,reps.value||'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
-    r.appendChild(sets);r.appendChild(reps);r.appendChild(add);
+    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([getName(),3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
+    add.style.width='100%';r.appendChild(add);
     if(editing||!hasWorkout){
       if(scheduleAddOpen){
         var addTile=h('div',{class:'schedule-add-tile'});
