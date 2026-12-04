@@ -1365,16 +1365,14 @@ function logCardioTile(ses,key,tk){
   if(ch==='yes')return cardioCard(ses,key,tk,Math.max(1,S.settings.cardioCount,filled),function(){pick('');});
   var c=h('div',{class:'card'});
   if(ch==='no'){
-    c.className='card done';
     c.appendChild(h('div',{class:'ex-n',text:'Cardio'}));
     c.appendChild(h('div',{class:'dsum',text:'No cardio today'}));
-    c.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('span',{class:'ok',text:'✓ Done'}),h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
+    c.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
   }else if(ch==='later'){
     c.appendChild(h('div',{class:'ex-n',text:'Cardio'}));
-    c.appendChild(h('div',{class:'dsum',text:'Adding this later'}));
-    c.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[h('button',{class:'btn pri',text:'Add cardio now',onclick:function(){pick('yes');}}),h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
+    c.appendChild(h('div',{style:'display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px'},[h('button',{class:'btn pri',text:'Add cardio now',onclick:function(){pick('yes');}}),h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
   }else{
-    c.appendChild(h('div',{class:'ex-n',text:'Any Cardio..?'}));
+    c.appendChild(h('div',{class:'ex-n',text:'Any Cardio?'}));
     c.appendChild(h('div',{class:'crow'},[
       h('button',{class:'btn pri',style:'flex:1;padding:14px 0;font-size:16px',text:'Yes',onclick:function(){pick('yes');}}),
       h('button',{class:'btn',style:'flex:1;padding:14px 0;font-size:16px',text:'No',onclick:function(){pick('no');}}),
