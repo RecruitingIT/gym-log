@@ -535,6 +535,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-mode-switch{overflow:hidden;isolation:isolate}
 .schedule-mode-switch::after{transition:left .38s cubic-bezier(.22,.8,.3,1)}
 .schedule-mode-switch:active::after{transform:scale(.94)}
+.schedule-exercise-name{font-family:Alatsi,sans-serif;color:#fff;text-transform:uppercase;font-weight:400}
 </style>
 </head>
 <body>
@@ -1771,7 +1772,7 @@ function viewPlan(){
     if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
-      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'})]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
+      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more',text:'⋮','aria-label':'Options for '+x[0],onclick:function(){scheduleExerciseOptions(d,i);}})]));
     });
     card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel',style:'margin-top:8px'});
