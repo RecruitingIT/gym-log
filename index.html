@@ -1431,6 +1431,10 @@ function viewLog(){
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   root.appendChild(addExTile(ses,key));
+  var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
+  saveDaily.disabled=!ses.exercises.length;
+  var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
+  root.appendChild(h('div',{class:'row saved-plan-actions'},[saveDaily,loadDaily]));
   submitSessionButton(root,ses,key,null);
   return root;
 }
@@ -1725,13 +1729,13 @@ function editSavedPlan(item,source){
     }})]));
   });
 }
-function loadSavedPlan(day){
+function loadSavedPlan(day,ses,key){
   savedPlanDialog('Load saved plan',function(card,close){
     var list=savedPlans();if(!list.length)card.appendChild(h('p',{text:'No saved sessions yet.'}));
     list.forEach(function(item){card.appendChild(h('button',{class:'btn saved-load-choice',text:item.name,onclick:function(){
       close();savedPlanDialog('Apply saved session?',function(panel,done){
-        panel.appendChild(h('p',{text:'Replace the schedule for '+FULL[day]+' with '+item.name+'? Recorded workouts will be kept.'}));
-        panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){S.plan[day]=clone(item.plan);savePlan();scheduleEditDay=null;scheduleAddOpen=false;done();render();}})]));
+        panel.appendChild(h('p',{text:ses?'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.':'Replace the schedule for '+FULL[day]+' with '+item.name+'? Recorded workouts will be kept.'}));
+        panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){if(ses){item.plan.ex.forEach(function(x){if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);}else{S.plan[day]=clone(item.plan);savePlan();scheduleEditDay=null;scheduleAddOpen=false;}done();render();}})]));
       });
     }}));});card.appendChild(h('button',{class:'btn',text:'Cancel',onclick:close}));
   });
