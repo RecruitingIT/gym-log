@@ -704,9 +704,10 @@ async function init(){
       });
       var sess=(await sb.auth.getSession()).data.session;
       switchProfile(sess&&sess.user?sess.user.id:'guest',true);
-      var initialSync=sess&&sess.user?cloudStart(sess.user):null;
+      var initialSync=sess&&sess.user?cloudStart(sess.user):null;if(sess&&sess.user){knownEmail(sess.user.email,true);if(!sess.user.user_metadata?.gym_log_pin_set){tab='login';cloud.step='pinSetup';}}
       fin();
       if(initialSync&&await initialSync){applyScheme();render();}
+      window.addEventListener('online',async function(){if(!cloud.user)return;try{var c=await cloudPull();cloud.state='ok';if(c){applyScheme();render();}}catch(e){cloud.state='err';}});
       document.addEventListener('visibilitychange',async function(){
         if(document.visibilityState!=='visible'||!cloud.user)return;
         var ae=document.activeElement;if(ae&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
@@ -729,15 +730,32 @@ async function usePasskey(register){
     var r=register?await sb.auth.registerPasskey():await sb.auth.signInWithPasskey();
     if(r.error)throw r.error;
     if(register){rememberedPasskeyEmail(cloud.user&&cloud.user.email,true);cloud.msg='Passkey enabled. You can use it next time you sign in.';cloud.step='email';}
-    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
+    else{if(!r.data||!r.data.user)throw new Error('No authenticated user returned');rememberedPasskeyEmail(r.data.user.email,true);knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';var ch=await cloudStart(r.data.user);if(ch)applyScheme();}
   }catch(e){cloud.msg=register?'Could not create a passkey. You can try again or continue using email.':'Passkey sign-in was not completed. Try again or use an emailed code.';}
   finally{passkeyBusy=false;render();}
+}
+function knownEmail(email,save){
+  try{var k='gl-known-emails',a=JSON.parse(localStorage.getItem(k)||'[]'),v=String(email||'').trim().toLowerCase();if(save&&v&&!a.includes(v)){a.push(v);localStorage.setItem(k,JSON.stringify(a));}return a.includes(v)||rememberedPasskeyEmail(v,false);}catch(e){return rememberedPasskeyEmail(email,false);}
+}
+function needsPin(){return cloud.user&&!cloud.user.user_metadata?.gym_log_pin_set;}
+function pinInput(label){return h('input',{type:'password',inputmode:'numeric',maxlength:'6',autocomplete:'off',placeholder:label});}
+function pinSetup(card){
+  var p=pinInput('Create six-digit PIN'),q=pinInput('Confirm PIN');
+  card.appendChild(h('div',{class:'ex-n',text:'Create your Gym Log PIN'}));
+  card.appendChild(h('div',{class:'note',text:'Use six digits to sign in next time.'}));
+  card.appendChild(p);card.appendChild(q);
+  var b=h('button',{class:'btn pri',text:'Save PIN',onclick:async function(){
+    if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
+    b.disabled=true;
+    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error)throw r.error;cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step=passkeySupported()?'passkey':'email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
+  }});card.appendChild(b);
 }
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
+    if(needsPin()||cloud.step==='pinSetup'){pinSetup(card);card.appendChild(msg);return;}
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
     if(passkeySupported()){
       card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
@@ -747,7 +765,7 @@ function cloudCard(card){
       ]));
     }
     card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-      h('button',{class:'btn pri',text:'Sync now',onclick:async function(){try{var c=await withTimeout(cloudPull(),8000);cloud.state='ok';cloud.msg='Synced.';if(c)applyScheme();}catch(e){cloud.state='err';cloud.msg='Sync failed. Check your connection.';}render();}}),
+      h('div',{class:'note',text:cloud.state==='err'||pendingGet().length?'Sync pending — retries automatically':'Automatic cloud sync enabled'}),
       h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
@@ -755,7 +773,7 @@ function cloudCard(card){
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email',style:'flex:1;min-width:0'});
     var enter=h('button',{class:'btn pri',text:'Enter',onclick:function(){
       if(!em.checkValidity()||!em.value.trim()){cloud.msg='Enter a valid email address.';render();return;}
-      cloud.email=em.value.trim();cloud.step=rememberedPasskeyEmail(cloud.email,false)?'recovery':'profile';cloud.recovery=cloud.step==='recovery';cloud.msg='';render();
+      cloud.email=em.value.trim();cloud.step=knownEmail(cloud.email,false)?'pin':'profile';cloud.recovery=false;cloud.msg='';render();
     }});
     var sign=h('button',{class:'btn pri',text:'Sign in',...(passkeyBusy?{disabled:true}:{}),onclick:function(){cloud.email=em.value.trim();usePasskey(false);}});
     card.appendChild(h('div',{class:'row',style:'margin-top:10px;align-items:center'},[em,enter,sign]));
@@ -764,10 +782,19 @@ function cloudCard(card){
       sign.style.display=passkeySupported()&&rememberedPasskeyEmail(value,false)?'':'none';
     }
     em.addEventListener('input',updateEmail);em.addEventListener('change',updateEmail);updateEmail();
+    if(cloud.step==='pin'){
+      var pin=pinInput('Six-digit PIN');
+      card.appendChild(pin);
+      var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
+        if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
+        pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='Signed in.';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
+      }});card.appendChild(pb);
+      card.appendChild(h('button',{class:'btn',text:'Forgot PIN / email sign-in',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
+    }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
       var section=h('div',{class:'registration-fields',style:'margin-top:12px'});
       var profile=cloud.profile||(cloud.profile={});
-      var recovery=rememberedPasskeyEmail(cloud.email,false)&&(cloud.step==='recovery'||cloud.recovery===true);
+      var recovery=cloud.step==='recovery'||cloud.recovery===true;
       var fields=[['gender','Gender',['Female','Male','Non-binary','Other','Prefer not to say']],['age','Age bracket',['Under 18','18–24','25–34','35–44','45–54','55–64','65+','Prefer not to say']],['location','Location',["England","Ireland","Scotland","Wales","-----","Afghanistan","Albania","Algeria","American Samoa","Andorra","Angola","Anguilla","Antarctica","Antigua & Barbuda","Argentina","Armenia","Aruba","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bermuda","Bhutan","Bolivia","Bosnia & Herzegovina","Botswana","Bouvet Island","Brazil","British Indian Ocean Territory","British Virgin Islands","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Caribbean Netherlands","Cayman Islands","Central African Republic","Chad","Chile","China","Christmas Island","Cocos (Keeling) Islands","Colombia","Comoros","Congo - Brazzaville","Congo - Kinshasa","Cook Islands","Costa Rica","Côte d’Ivoire","Croatia","Cuba","Curaçao","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Falkland Islands (Islas Malvinas)","Faroe Islands","Fiji","Finland","France","French Guiana","French Polynesia","French Southern Territories","Gabon","Gambia","Georgia","Germany","Ghana","Gibraltar","Greece","Greenland","Grenada","Guadeloupe","Guam","Guatemala","Guernsey","Guinea","Guinea-Bissau","Guyana","Haiti","Heard & McDonald Islands","Honduras","Hong Kong","Hungary","Iceland","India","Indonesia","Iran","Iraq","Isle of Man","Israel","Italy","Jamaica","Japan","Jersey","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macao","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Martinique","Mauritania","Mauritius","Mayotte","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Montserrat","Morocco","Mozambique","Myanmar (Burma)","Namibia","Nauru","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","Niue","Norfolk Island","North Korea","North Macedonia","Northern Mariana Islands","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Pitcairn Islands","Poland","Portugal","Puerto Rico","Qatar","Réunion","Romania","Russia","Rwanda","Samoa","San Marino","São Tomé & Príncipe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Sint Maarten","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Georgia & South Sandwich Islands","South Korea","South Sudan","Spain","Sri Lanka","St Barthélemy","St Helena","St Kitts & Nevis","St Lucia","St Martin","St Pierre & Miquelon","St Vincent & the Grenadines","Sudan","Suriname","Svalbard & Jan Mayen","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tokelau","Tonga","Trinidad & Tobago","Tunisia","Türkiye","Turkmenistan","Turks & Caicos Islands","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","US Outlying Islands","US Virgin Islands","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wallis & Futuna","Western Sahara","Yemen","Zambia","Zimbabwe","Prefer not to say"]],['frequency','How often do you train?',['Less than once a week','1–2 days per week','3–4 days per week','5–6 days per week','Every day']]];
       var verifyArea=h('div',{class:'registration-verify',style:'margin-top:7px'});
       function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'flex':'none';}
@@ -791,7 +818,7 @@ function cloudCard(card){
         if((!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))||cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
           if(!recovery&&!r.data.user.user_metadata?.gym_log_profile){var saved=await sb.auth.updateUser({data:{gym_log_profile:{gender:profile.gender,age_bracket:profile.age,location:profile.location,training_frequency:profile.frequency}}});if(saved.error)cloud.msg='Signed in, but profile details could not be saved.';else cloud.msg='Signed in.';}else cloud.msg='Signed in.';
-          cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step=passkeySupported()?'passkey':'email';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
+          knownEmail(r.data.user.email,true);cloud.profile={};cloud.recovery=false;cloud.sentEmail='';cloud.step='pinSetup';var ch=await cloudStart(r.data.user);if(ch)applyScheme();render();
         }catch(e){cloud.msg='That code did not work. Check it and try again.';render();}
       }}));
       verifyArea.appendChild(h('div',{class:'registration-resend-row'},[send]));
@@ -2075,6 +2102,7 @@ function balanceHomeTitle(){
 window.addEventListener('resize',balanceHomeTitle);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(balanceHomeTitle);
 function render(){
+  if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
   var y=window.scrollY;
   if(ready)syncHistory();
