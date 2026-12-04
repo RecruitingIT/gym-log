@@ -701,7 +701,7 @@ function cloudCard(card){
     if(passkeySupported()){
       card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
       card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-        h('button',{class:'btn pri',text:'Enable passkey',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(true);}}),
+        h('button',{class:'btn pri',text:'Enable biometric login',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
       ]));
     }
