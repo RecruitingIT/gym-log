@@ -459,6 +459,21 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-select-wrap{position:relative}
 .registration-select-wrap:after{content:'';position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .registration-fields .btn{min-height:44px;font-size:16px}
+
+.registration-fields{padding:4px 0 0;margin-top:4px!important}
+.registration-welcome{margin:2px 0 8px}
+.registration-welcome .welcome-prefix{font-size:17px;line-height:1.1}
+.registration-welcome .welcome-brand{font-size:clamp(30px,9vw,44px);margin:2px 0 4px}
+.registration-welcome .welcome-copy{font-size:15px;line-height:1.2}
+.registration-field{margin:5px 0;padding:0;border:0;background:none;border-radius:0}
+.registration-field label{font-size:14px;line-height:1.15;margin:0 0 3px}
+.registration-field select{min-height:36px;padding:6px 30px 6px 10px;font-size:15px}
+.registration-fields .btn{min-height:34px;padding:6px 10px;font-size:14px}
+.registration-fields .registration-verify{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:7px!important}
+.registration-verify input{flex:1;min-width:90px;width:0;margin-top:0!important;padding:7px 5px}
+.registration-verify .btn{margin-top:0!important}
+.registration-verify .btn:first-child{flex-basis:100%}
+@media(max-height:700px){.registration-welcome .welcome-brand{font-size:30px}.registration-field{margin:3px 0}.registration-field select{min-height:32px;padding-top:4px;padding-bottom:4px}.registration-welcome{margin-bottom:5px}}
 </style>
 </head>
 <body>
@@ -744,8 +759,8 @@ function cloudCard(card){
       var profile=cloud.profile||(cloud.profile={});
       var recovery=cloud.step==='recovery'||cloud.recovery===true;
       var fields=[['gender','Gender',['Female','Male','Non-binary','Other','Prefer not to say']],['age','Age bracket',['Under 18','18–24','25–34','35–44','45–54','55–64','65+','Prefer not to say']],['location','Location',["England","Ireland","Scotland","Wales","-----","Afghanistan","Albania","Algeria","American Samoa","Andorra","Angola","Anguilla","Antarctica","Antigua & Barbuda","Argentina","Armenia","Aruba","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bermuda","Bhutan","Bolivia","Bosnia & Herzegovina","Botswana","Bouvet Island","Brazil","British Indian Ocean Territory","British Virgin Islands","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Caribbean Netherlands","Cayman Islands","Central African Republic","Chad","Chile","China","Christmas Island","Cocos (Keeling) Islands","Colombia","Comoros","Congo - Brazzaville","Congo - Kinshasa","Cook Islands","Costa Rica","Côte d’Ivoire","Croatia","Cuba","Curaçao","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Falkland Islands (Islas Malvinas)","Faroe Islands","Fiji","Finland","France","French Guiana","French Polynesia","French Southern Territories","Gabon","Gambia","Georgia","Germany","Ghana","Gibraltar","Greece","Greenland","Grenada","Guadeloupe","Guam","Guatemala","Guernsey","Guinea","Guinea-Bissau","Guyana","Haiti","Heard & McDonald Islands","Honduras","Hong Kong","Hungary","Iceland","India","Indonesia","Iran","Iraq","Isle of Man","Israel","Italy","Jamaica","Japan","Jersey","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macao","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Martinique","Mauritania","Mauritius","Mayotte","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Montserrat","Morocco","Mozambique","Myanmar (Burma)","Namibia","Nauru","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","Niue","Norfolk Island","North Korea","North Macedonia","Northern Mariana Islands","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Pitcairn Islands","Poland","Portugal","Puerto Rico","Qatar","Réunion","Romania","Russia","Rwanda","Samoa","San Marino","São Tomé & Príncipe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Sint Maarten","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Georgia & South Sandwich Islands","South Korea","South Sudan","Spain","Sri Lanka","St Barthélemy","St Helena","St Kitts & Nevis","St Lucia","St Martin","St Pierre & Miquelon","St Vincent & the Grenadines","Sudan","Suriname","Svalbard & Jan Mayen","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tokelau","Tonga","Trinidad & Tobago","Tunisia","Türkiye","Turkmenistan","Turks & Caicos Islands","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","US Outlying Islands","US Virgin Islands","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wallis & Futuna","Western Sahara","Yemen","Zambia","Zimbabwe","Prefer not to say"]],['frequency','How often do you train?',['Less than once a week','1–2 days per week','3–4 days per week','5–6 days per week','Every day']]];
-      var verifyArea=h('div',{style:'margin-top:12px'});
-      function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'':'none';}
+      var verifyArea=h('div',{class:'registration-verify',style:'margin-top:7px'});
+      function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'flex':'none';}
       if(!recovery)section.appendChild(h('div',{class:'registration-welcome'},[
         h('div',{class:'welcome-prefix',text:'WELCOME TO'}),
         h('div',{class:'welcome-brand',text:'GYM LOG'}),
@@ -772,7 +787,7 @@ function cloudCard(card){
       }
       section.appendChild(verifyArea);updateComplete();card.appendChild(section);
     }
-    if(cloud.step==='profile')card.appendChild(h('button',{class:'btn',text:'Already have an account? Verify by email',style:'margin-top:10px',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
+    if(cloud.step==='profile')card.appendChild(h('button',{class:'btn',text:'Already have an account? Verify by email',style:'margin-top:5px;padding:5px 8px;font-size:12px',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
   }
   card.appendChild(msg);
   card.appendChild(h('div',{style:'height:14px'}));
