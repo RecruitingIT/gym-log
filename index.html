@@ -506,6 +506,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-reset-actions .btn.schedule-reset{padding:15px 8px;font-size:20px;line-height:normal;border:0;border-radius:12px;background:#C18B50;color:#19365D;min-height:0}
 .schedule-reset-actions .btn.schedule-reset:disabled{opacity:.45;filter:grayscale(1);cursor:default}
 .workout-exercise .ex-h .ex-n,.ctr .card>.ex-n{color:#fff}
+.workout-exercise.done .submitted-edit{position:absolute;top:8px;right:8px;margin:0}.workout-exercise.done .ex-h{padding-right:48px}
 </style>
 </head>
 <body>
@@ -1070,9 +1071,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
         dsum.appendChild(h('div',{text:(c.type||CARDIO[0])+': '+parts.join(' · ')}));
       });
       cc.appendChild(dsum);
-      cc.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[
-        h('span',{class:'ok',text:'✓ Submitted'}),
-        h('button',{class:'edit',text:'Edit',onclick:function(){ses.cardioDone=false;saveSession(key);render();}})]));
+      cc.appendChild(h('button',{class:'edit submitted-edit',text:'Edit',onclick:function(){ses.cardioDone=false;saveSession(key);render();}}));
     }else{
     cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'CARDIO'})]));
     var lastKey=Object.keys(S.sessions).filter(function(k){return k<tk&&cardioList(S.sessions[k]).length}).sort().reverse()[0];
@@ -1141,9 +1140,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var done=h('div',{class:'dsum'});
       ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
       card.appendChild(done);
-      card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[
-        h('span',{class:'ok',text:'✓ Submitted'}),
-        h('button',{class:'edit',text:'Edit',onclick:function(){ex.done=false;saveSession(key);render();}})]));
+      card.appendChild(h('button',{class:'edit submitted-edit',text:'Edit',onclick:function(){ex.done=false;saveSession(key);render();}}));
       var isLastRound=!ses.exercises.some(function(e){return e.name===ex.name&&(e.round||1)>rnd;});
       if(isLastRound)card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'btn',text:'+ Add another round',onclick:function(){
         var ls=ex.sets.filter(function(x){return x.w||x.r}).pop();
