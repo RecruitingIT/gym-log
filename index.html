@@ -886,7 +886,7 @@ async function refreshBiometricState(){
   if(cloud.user?.id===uid&&(tab==='login'||(tab==='settings'&&setTab==='account')))render();
 }
 function cloudCard(card){
-  card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:cloud.user?'Profile':'Account'}));
+  if(cloud.user)card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Profile'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
   if(!sb){card.appendChild(h('div',{class:'note',text:'Cloud sync needs an internet connection to load. Reopen the app when online.'}));}
   else if(cloud.user){
@@ -2143,7 +2143,7 @@ function viewSettings(){
   var st=S.settings, root=h('div',{class:'left'});
   root.appendChild(h('h1',{text:'Settings'}));
   if(!['account','train','data'].includes(setTab))setTab='account';
-  root.appendChild(seg([['account','Account'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
+  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
     if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='min(420px,65svh)';card.style.padding='12px';}cloudCard(card);
