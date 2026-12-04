@@ -507,6 +507,16 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-reset-actions .btn.schedule-reset:disabled{opacity:.45;filter:grayscale(1);cursor:default}
 .workout-exercise .ex-h .ex-n,.ctr .card>.ex-n{color:#fff}
 .workout-exercise.done .submitted-edit{position:absolute;top:8px;right:8px;margin:0}.workout-exercise.done .ex-h{padding-right:48px}
+.schedule-page .schedule-mode-actions{display:grid;grid-template-columns:minmax(0,1fr) 30%;gap:10px;align-items:center;justify-content:stretch}
+.schedule-mode-actions .training-action{font-size:15px;line-height:1.15;padding:12px 5px;min-height:58px;width:100%;margin:0}
+.schedule-mode-actions .training-action[hidden]{display:none}
+.schedule-mode-switch{position:relative;display:block;width:100%;height:58px;border:0;border-radius:30px;background:#91C9F4;color:#19365D;font:400 16px Alatsi,sans-serif;cursor:pointer;transition:background .3s,color .3s}
+.schedule-mode-switch::after{content:'';position:absolute;left:5px;top:5px;width:48px;height:48px;border-radius:50%;background:#fff;transition:left .38s cubic-bezier(.25,1.35,.5,1)}
+.schedule-mode-switch.on{background:#D96A16;color:#fff}
+.schedule-mode-switch.on::after{left:calc(100% - 53px)}
+.schedule-mode-switch span{position:absolute;left:56px;right:6px;top:50%;transform:translateY(-50%);text-align:center;line-height:1.1}
+.schedule-mode-switch.on span{left:6px;right:56px}
+.schedule-mode-disabled{opacity:.38;filter:grayscale(1);pointer-events:none}
 </style>
 </head>
 <body>
@@ -1715,7 +1725,7 @@ function viewPlan(){
   root.appendChild(h('div',{class:'schedule-heading-row'},[h('h1',{text:'Schedule'})]));
   root.appendChild(h('div',{class:'sub',text:'Plan your training week. Complete scheduled sessions in Workouts.'}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
-  function go(step){if(!step)return;scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var page=document.querySelector('.schedule-page');if(!page)return;var direction=step>0?1:-1;page.querySelectorAll('.schedule-workout,.schedule-day .pgd').forEach(function(el){el.animate([{transform:'translateX('+(direction*36)+'px)',opacity:.25},{transform:'translateX(0)',opacity:1}],{duration:250,easing:'cubic-bezier(.22,.75,.25,1)'});});}
+  function go(step){if(!step||S.settings.scheduleAuto)return;scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var page=document.querySelector('.schedule-page');if(!page)return;var direction=step>0?1:-1;page.querySelectorAll('.schedule-workout,.schedule-day .pgd').forEach(function(el){el.animate([{transform:'translateX('+(direction*36)+'px)',opacity:.25},{transform:'translateX(0)',opacity:1}],{duration:250,easing:'cubic-bezier(.22,.75,.25,1)'});});}
   var dots=h('div',{class:'dots'});
   DAYS.forEach(function(x){dots.appendChild(h('span',{class:'dot'+(x===planDay?' on':''),onclick:function(){go(DAYS.indexOf(x)-DAYS.indexOf(planDay));}}));});
   root.appendChild(h('div',{class:'pager schedule-day'},[
@@ -1724,8 +1734,8 @@ function viewPlan(){
     h('button',{class:'pg',text:'›',onclick:function(){go(1)}})]));
   var sx=0,sy=0,swiping=false;
   root.addEventListener('touchstart',function(e){swiping=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-  root.addEventListener('touchmove',function(e){if(e.target.closest('.schedule-exercise')||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*2)swiping=true;if(swiping&&e.cancelable)e.preventDefault();},{passive:false});
-  root.addEventListener('touchend',function(e){if(e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){if(e.cancelable)e.preventDefault();go(dx<0?1:-1);}swiping=false;},{passive:false});
+  root.addEventListener('touchmove',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-exercise')||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*2)swiping=true;if(swiping&&e.cancelable)e.preventDefault();},{passive:false});
+  root.addEventListener('touchend',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){if(e.cancelable)e.preventDefault();go(dx<0?1:-1);}swiping=false;},{passive:false});
   [planDay].forEach(function(d){
     var editing=scheduleEditDay===d;
     var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
@@ -1800,9 +1810,13 @@ function viewPlan(){
   clearButton.disabled=!planFor(planDay).ex.length&&!(planFor(planDay).cardioMinutes>0);
   root.appendChild(h('div',{class:'row schedule-reset-actions'},[resetButton,clearButton]));
   root.addEventListener('change',function(){resetButton.disabled=!canReset();});
-  var actions=h('div',{class:'schedule-training-space'});
-  actions.appendChild(h('button',{class:'training-action',text:hasPlan?'UPDATE TRAINING PLAN':'CREATE TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}}));
-  root.insertBefore(actions,root.lastChild);
+  var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
+  var modeLabel=h('span',{text:''});
+  var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();}},[modeLabel]);
+  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
+  actions.appendChild(modeSwitch);actions.appendChild(build);root.appendChild(actions);
+  function applyMode(){var auto=!!S.settings.scheduleAuto;modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.hidden=!auto;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
+  applyMode();
   return root;
 }
 
