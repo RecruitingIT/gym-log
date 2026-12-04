@@ -760,8 +760,10 @@ function deleteAccountPanel(card){
     if(deletingAccount)return;
     open.disabled=true;
     var uid=cloud.user.id,email=cloud.user.email;
-    var pin=pinInput('Confirm your six-digit PIN');
-    var confirmation=h('input',{type:'text',placeholder:'Type DELETE',autocomplete:'off'});
+    var pin=pinInput('6 Digit PIN');
+    var confirmation=h('input',{type:'text',placeholder:'DELETE',autocomplete:'off',autocapitalize:'characters','aria-label':'Type DELETE'});
+    pin.setAttribute('aria-label','6 Digit PIN');
+    [pin,confirmation].forEach(function(field){field.classList.add('login-pin');field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;';});
     var status=h('div',{class:'note'});
     var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){render();}});
     var go=h('button',{class:'btn',text:'Permanently delete account',style:'color:#ff9292;border-color:#e77979',onclick:async function(){
@@ -788,8 +790,10 @@ function deleteAccountPanel(card){
       }catch(e){status.textContent=attempted?'Deletion could not be confirmed. Some cloud data may already have been removed. Please contact support before retrying.':'PIN verification failed. Your account has not been deleted.';go.disabled=false;cancel.disabled=false;}
       finally{deletingAccount=false;}
     }});
-    panel.appendChild(h('div',{class:'note',text:'This permanently deletes your account, workouts, training plans and settings. This cannot be undone.'}));
-    panel.appendChild(pin);panel.appendChild(confirmation);panel.appendChild(h('div',{class:'row',style:'margin-top:10px'},[cancel,go]));panel.appendChild(status);
+    var form=h('div',{style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:18px 4px 4px'});
+    form.appendChild(h('div',{class:'note',style:'margin:0',text:'This permanently deletes your account, workouts, training plans and settings. This cannot be undone.'}));
+    form.appendChild(h('div',{class:'note',style:'margin:0',text:'Please confirm your 6 digit PIN, and type DELETE in the boxes below.'}));
+    form.appendChild(pin);form.appendChild(confirmation);form.appendChild(h('div',{class:'row',style:'gap:12px;flex-wrap:wrap;margin-top:4px'},[cancel,go]));form.appendChild(status);panel.appendChild(form);
   }});
   panel.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'},[h('button',{class:'btn',text:'Sign out',onclick:confirmSignOut}),open]));card.appendChild(panel);
 }
