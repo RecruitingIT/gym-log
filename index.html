@@ -532,6 +532,9 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-page .schedule-mode-actions [hidden]{display:none!important}
 .schedule-page .schedule-clear-actions{display:flex;justify-content:center;margin:0 0 10px}
 .schedule-page .schedule-clear-actions>.schedule-clear{flex:0 0 calc((100% - 10px)/2);background:#24497C;color:#fff;border:1px solid #24497C}
+.schedule-mode-switch{overflow:hidden;isolation:isolate}
+.schedule-mode-switch::after{transition:left .38s cubic-bezier(.22,.8,.3,1)}
+.schedule-mode-switch:active::after{transform:scale(.94)}
 </style>
 </head>
 <body>
