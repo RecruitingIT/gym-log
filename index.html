@@ -433,6 +433,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 @keyframes gymYStrain{0%,12%,69%,100%{transform:none}17%,27%,37%,47%,57%{transform:skewX(-2deg) scaleX(1.025)}22%,32%,42%,52%,62%{transform:skewX(2deg) scaleX(.975)}}
 .home-title.gym-impact>div:last-child{animation:gymLogImpact 5s both}
 @keyframes gymLogImpact{0%,69.9%{transform:none}70%{transform:translateY(4px) rotate(.65deg)}72%{transform:translate(-2px,-3px) rotate(-.55deg)}74%{transform:translate(2px,2px) rotate(.4deg)}76%{transform:translate(-1.5px,-2px) rotate(-.3deg)}78%{transform:translate(1px,1px) rotate(.2deg)}80%{transform:translate(-.5px,-.5px)}83%,100%{transform:none}}
+.mmap-switch-wrap{display:flex;align-items:center;gap:8px;flex:none;font-size:14px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1747,7 +1748,7 @@ function viewMuscleMap(){
   function fmt(k){return parseKey(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
   var selected=muscleDateKey, selectedDate=parseKey(selected), weekStart=new Date(selectedDate);weekStart.setDate(selectedDate.getDate()-((selectedDate.getDay()+6)%7));weekStart.setHours(12,0,0,0);
   var fortnightStart=new Date(selectedDate);fortnightStart.setDate(selectedDate.getDate()-13);
-  root.appendChild(h('div',{class:'mmap-titlerow'},[h('h1',{text:'Muscle Map'}),h('button',{class:'mmap-toggle'+(muscleUnworked?' on':''),text:muscleUnworked?'Not worked':'Worked','aria-label':'Switch between worked and not worked muscles',onclick:function(){muscleUnworked=!muscleUnworked;render();}})]));
+  root.appendChild(h('div',{class:'mmap-titlerow'},[h('h1',{text:'Muscle Map'}),h('div',{class:'mmap-switch-wrap'},[h('span',{text:muscleUnworked?'Not worked':'Worked'}),h('button',{class:'training-recovery-switch mmap-mode-switch'+(muscleUnworked?' on':''),role:'switch','aria-checked':String(muscleUnworked),'aria-label':'Show muscles not worked',onclick:function(){muscleUnworked=!muscleUnworked;render();var sw=document.querySelector('.mmap-mode-switch');if(sw)sw.classList.add(muscleUnworked?'bounce-on':'bounce-off');}})])]));
   root.appendChild(h('div',{class:'sub mmap-head',text:'Your training, mapped across every muscle group'}));
   var tabs=h('div',{class:'mmap-tabs'});
   [['day','Day'],['week','Week'],['fortnight','14 days']].forEach(function(x){
