@@ -411,6 +411,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .rest::before{transition:transform 100ms linear;backface-visibility:hidden}
 #gym-splash.gs-waiting .gs-figure,#gym-splash.gs-waiting .gs-figure svg,#gym-splash.gs-waiting .gs-scan,#gym-splash.gs-waiting .gs-gym,#gym-splash.gs-waiting .gs-log{animation:none;visibility:hidden}
 .gs-loading{font-family:Gerion,sans-serif;font-size:clamp(24px,7vw,36px);color:#FAA944}
+.gs-loading.gs-installing{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 20px;box-sizing:border-box;font-size:clamp(18px,5vw,30px);line-height:1.2;z-index:2}
 .gs-dots span{animation:gsLoadingDot 1.2s steps(1,end) infinite}.gs-dots span:nth-child(2){animation-name:gsLoadingDot2}.gs-dots span:nth-child(3){animation-name:gsLoadingDot3}
 @keyframes gsLoadingDot{0%{opacity:0}25%,100%{opacity:1}}@keyframes gsLoadingDot2{0%{opacity:0}50%,100%{opacity:1}}@keyframes gsLoadingDot3{0%{opacity:0}75%,100%{opacity:1}}
 
@@ -2305,6 +2306,7 @@ function showGymSplash(){
       var candidate=reg.installing||reg.waiting;
       if(candidate&&candidate.state!=='activated'&&candidate.state!=='redundant'){
         loading.textContent='INSTALLING LATEST UPDATE…';
+        loading.classList.add('gs-installing');
         await new Promise(function(resolve){
           function changed(){if(candidate.state==='activated'||candidate.state==='redundant'){candidate.removeEventListener('statechange',changed);resolve();}}
           candidate.addEventListener('statechange',changed);changed();
