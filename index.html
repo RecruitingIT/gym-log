@@ -1563,7 +1563,9 @@ function viewTrainingPlan(){
     card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
   }
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
-  card.appendChild(fld('Plan type',seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();})));
+  var typeButtons=seg([['preset','Preset plans'],['focus','Focus areas']],d.kind,function(v){d.kind=v;redraw();});
+  typeButtons.classList.add('training-grid','training-grid-two');
+  card.appendChild(fld('Plan type',typeButtons));
   if(d.kind==='preset'){
     var planButtons=seg([['full','Full Body'],['upper','Upper Body'],['lower','Lower Body'],['ppl','Push / Pull / Legs']],d.preset,function(v){d.preset=v;redraw();});
     planButtons.classList.add('training-grid','training-grid-two');
