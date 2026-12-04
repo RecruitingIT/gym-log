@@ -790,6 +790,32 @@ function deleteAccountPanel(card){
   }});
   panel.appendChild(open);card.appendChild(panel);
 }
+function changePinPanel(card){
+  var box=h('div',{style:'margin:12px 0'});
+  var button=h('button',{class:'btn',text:'Change PIN',onclick:function(){
+    button.disabled=true;
+    var old=pinInput('Current PIN'),p=pinInput('New six-digit PIN'),q=pinInput('Confirm new PIN'),msg=h('div',{class:'note'});
+    var cancel=h('button',{class:'btn',text:'Cancel',onclick:function(){render();}});
+    var save=h('button',{class:'btn pri',text:'Save new PIN',onclick:async function(){
+      if(!/^[0-9]{6}$/.test(old.value)||!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||p.value===old.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){msg.textContent='Enter your current PIN and choose a matching, different, secure six-digit PIN.';return;}
+      save.disabled=true;cancel.disabled=true;
+      try{var uid=cloud.user.id;var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;cloud.msg='PIN changed successfully.';render();}catch(e){msg.textContent='Could not change PIN. Check your current PIN and try again.';save.disabled=false;cancel.disabled=false;}
+    }});
+    [old,p,q,h('div',{class:'row'},[cancel,save]),msg].forEach(function(el){box.appendChild(el);});
+  }});box.appendChild(button);card.appendChild(box);
+}
+async function disableBiometrics(){
+  if(passkeyBusy||!cloud.user||!confirm('Disable biometric login on all devices for this account? You can still sign in with your PIN.'))return;
+  passkeyBusy=true;
+  try{
+    var r=await sb.auth.passkey.list();if(r.error)throw r.error;
+    var keys=Array.isArray(r.data)?r.data:r.data?.passkeys;if(!Array.isArray(keys))throw Error('Unexpected passkey response');
+    for(var k of keys){if(!k.id)throw Error('Missing passkey ID');var d=await sb.auth.passkey.delete({passkeyId:k.id});if(d.error)throw d.error;}
+    var email=cloud.user.email.toLowerCase();var a=JSON.parse(localStorage.getItem('gl-passkey-emails')||'[]');localStorage.setItem('gl-passkey-emails',JSON.stringify(a.filter(function(v){return v!==email;})));
+    cloud.msg='Biometric login disabled.';cloud.step='email';
+  }catch(e){cloud.msg='Could not confirm biometric login was disabled. Please try again.';}
+  finally{passkeyBusy=false;render();}
+}
 function cloudCard(card){
   card.appendChild(h('div',{class:'ex-n',id:'cloud-sync',tabindex:'-1',text:'Account'}));
   var msg=h('div',{class:'note',text:cloud.msg||''});
@@ -799,14 +825,16 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'note',text:'Signed in as '+(cloud.user.email||'')+'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')}));
     if(passkeySupported()){
       card.appendChild(h('div',{class:'note',text:cloud.step==='passkey'?'Enable quick, secure sign-in for next time using your device security.':'Use a passkey to sign in with your device security instead of an emailed code.'}));
-      card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
-        h('button',{class:'btn pri',text:'Enable biometric login',...(passkeyBusy?{disabled:true}:{}),onclick:function(){usePasskey(true);}}),
+      var enabled=rememberedPasskeyEmail(cloud.user.email,false);
+      card.appendChild(h('div',{class:'row',style:'margin:10px 0;'+(enabled?'justify-content:flex-end':'')},[
+        h('button',{class:enabled?'btn':'btn pri',text:enabled?'Disable biometrics':'Enable biometric login',...(passkeyBusy?{disabled:true}:{}),onclick:function(){if(enabled)disableBiometrics();else usePasskey(true);}}),
         ...(cloud.step==='passkey'?[h('button',{class:'btn',text:'Maybe later',onclick:function(){cloud.step='email';cloud.msg='';render();}})]:[])
       ]));
     }
     card.appendChild(h('div',{class:'row',style:'margin:10px 0'},[
       h('div',{class:'note',text:cloud.state==='err'||pendingGet().length?'Sync pending — retries automatically':'Automatic cloud sync enabled'}),
       h('button',{class:'btn',text:'Sign out',onclick:async function(){try{await sb.auth.signOut();}catch(e){}cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';render();}})]));
+    changePinPanel(card);
     deleteAccountPanel(card);
   }else{
     card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
