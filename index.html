@@ -130,7 +130,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .pe:last-child{border:0}
 
 /* four-button home grid */
-.home-account{display:flex;justify-content:flex-end}
+.home-account{display:flex;justify-content:flex-end;align-items:center;min-height:44px}
+.home-login-status{font-size:14px;color:var(--mut);font-weight:400;padding:0 4px}
 .home-account .btn{min-height:44px;font-size:17px;border:1.5px solid #FAA944}
 .homewrap{gap:0}
 .home-title{margin:0 0 24px;width:100%}
@@ -2304,7 +2305,7 @@ function syncHistory(){
   }catch(e){}
 }
 function balanceHomeTitle(){
-  var title=app.querySelector('.home-title'),login=app.querySelector('.home-account .btn'),grid=app.querySelector('.home-grid');
+  var title=app.querySelector('.home-title'),login=app.querySelector('.home-account'),grid=app.querySelector('.home-grid');
   if(!title||!login||!grid)return;
   title.style.setProperty('--title-offset','0px');
   var t=title.getBoundingClientRect(),l=login.getBoundingClientRect(),g=grid.getBoundingClientRect();
@@ -2325,8 +2326,8 @@ function render(){
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});workoutLink.disabled=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);nav.appendChild(workoutLink);}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
-        h('button',{class:'btn',type:'button',text:cloud.user?'Account':'Log in',
-          'aria-label':cloud.user?'Account (signed in)':'Log in',onclick:function(){
+        cloud.user?h('span',{class:'home-login-status',text:'Logged In'}):h('button',{class:'btn',type:'button',text:'Log in',
+          'aria-label':'Log in',onclick:function(){
             loginOrigin='home';tab='settings';setTab='account';render();window.scrollTo(0,0);
           }})
       ]));
