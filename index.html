@@ -574,6 +574,14 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #app input:not([readonly]),#app textarea:not([readonly]),#app [contenteditable="true"],.training-confirm input:not([readonly]),.training-confirm textarea:not([readonly]){-webkit-user-select:text;user-select:text}
 .training-start-row .training-start-select.start-day-selected{color:#FAA944!important}
+
+.training-build-dim{filter:grayscale(1) brightness(.42);pointer-events:none}
+.training-build-loading{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;touch-action:none;background:rgba(0,0,0,.16)}
+.training-build-spinner{width:54px;height:54px;border:5px solid rgba(255,255,255,.22);border-top-color:#FAA944;border-radius:50%;animation:training-build-spin .85s linear infinite}
+.training-build-label{font-family:Alatsi,sans-serif;font-size:24px;color:white;text-align:center}
+@keyframes training-build-spin{to{transform:rotate(360deg)}}
+.training-build-peel{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;transform-origin:top right;background:linear-gradient(145deg,var(--g0,#24497C),var(--g1,#1B385F))}
+@media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
 </style>
 </head>
 <body>
@@ -1689,7 +1697,17 @@ function viewTrainingPlan(){
   root.appendChild(card);
   requestAnimationFrame(function(){if(!root.isConnected)return;var duration=root.querySelector('.workout-timing .sg');if(duration)root.style.setProperty('--duration-button-height',duration.getBoundingClientRect().height+'px');});
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
-  root.appendChild(h('button',{class:'training-action',text:'VIEW TRAINING PLAN',onclick:function(){tab='trainingPreview';render();window.scrollTo(0,0);}}));
+  root.appendChild(h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){
+    if(document.querySelector('.training-build-loading'))return;
+    var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label',text:'TAILORING YOUR WORKOUT'})]);
+    appNode.inert=true;appNode.classList.add('training-build-dim');document.body.appendChild(overlay);
+    setTimeout(function(){
+      var old=h('div',{class:'training-build-peel','aria-hidden':'true'});var snapshot=appNode.cloneNode(true);snapshot.removeAttribute('id');snapshot.inert=true;snapshot.style.margin='0';old.appendChild(snapshot);old.scrollTop=window.scrollY;document.body.appendChild(old);old.scrollTop=window.scrollY;
+      overlay.remove();appNode.inert=false;appNode.classList.remove('training-build-dim');tab='trainingPreview';render();window.scrollTo(0,0);
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){old.remove();return;}
+      var animation=old.animate([{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'perspective(1100px) rotateY(0deg)'},{clipPath:'polygon(0 0,100% 0,100% 100%,0 48%)',transform:'perspective(1100px) rotateY(-12deg)' ,offset:.35},{clipPath:'polygon(100% 0,100% 0,100% 0,100% 0)',transform:'perspective(1100px) rotateY(-65deg)'}],{duration:650,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});animation.onfinish=function(){old.remove();};animation.oncancel=function(){old.remove();};
+    },1750);
+  }}));
   return root;
 }
 function projectedMuscleMap(plan){
