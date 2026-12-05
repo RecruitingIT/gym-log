@@ -2287,12 +2287,12 @@ function viewMuscleMap(){
   function keyOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
   function shiftKey(k,n){var d=parseKey(k);d.setDate(d.getDate()+n);return keyOf(d);}
   function fmt(k){return parseKey(k).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});}
-  var selected=muscleDateKey, selectedDate=parseKey(selected), weekStart=new Date(selectedDate);weekStart.setDate(selectedDate.getDate()-((selectedDate.getDay()+6)%7));weekStart.setHours(12,0,0,0);
+  var selected=mode==='day'?muscleDateKey:todayKey(), selectedDate=parseKey(selected), weekStart=new Date(selectedDate);weekStart.setDate(selectedDate.getDate()-6);weekStart.setHours(12,0,0,0);
   var fortnightStart=new Date(selectedDate);fortnightStart.setDate(selectedDate.getDate()-13);
   root.appendChild(h('div',{class:'mmap-titlerow'},[h('h1',{text:'Muscle Map'}),h('div',{class:'mmap-switch-wrap'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Show worked muscles',onclick:function(){muscleUnworked=!muscleUnworked;render();var sw=document.querySelector('.mmap-mode-switch');if(sw)sw.classList.add(!muscleUnworked?'bounce-on':'bounce-off');}},[h('span',{text:muscleUnworked?'Not worked':'Worked'})])])]));
   root.appendChild(h('div',{class:'sub mmap-head',text:'Your training, mapped across every muscle group'}));
   var tabs=h('div',{class:'mmap-tabs'});
-  [['day','Day'],['week','Week'],['fortnight','14 days']].forEach(function(x){
+  [['day','Day'],['week','7 days'],['fortnight','14 days']].forEach(function(x){
     tabs.appendChild(h('button',{class:'sg'+(mode===x[0]?' on':''),text:x[1],onclick:function(){muscleMode=x[0];render();window.scrollTo(0,0);}}));
   });
   root.appendChild(tabs);
@@ -2303,7 +2303,7 @@ function viewMuscleMap(){
       (function(){var next=h('button',{text:'›','aria-label':'Next day',onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}});next.disabled=selected>=todayKey();return next;})()
     ]));
   }else{
-    root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Week commencing '+weekStart.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Previous 14 days ending '+fmt(selected)}));
+    root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Previous 7 days ending '+fmt(selected):'Previous 14 days ending '+fmt(selected)}));
   }
   var keys=activityHistoryKeys();
   var counts={},sessionsByMuscle={},primaryByMuscle={};
