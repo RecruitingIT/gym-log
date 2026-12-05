@@ -273,7 +273,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid-three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .training-grid .sg{min-width:0;min-height:58px;font-size:18px;padding:10px 5px}
 .training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
-.training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-plan-page .training-start-row label{grid-column:1;font-size:16px;font-weight:650;color:#fff;line-height:1.4;margin:0}.training-start-row .training-start-select{font-family:Alatsi,sans-serif;grid-column:2;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-plan-page .training-start-row label{grid-column:1;font-size:16px;font-weight:650;color:#fff;line-height:1.4;margin:0}.training-start-row .training-start-select{font-family:Alatsi,sans-serif;grid-column:1;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
 .training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 16px Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:#FAA944;color:#19365D;border-color:#FAA944}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -1566,7 +1566,7 @@ function workoutTiming(p,onChange){
 }
 function timingText(p){return p.duration==null?'':p.duration+' min · Cardio '+p.cardioMinutes+' min · Weights '+(p.duration-p.cardioMinutes)+' min';}
 function trainingDays(d){
-  var start=Math.max(0,DAYS.indexOf(d.startDay||'Mon'));
+  var start=Math.max(0,DAYS.indexOf(d.startDay||(d.days.indexOf(todayDay())>=0?todayDay():DAYS.find(function(day){return d.days.indexOf(day)>=0;})||'Mon')));
   var ordered=DAYS.slice(start).concat(DAYS.slice(0,start));
   return d.mode==='custom'?ordered.filter(function(day){return d.days.indexOf(day)>=0;}):ordered.slice(0,Number(d.mode));
 }
@@ -1642,9 +1642,9 @@ function viewTrainingPlan(){
   }
   var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
   if(startChoices.length){
-    if(startChoices.indexOf(d.startDay||'Mon')<0)d.startDay=startChoices[0];
-    var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select',text:FULL[d.startDay||'Mon'],onclick:function(){
-        var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||'Mon'));
+    if(startChoices.indexOf(d.startDay)<0)d.startDay=null;
+    var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select',text:d.startDay?FULL[d.startDay]:'Starting Day',onclick:function(){
+        var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||todayDay()));
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel start-day-wheel',role:'group','aria-label':'Select start day'});
         wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-2*step,window.innerHeight-5*step-4))+'px;width:'+rect.width+'px;height:'+5*step+'px;padding:'+2*step+'px 0';
@@ -1666,7 +1666,7 @@ function viewTrainingPlan(){
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
     }});
-    card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
+    card.appendChild(h('div',{class:'training-start-row'},[startSelect]));
   }
   root.appendChild(card);
   card=h('div',{class:'card'});
