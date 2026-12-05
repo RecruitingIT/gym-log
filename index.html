@@ -594,6 +594,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .implement-plan-dialog .card{padding-top:12px}.implement-plan-dialog .card h3{margin-top:0}
 .set.future-set .set-value,.set.future-set .eff{opacity:.45;cursor:default;outline:none;border-color:var(--line)}
 .planned-submit-ready .planned-exercise-target{margin-top:12px}
+.clear-current-set{position:absolute;left:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -1367,7 +1368,9 @@ function exCard(root,ses,key,tk,u,day,ex){
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
       var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
+    var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;x.w='';x.r='';x.e=0;saveSession(key);render();}});
     function refreshBtns(){
+      var current=firstPending();clearSetBtn.hidden=!(current&&(String(current.w??'').trim()!==''||String(current.r??'').trim()!==''||Number(current.e)>0));
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
       if(prescribed){var started=ex.sets.length>0,finished=started&&!pd&&ex.sets.length>=ex.plannedSets;addBtn.textContent=!started?'Start':finished?'Add set':'Enter';addBtn.disabled=finished||(pd&&incomplete());addBtn.className=(!started||(!finished&&!addBtn.disabled))?'btn pri':'btn';submitBtn.style.display=started?'':'none';submitBtn.disabled=!en;submitBtn.className='subbtn'+(finished?' on':'');card.classList.toggle('planned-submit-ready',finished);return;}
@@ -1458,7 +1461,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.appendChild(rowEl);
     });
     refreshBtns();
-    card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[addBtn]));
+    card.appendChild(h('div',{class:'row',style:'position:relative;justify-content:center;margin-top:10px'},[clearSetBtn,addBtn]));
     root.appendChild(card);
 }
 function confirmExerciseRound(name,round,onYes,onNo){
