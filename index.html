@@ -575,8 +575,9 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 #app input:not([readonly]),#app textarea:not([readonly]),#app [contenteditable="true"],.training-confirm input:not([readonly]),.training-confirm textarea:not([readonly]){-webkit-user-select:text;user-select:text}
 .training-start-row .training-start-select.start-day-selected{color:#FAA944!important}
 
-.training-build-dim{filter:grayscale(1) brightness(.42);pointer-events:none}
-.training-build-loading{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;touch-action:none;background:rgba(0,0,0,.16)}
+.training-build-dim{filter:grayscale(1) brightness(.42);pointer-events:none;transition:filter 450ms ease}
+.training-build-loading{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;touch-action:none;background:rgba(0,0,0,.16);opacity:0;animation:training-build-fade-in 450ms ease-out forwards}
+@keyframes training-build-fade-in{to{opacity:1}}
 .training-build-spinner{width:54px;height:54px;border:5px solid rgba(255,255,255,.22);border-top-color:#FAA944;border-radius:50%;animation:training-build-spin .85s linear infinite}
 .training-build-label{font-family:'Gerion',sans-serif;font-weight:400;font-size:24px;color:white;text-align:center}
 @keyframes training-build-spin{to{transform:rotate(360deg)}}
