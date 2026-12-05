@@ -1556,6 +1556,7 @@ function viewLog(){
 
 
 /* ---------- weekly training plan builder ---------- */
+var trainingBuiltSignature=null;
 var trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
 var TRAIN_GROUPS={
  Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15']],
@@ -1699,13 +1700,17 @@ function viewTrainingPlan(){
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
   root.appendChild(h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){
     if(document.querySelector('.training-build-loading'))return;
+    var signature=JSON.stringify([d.days.slice().sort(),d.startDay||null,d.duration||null,d.cardioMinutes||null,d.kind,d.kind==='preset'?d.preset:d.focus.slice().sort(),d.activeRecovery]);
+    function reveal(){
+      tab='trainingPreview';render();window.scrollTo(0,0);
+      var page=document.querySelector('.training-plan-preview-page');
+      if(page&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)page.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});
+    }
+    if(trainingBuiltSignature===signature){reveal();return;}
     var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label',text:'TAILORING YOUR WORKOUT'})]);
     appNode.inert=true;appNode.classList.add('training-build-dim');document.body.appendChild(overlay);
     setTimeout(function(){
-      var old=h('div',{class:'training-build-peel','aria-hidden':'true'});var snapshot=appNode.cloneNode(true);snapshot.removeAttribute('id');snapshot.inert=true;snapshot.style.margin='0';old.appendChild(snapshot);old.scrollTop=window.scrollY;document.body.appendChild(old);old.scrollTop=window.scrollY;
-      overlay.remove();appNode.inert=false;appNode.classList.remove('training-build-dim');tab='trainingPreview';render();window.scrollTo(0,0);
-      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){old.remove();return;}
-      var animation=old.animate([{clipPath:'polygon(0 0,100% 0,100% 100%,0 100%)',transform:'perspective(1100px) rotateY(0deg)'},{clipPath:'polygon(0 0,100% 0,100% 100%,0 48%)',transform:'perspective(1100px) rotateY(-12deg)' ,offset:.35},{clipPath:'polygon(100% 0,100% 0,100% 0,100% 0)',transform:'perspective(1100px) rotateY(-65deg)'}],{duration:650,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});animation.onfinish=function(){old.remove();};animation.oncancel=function(){old.remove();};
+      overlay.remove();appNode.inert=false;appNode.classList.remove('training-build-dim');trainingBuiltSignature=signature;reveal();
     },1750);
   }}));
   return root;
@@ -2040,7 +2045,7 @@ function viewPlan(){
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
   var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');}},[modeLabel]);
-  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
+  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingBuiltSignature=null;trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
   var weekly=h('button',{class:'training-action',text:'WEEKLY PREVIEW',onclick:function(){tab='manualPreview';render();window.scrollTo(0,0);}});
   actions.appendChild(modeSwitch);actions.appendChild(build);actions.appendChild(weekly);root.appendChild(actions);
   function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.textContent=intact?'BUILD A DIFFERENT PLAN':'BUILD TRAINING PLAN';build.hidden=!auto&&!intact;weekly.hidden=auto||intact;var homeLink=app.querySelector('.schedule-nav-row .back');if(homeLink)homeLink.classList.toggle('schedule-auto-home',auto);var workoutLink=app.querySelector('.schedule-workout-link');if(workoutLink){var todayPlan=planFor(todayDay());workoutLink.disabled=auto||(!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));workoutLink.classList.toggle('schedule-mode-disabled',auto);}Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
