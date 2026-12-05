@@ -1309,8 +1309,9 @@ function exCard(root,ses,key,tk,u,day,ex){
 
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
     function complete(x){return String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
-    function incomplete(){return ex.sets.some(function(x){return x.ok===false&&!complete(x);});}
-    function entered(){return ex.sets.some(function(x){return x.ok!==false&&(x.w||x.r)});}
+    function firstPending(){return ex.sets.find(function(x){return x.ok===false;});}
+    function incomplete(){if(prescribed)return !!firstPending()&&!complete(firstPending());return ex.sets.some(function(x){return x.ok===false&&!complete(x);});}
+    function entered(){return ex.sets.some(function(x){return x.ok!==false&&(prescribed?complete(x):(x.w||x.r))});}
     function confirmSingleSet(onDone,onAnother){
       var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Only one set?'});
       function close(){overlay.remove();document.removeEventListener('keydown',escape);}
@@ -1320,7 +1321,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){
       if(submitBtn.disabled)return;
-      function finish(){ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();}
+      function finish(){if(prescribed)ex.sets=ex.sets.filter(function(x){return x.ok!==false;});ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();}
+      if(prescribed){var count=ex.sets.filter(function(x){return x.ok!==false&&complete(x);}).length;if(count<ex.plannedSets){var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Your training plan suggests '+ex.plannedSets+' sets.'}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap'},[h('button',{class:'btn pri',text:'Submit anyway',onclick:function(){close();finish();}}),h('button',{class:'btn',text:'Go back',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);return;}finish();return;}
       if(ex.sets.filter(function(s){return s.ok!==false&&(s.w||s.r);}).length===1){confirmSingleSet(finish,startSet);return;}
       finish();
     }});
@@ -1354,6 +1356,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(target){var rect=target.getBoundingClientRect();panel.style.position='fixed';panel.style.top=Math.max(8,Math.min(rect.top+(rect.height-panel.offsetHeight)/2,window.innerHeight-panel.offsetHeight-8))+'px';}
     }
     function startSet(){ex.active=true;
+      if(prescribed){if(pending()){var next=firstPending();if(!complete(next))return;next.ok=true;saveSession(key);startRest();render();return;}if(ex.sets.length>=ex.plannedSets)return;while(ex.sets.length<ex.plannedSets)ex.sets.push({w:'',r:'',e:0,ok:false});saveSession(key);render();return;}
       if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&complete(x))x.ok=true;});saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw){var field=rw.querySelector('.set-value');if(field)field.focus();}return;}
@@ -1364,6 +1367,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
+      if(prescribed){var started=ex.sets.length>0,finished=started&&!pd&&ex.sets.length>=ex.plannedSets;addBtn.textContent=!started?'Start':finished?'Add set':'Enter';addBtn.disabled=finished||(pd&&incomplete());addBtn.className=(!started||(!finished&&!addBtn.disabled))?'btn pri':'btn';submitBtn.style.display=started?'':'none';submitBtn.disabled=!en;submitBtn.className='subbtn'+(finished?' on':'');return;}
       addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':ex.sets.length&&!pd?'btn add-set-outline':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
@@ -1446,6 +1450,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         else if(rect.top>ph+24){panel.style.position='absolute';panel.style.top=(rect.top-ph-12)+'px';}
 
       }});
+      if(prescribed){rm.style.display='none';}
       [kg,rp,eb,rm].forEach(function(c){rowEl.appendChild(c)});updN();
       card.appendChild(rowEl);
     });
