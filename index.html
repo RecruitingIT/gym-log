@@ -1314,7 +1314,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
     function complete(x){return String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
     function firstPending(){return ex.sets.find(function(x){return x.ok===false;});}
-    function incomplete(){if(prescribed)return !!firstPending()&&!complete(firstPending());return ex.sets.some(function(x){return x.ok===false&&!complete(x);});}
+    function incomplete(){return !!firstPending()&&!complete(firstPending());}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(prescribed?complete(x):(x.w||x.r))});}
     function confirmSingleSet(onDone,onAnother){
       var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Only one set?'});
@@ -1361,12 +1361,12 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     function startSet(){ex.active=true;
       if(prescribed){if(pending()){var next=firstPending();if(!complete(next))return;next.ok=true;saveSession(key);startRest();render();return;}if(ex.sets.length>=ex.plannedSets)return;while(ex.sets.length<ex.plannedSets)ex.sets.push({w:'',r:'',e:0,ok:false});saveSession(key);render();return;}
-      if(pending()){ex.sets.forEach(function(x){if(x.ok===false&&complete(x))x.ok=true;});saveSession(key);startRest();render();return;}
+      if(pending()){var next=firstPending();if(!complete(next))return;next.ok=true;saveSession(key);startRest();render();return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw){var field=rw.querySelector('.set-value');if(field)field.focus();}return;}
       var prev=ex.sets[ex.sets.length-1];
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
-      var base=prev?{w:prev.w,r:prev.r,e:0}:prs?{w:prs.w,r:prs.r,e:0}:(last&&last.sets[0]?{w:conv(last.sets[0].w,last.unit,u),r:last.sets[0].r,e:0}:{w:'',r:'',e:0});
+      var base={w:'',r:'',e:0};
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;x.w='';x.r='';x.e=0;saveSession(key);render();}});
     function refreshBtns(){
@@ -1374,8 +1374,8 @@ function exCard(root,ses,key,tk,u,day,ex){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
       if(prescribed){var started=ex.sets.length>0,finished=started&&!pd&&ex.sets.length>=ex.plannedSets;addBtn.textContent=!started?'Start':finished?'Add set':'Enter';addBtn.disabled=finished||(pd&&incomplete());addBtn.className=(!started||(!finished&&!addBtn.disabled))?'btn pri':'btn';submitBtn.style.display=started?'':'none';submitBtn.disabled=!en;submitBtn.className='subbtn'+(finished?' on':'');card.classList.toggle('planned-submit-ready',finished);return;}
-      addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':ex.sets.length&&!pd?'btn add-set-outline':'btn';
-      submitBtn.style.display=any?'':'none';
+      addBtn.textContent=pd?'Enter':ex.sets.length?'Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':ex.sets.length&&!pd?'btn add-set-outline':!ex.sets.length?'btn pri':'btn';
+      submitBtn.style.display=ex.sets.length?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
     }
     card.appendChild(submitBtn);
@@ -1384,7 +1384,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' reps':'Reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var locked=!!prescribed&&s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
+      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var locked=s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value)+' '+(field==='w'?u:'reps');s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
@@ -1527,8 +1527,8 @@ function submitSessionButton(root,ses,key,day){
 }
 
 document.addEventListener('click',function(e){
-  if(tab!=='today'||!ready||!app.contains(e.target)||e.target.closest('.active-exercise'))return;
-  var g=getSession(todayKey(),todayDay()),ex=activeExercise(g.ses);
+  if((tab!=='today'&&tab!=='log')||!ready||!app.contains(e.target)||e.target.closest('.active-exercise'))return;
+  var tk=todayKey(),ak=tk+'-adhoc';if(!S.sessions[ak]&&S.sessions[tk]&&isAdHoc(S.sessions[tk])&&!S.sessions[tk].deleted&&!S.sessions[tk].sessionSubmitted)ak=tk;var g=tab==='today'?getSession(tk,todayDay()):{key:ak,ses:S.sessions[ak]};if(!g.ses)return;var ex=activeExercise(g.ses);
   if(!ex||!ex.sets.length||ex.sets.some(function(x){return x.ok!==false||String(x.w??'').trim()!==''||String(x.r??'').trim()!==''||Number(x.e)>0;}))return;
   ex.sets=[];ex.active=false;saveSession(g.key);stopRest();
   e.preventDefault();e.stopPropagation();render();
