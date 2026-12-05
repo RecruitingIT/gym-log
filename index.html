@@ -2030,7 +2030,7 @@ function viewPlan(){
     var n=h('select',{class:'sel'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));exOptions(n);
     n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
-    var trigger=h('button',{class:'sel',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
+    var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal;text-align:center;cursor:pointer'});
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
     function addSelected(name){name=name.trim();if(!name)return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}
     attachExerciseWheel(n,trigger,'Choose an exercise',function(){if(n.value==='__other'){cust.style.display='block';customAdd.style.display='';}else addSelected(n.value);},cust);
