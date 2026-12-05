@@ -1579,11 +1579,6 @@ function viewTrainingPlan(){
     }});
     card.appendChild(h('div',{class:'training-start-row'},[h('label',{for:'training-start-day',text:'Select start day'}),startSelect]));
   }
-  var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
-  if(d.days.length===7)card.appendChild(h('div',{class:'training-recovery-row'},[
-    h('span',{text:'Include Active Recovery days?'}),
-    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;redraw();var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
-  ]));
   root.appendChild(card);
   card=h('div',{class:'card'});
   card.appendChild(workoutTiming(d,function(t,c){d.duration=t;d.cardioMinutes=c;redraw();}));
@@ -1659,7 +1654,10 @@ function viewTrainingPreview(){
     p.ex.forEach(function(x){details.appendChild(h('div',{class:'pe'},[h('div',{text:x[0]}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     preview.appendChild(details);
   });
-  if(recoveryOn)preview.appendChild(h('div',{class:'note',text:'Active recovery days are included where appropriate. You can edit exercises after implementing.'}));
+  if(d.days.length===7)preview.appendChild(h('div',{class:'training-recovery-row'},[
+    h('span',{text:'Include Active Recovery days?'}),
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;var y=window.scrollY;render();window.scrollTo(0,y);var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
+  ]));
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
   map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
