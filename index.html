@@ -1858,7 +1858,7 @@ function viewTrainingPreview(){
   var actions=h('div',{class:'row training-preview-actions'});
   actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
   actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
-    var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
+    var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
       S.plan=clone(plan);S.settings.scheduleAuto=false;saveSettings();lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
