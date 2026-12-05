@@ -464,7 +464,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-welcome .welcome-brand{font-family:'Gerion',sans-serif;font-weight:400;font-size:clamp(38px,12vw,58px);line-height:1.1;color:var(--acc2);margin:5px 0 14px}
 .registration-welcome .welcome-copy{font-size:18px;color:var(--txt);line-height:1.4}
 .registration-field{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,var(--cardA),var(--cardB))}
-.registration-fields.registration-tile{padding:16px!important;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cardA),var(--cardB))}.registration-welcome .welcome-brand>div:first-child{color:#FAA944}.registration-welcome .welcome-brand>div:last-child{color:#DCE6F1}.registration-welcome .welcome-brand>div{line-height:.85}.registration-wheel-trigger{box-sizing:border-box;max-width:100%;font-size:16px}.anchored-weight-wheel>.weight-wheel-option:not(:last-child){border-bottom:1px solid rgba(255,255,255,.09)}.registration-field label{display:block;font-size:17px;color:var(--txt);margin:0 0 8px}
+.registration-fields.registration-tile{padding:16px!important;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cardA),var(--cardB))}.registration-welcome .welcome-brand>div:first-child{color:#FAA944}.registration-welcome .welcome-brand>div:last-child{color:#DCE6F1}.registration-welcome .welcome-brand>div{line-height:.85}.registration-fields.registration-tile .registration-field{margin:14px 0}.registration-wheel-trigger{box-sizing:border-box;max-width:100%;font-size:16px}.anchored-weight-wheel>.weight-wheel-option:not(:last-child){border-bottom:1px solid rgba(255,255,255,.09)}.registration-field label{display:block;font-size:17px;color:var(--txt);margin:0 0 8px}
 .registration-field select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:10px 34px 10px 12px;border:1px solid var(--acc);border-radius:9px;background:var(--inp);color:var(--txt);font:inherit;font-size:16px;text-align:left;color-scheme:dark}
 .registration-field select option{background:var(--inp);color:var(--txt)}
 .registration-select-wrap{position:relative}
@@ -999,7 +999,7 @@ function cloudCard(card){
       function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'flex':'none';}
       if(!recovery)section.appendChild(h('div',{class:'registration-welcome'},[
         h('div',{class:'welcome-prefix',text:'WELCOME TO'}),
-        h('div',{class:'welcome-brand',style:'font-size:clamp(44px,13vw,64px);text-align:center;padding-bottom:16px'},[h('div',{text:'GYM'}),h('div',{text:'LOG'})]),
+        h('div',{class:'welcome-brand',style:'font-size:clamp(44px,13vw,64px);text-align:center;padding-bottom:28px'},[h('div',{text:'GYM'}),h('div',{text:'LOG'})]),
         h('div',{class:'welcome-copy',text:'Just need these bits from you:'})
       ]));
       if(!recovery)fields.forEach(function(f){
