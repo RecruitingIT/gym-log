@@ -2300,7 +2300,7 @@ function viewMuscleMap(){
     root.appendChild(h('div',{class:'mmap-date-nav'},[
       h('button',{text:'‹',ariaLabel:'Previous day',onclick:function(){muscleDateKey=shiftKey(muscleDateKey,-1);render();}}),
       h('div',{class:'mmap-date-label',text:'▦  '+fmt(selected)}),
-      h('button',{text:'›',ariaLabel:'Next day',disabled:selected>=todayKey(),onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}})
+      (function(){var next=h('button',{text:'›','aria-label':'Next day',onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}});next.disabled=selected>=todayKey();return next;})()
     ]));
   }else{
     root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Week commencing '+weekStart.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Previous 14 days ending '+fmt(selected)}));
