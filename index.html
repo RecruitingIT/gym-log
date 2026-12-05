@@ -595,7 +595,7 @@ var LIB={
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc'};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true};
 var SCHEMES={
  coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -739,7 +739,7 @@ function saveSettings(){
     
   },350);
 }
-function mergeSettings(o){S.settings=Object.assign({},clone(DEF_SET),o||{});}
+function mergeSettings(o){S.settings=Object.assign({},clone(DEF_SET),{scheduleAuto:false},o||{});}
 function loadLocal(){
   var p=lsGet('gl-plan');if(p){try{S.plan=JSON.parse(p)}catch(e){}}
   var st=lsGet('gl-settings');if(st){try{mergeSettings(JSON.parse(st))}catch(e){}}
