@@ -241,7 +241,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 /* Schedule navigation and bottom training action. */
 .schedule-page{display:flex;flex-direction:column;min-height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 #app:has(.schedule-page){padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-.schedule-day{background:#FAA944;color:#19365D;border-radius:16px;padding:10px 8px}
+.schedule-day{background:#D39145;color:#19365D;border-radius:16px;padding:10px 8px}
 .schedule-day .pg{background:#24497C;color:#DCE6F1;border-color:#24497C}
 .schedule-day .dot{background:#19365D55}.schedule-day .dot.on{background:#19365D}
 .schedule-page>.card{margin-bottom:0}
@@ -1841,8 +1841,8 @@ function viewPlan(){
     h('button',{class:'pg',text:'›',onclick:function(){go(1)}})]));
   var sx=0,sy=0,swiping=false;
   root.addEventListener('touchstart',function(e){swiping=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
-  root.addEventListener('touchmove',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-exercise')||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*2)swiping=true;if(swiping&&e.cancelable)e.preventDefault();},{passive:false});
-  root.addEventListener('touchend',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-exercise'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){if(e.cancelable)e.preventDefault();go(dx<0?1:-1);}swiping=false;},{passive:false});
+  root.addEventListener('touchmove',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-dragging, input:not([readonly]), select, textarea')||e.touches.length!==1)return;var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)*2)swiping=true;if(swiping&&e.cancelable)e.preventDefault();},{passive:false});
+  root.addEventListener('touchend',function(e){if(S.settings.scheduleAuto||e.target.closest('.schedule-dragging, input:not([readonly]), select, textarea'))return;var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2){if(e.cancelable)e.preventDefault();go(dx<0?1:-1);}swiping=false;},{passive:false});
   [planDay].forEach(function(d){
     var editing=scheduleEditDay===d;
     var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
