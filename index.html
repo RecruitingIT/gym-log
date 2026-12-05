@@ -556,6 +556,8 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .training-plan-page.compact>.training-muscle-tile .training-grid .sg{height:var(--duration-button-height,32px);min-height:0;padding:0 4px}
 
 .btn.adhoc-cardio-later{background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);border:1px solid #FAA944}.btn.adhoc-cardio-later:active{background:var(--cardB)}.btn.pri.adhoc-add-ex-primary{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff}
+
+.adhoc-workout .session-between .btn.adhoc-next-start,.adhoc-workout .btn.adhoc-next-start{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff;font-weight:600}.adhoc-workout.session-between>.exercise-next .btn:not(.adhoc-next-start){background:linear-gradient(135deg,var(--cardA),var(--cardB));color:var(--txt)}
 </style>
 </head>
 <body>
@@ -1443,7 +1445,7 @@ function viewLog(){
   var ses=S.sessions[key];ses.source='adhoc';
   if(!ses.exercises)ses.exercises=[];
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){(e.sets||[]).forEach(function(x){if(x.w)x.w=conv(x.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
-  var root=h('div',{class:'ctr'});
+  var root=h('div',{class:'ctr adhoc-workout'});
   root.appendChild(h('h1',{class:'bigh',text:'WORKOUT TRACKER'}));
   root.appendChild(h('div',{class:'dayban',style:'justify-content:center;padding:14px 8px'},[h('div',{class:'dtxt'},[
     h('span',{class:'dd',text:now.toLocaleDateString('en-GB',{weekday:'long'})}),
@@ -1451,7 +1453,11 @@ function viewLog(){
   root.appendChild(h('div',{class:'sub',text:'Ad-hoc workout · independent of your schedule'}));
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
-  root.appendChild(addExTile(ses,key,(ses.cardioChoice==='no'||ses.cardioChoice==='later')&&!cardiosOf(ses).some(function(c){return c.min||c.dist;})));
+  var nextStart=Array.from(root.querySelectorAll('.exercise-ready .btn')).find(function(btn){return btn.textContent.trim().toLowerCase()==='start'&&!btn.disabled;});
+  var cardioPending=ses.cardioChoice==='yes'&&!ses.cardioDone&&(ses.cardioStarted||cardiosOf(ses).some(function(c){return c.min||c.dist;}));
+  var canAdvance=!activeExercise(ses)&&!cardioPending;
+  if(canAdvance&&nextStart)nextStart.classList.add('adhoc-next-start');
+  root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone)));
   var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
   saveDaily.disabled=!ses.exercises.length;
   var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
