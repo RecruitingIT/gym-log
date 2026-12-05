@@ -1625,9 +1625,9 @@ function workoutTiming(p,onChange){
   return h('div',{class:'workout-timing'},[fld('Workout duration',choices),fld('Cardio / Weights split',h('div',{},[label,split]))]);
 }
 function timingText(p){return p.duration==null?'':p.duration+' min · Cardio '+p.cardioMinutes+' min · Weights '+(p.duration-p.cardioMinutes)+' min';}
+function orderedTrainingWeek(d){var start=Math.max(0,DAYS.indexOf(d.startDay||'Mon'));return DAYS.slice(start).concat(DAYS.slice(0,start));}
 function trainingDays(d){
-  var start=Math.max(0,DAYS.indexOf(d.startDay||(d.days.indexOf(todayDay())>=0?todayDay():DAYS.find(function(day){return d.days.indexOf(day)>=0;})||'Mon')));
-  var ordered=DAYS.slice(start).concat(DAYS.slice(0,start));
+  var ordered=orderedTrainingWeek(d);
   return d.mode==='custom'?ordered.filter(function(day){return d.days.indexOf(day)>=0;}):ordered.slice(0,Number(d.mode));
 }
 function buildTrainingPlan(d){
@@ -1704,7 +1704,7 @@ function viewTrainingPlan(){
   if(startChoices.length){
     if(startChoices.indexOf(d.startDay)<0)d.startDay=null;
     var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select'+(d.startDay?' start-day-selected':''),text:d.startDay?FULL[d.startDay]:'Starting Day',onclick:function(){
-        var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||todayDay()));
+        var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||'Mon'));
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel start-day-wheel',role:'group','aria-label':'Select start day'});
         wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-2*step,window.innerHeight-5*step-4))+'px;width:'+rect.width+'px;height:'+5*step+'px;padding:'+2*step+'px 0';
@@ -1727,6 +1727,7 @@ function viewTrainingPlan(){
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
     }});
     card.appendChild(h('div',{class:'training-start-row'},[startSelect]));
+    if(d.startDay)card.appendChild(h('div',{style:'text-align:center;margin-top:5px'},[h('button',{type:'button',text:'Clear start day',style:'background:none;border:0;color:var(--mut);font-size:12px;padding:4px 8px;cursor:pointer',onclick:function(){d.startDay=null;redraw();}})]));
   }
   root.appendChild(card);
   card=h('div',{class:'card'});
@@ -1832,7 +1833,7 @@ function viewTrainingPreview(){
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   var standardDay=DAYS.map(function(day){return plan[day];}).find(function(p){return p.duration!=null&&p.title!=='Active recovery';});
   if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Rest days':'')}));
-  DAYS.forEach(function(day){
+  orderedTrainingWeek(d).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
     if(p.title==='Active recovery')details.appendChild(h('div',{class:'small',text:timingText(p)}));
