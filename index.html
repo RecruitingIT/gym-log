@@ -1711,7 +1711,7 @@ function viewTrainingPlan(){
       if(page&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)page.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});
     }
     if(trainingBuiltSignature===signature){reveal();return;}
-    var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label','aria-label':'BUILDING YOUR WORKOUT'},[h('span',{text:'BUILDING'}),h('span',{text:'YOUR WORKOUT'})])]);
+    var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label','aria-label':'BUILDING YOUR WORKOUT'},[h('span',{text:'BUILDING'}),h('span',{text:'YOUR'}),h('span',{text:'WORKOUT'})])]);
     appNode.inert=true;appNode.classList.add('training-build-dim');document.body.appendChild(overlay);
     setTimeout(function(){
       overlay.remove();appNode.inert=false;appNode.classList.remove('training-build-dim');trainingBuiltSignature=signature;reveal();
