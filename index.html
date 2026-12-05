@@ -399,6 +399,7 @@ html:has(#app>.homewrap),body:has(#app>.homewrap){height:100%;height:100dvh;over
 #app>.home-account{flex:none}
 .weekly-preview-heading{font-size:23px;line-height:1.2;font-weight:750}
 .weekly-preview-heading{margin-bottom:5px}
+details.training-preview.empty-training-day{opacity:.48;filter:grayscale(1)}
 .weekly-preview-timing{font-size:16px;color:var(--mut);margin-bottom:12px}
 .training-plan-preview-page .training-preview details .pe,.training-plan-preview-page .training-preview details .pe .small{color:#FAA944}
 #app:has(>.schedule-page){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -1791,7 +1792,7 @@ function viewManualPreview(){
   var root=h('div',{class:'training-plan-preview-page'}),plan={},preview=h('div',{class:'card training-preview'});
   root.appendChild(h('h1',{text:'Weekly Training Plan'}));
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
-  DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'});
+  DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     var groups=Array.from(new Set(p.ex.map(function(x){return muscleGroup(x[0]);}).filter(function(g){return g&&g!=='Other'&&g!=='Custom';})));
     details.appendChild(h('summary',{text:FULL[day]+' · '+(!p.ex.length?'Rest day':groups.length?groups.join(', '):'Strength training')}));
     if(p.duration!=null)details.appendChild(h('div',{class:'small',text:timingText(p)}));
@@ -1831,8 +1832,8 @@ function viewTrainingPreview(){
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   var standardDay=DAYS.map(function(day){return plan[day];}).find(function(p){return p.duration!=null&&p.title!=='Active recovery';});
   if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Rest days':'')}));
-  DAYS.filter(function(day){return trainingDays(d).indexOf(day)>=0;}).forEach(function(day){
-    var p=plan[day], details=h('details',{class:'training-preview'});
+  DAYS.forEach(function(day){
+    var p=plan[day], details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
     if(p.title==='Active recovery')details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:p.title==='Active recovery'?'Easy walking or mobility; no scheduled weights.':'No scheduled weights.'}));
