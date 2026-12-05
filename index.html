@@ -276,6 +276,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .training-weekdays .sg{min-width:0;width:100%;padding:10px 0;font-size:clamp(14px,3.9vw,16px)}
 .btn:disabled{opacity:.42;cursor:default;filter:grayscale(1)}
+.btn.pin-save:disabled{opacity:1;filter:none;background:#95602F;border-color:#95602F;color:#251603;cursor:default}
 .effort-dialog .card{width:min(360px,100%);text-align:center}
 .effort-spectrum{display:grid;gap:6px;margin:14px 0}
 .effort-spectrum .eff{width:100%;min-height:44px;font-size:18px}
@@ -800,6 +801,11 @@ function knownEmail(email,save){
 }
 function needsPin(){return cloud.user&&!cloud.user.user_metadata?.gym_log_pin_set;}
 function pinInput(label){return h('input',{type:'password',inputmode:'numeric',maxlength:'6',autocomplete:'off',placeholder:label});}
+function bindPinSave(button,p,q,old){
+  button.classList.add('pin-save');
+  function check(){var valid=/^[0-9]{6}$/.test(p.value)&&p.value===q.value&&!/^(.)\1{5}$/.test(p.value)&&!['123456','654321','012345','123123','121212'].includes(p.value)&&(!old||(/^[0-9]{6}$/.test(old.value)&&old.value!==p.value));button.disabled=!valid;}
+  [p,q,old].filter(Boolean).forEach(function(field){field.addEventListener('input',check);field.addEventListener('change',check);});check();
+}
 function pinMatchRow(p,q){
   var warning=h('span',{class:'note',role:'status','aria-live':'polite',style:'color:#ff9292;font-size:14px;flex:1;min-width:0'});
   function check(){var mismatch=/^[0-9]{6}$/.test(p.value)&&/^[0-9]{6}$/.test(q.value)&&p.value!==q.value;warning.textContent=mismatch?"PINs don't match":'';q.setAttribute('aria-invalid',String(mismatch));return mismatch;}
@@ -816,7 +822,7 @@ function pinSetup(card){
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
     try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
-  }});card.appendChild(b);
+  }});bindPinSave(b,p,q);card.appendChild(b);
 }
 function deleteAccountPanel(card){
   var panel=h('div',{style:'margin-top:auto;border-top:1px solid var(--line);padding-top:14px'});
@@ -893,6 +899,7 @@ function changePinPanel(card){
       try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
     }});
     [[old,'Current PIN'],[p,'New PIN'],[q,'Confirm new PIN']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
+    bindPinSave(save,p,q,old);
     box.appendChild(h('div',{class:'row',style:'margin-top:14px'},[cancel,save]));box.appendChild(msg);
   }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
 }
