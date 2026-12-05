@@ -1975,7 +1975,7 @@ function viewPlan(){
     var customAdd=h('button',{class:'btn pri',text:'Add custom exercise',style:'display:none;width:100%;margin-top:6px',onclick:function(){addSelected(cust.value);}});
     cust.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addSelected(cust.value);}});
     if(editing||!hasWorkout){
-      var addTile=h('div',{class:'schedule-add-tile'},[trigger,cust,customAdd]);card.appendChild(addTile);
+      if(manualDay){trigger.style.marginTop='12px';card.appendChild(trigger);card.appendChild(cust);card.appendChild(customAdd);}else{var addTile=h('div',{class:'schedule-add-tile'},[trigger,cust,customAdd]);card.appendChild(addTile);}
     }
     root.appendChild(card);
   });
