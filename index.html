@@ -285,6 +285,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .effort-spectrum [aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-5px}
 .effort-anchor-overlay{position:fixed;inset:0;z-index:110;background:transparent}
 .effort-anchor-menu{position:fixed;display:grid;margin:0;padding:0;box-shadow:0 4px 16px #0007;border-radius:9px}
+.effort-spectrum.effort-anchor-menu{background:transparent;box-shadow:none}.effort-spectrum.effort-anchor-menu .eff{box-shadow:0 3px 8px #0005}
 .effort-anchor-menu .eff{min-height:0;height:100%;padding:0;font-size:13px;border-radius:9px}
 .set-value{min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;background:var(--inp);color:var(--txt);font:inherit;padding:9px 2px;cursor:pointer;text-align:center}
 .set.entered .set-value{opacity:.5}
@@ -1305,8 +1306,9 @@ function exCard(root,ses,key,tk,u,day,ex){
         var rect=eb.getBoundingClientRect();
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
-        var height=rect.height,gap=3;
-        spectrum.style.cssText='left:'+rect.left+'px;top:'+(rect.top-2*(height+gap))+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
+        var gap=9,height=Math.min(Math.max(rect.height,44),Math.floor((window.innerHeight-16-4*gap)/5));
+        var top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
+        spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
         function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');eb.focus({preventScroll:true});}
         function escape(e){if(e.key==='Escape')close();}
         EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label,onclick:function(){s.e=rating;eb.className='eff e'+rating;eb.textContent=label;s.ok=false;saveSession(key);updN();refreshBtns();close();}}));});
