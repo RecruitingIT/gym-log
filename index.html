@@ -1826,6 +1826,20 @@ function savedPlanDialog(title,build){
   card.appendChild(h('h3',{text:title}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
 function editSavedPlan(item,source){
+  if(!item){
+    var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Workout name',maxlength:'80'});
+    savedPlanDialog('',function(card,close){
+      card.appendChild(fld('Workout name',workoutName));
+      snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:x[0]}));});
+      var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
+        var name=workoutName.value.trim();if(!name)return;
+        snapshot.title=name;delete snapshot.cleared;
+        var list=savedPlans().slice();list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name,plan:snapshot});persistSavedPlans(list);close();render();
+      }});
+      function check(){save.disabled=!workoutName.value.trim();}workoutName.addEventListener('input',check);check();
+      card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    });return;
+  }
   var p=clone(item?item.plan:source), name=h('input',{type:'text',value:item?item.name:p.title,placeholder:'Session name',maxlength:'80'});
   savedPlanDialog(item?'Edit saved session':'Save daily plan',function(card,close){
     card.appendChild(fld('Session name',name));
