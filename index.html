@@ -564,6 +564,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .btn.adhoc-cardio-later{background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);border:1px solid #FAA944}.btn.adhoc-cardio-later:active{background:var(--cardB)}.btn.pri.adhoc-add-ex-primary{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff}
 
 .adhoc-workout .session-between .btn.adhoc-next-start,.adhoc-workout .btn.adhoc-next-start{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff;font-weight:600}.adhoc-workout.session-between>.exercise-next .btn:not(.adhoc-next-start){background:linear-gradient(135deg,var(--cardA),var(--cardB));color:var(--txt)}
+.mmap-date-nav button:disabled{opacity:.35;filter:grayscale(1);cursor:default}
 </style>
 </head>
 <body>
@@ -2130,7 +2131,7 @@ function viewMuscleMap(){
     root.appendChild(h('div',{class:'mmap-date-nav'},[
       h('button',{text:'‹',ariaLabel:'Previous day',onclick:function(){muscleDateKey=shiftKey(muscleDateKey,-1);render();}}),
       h('div',{class:'mmap-date-label',text:'▦  '+fmt(selected)}),
-      h('button',{text:'›',ariaLabel:'Next day',onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}})
+      h('button',{text:'›',ariaLabel:'Next day',disabled:selected>=todayKey(),onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}})
     ]));
   }else{
     root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Week commencing '+weekStart.toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Previous 14 days ending '+fmt(selected)}));
