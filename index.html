@@ -800,12 +800,19 @@ function knownEmail(email,save){
 }
 function needsPin(){return cloud.user&&!cloud.user.user_metadata?.gym_log_pin_set;}
 function pinInput(label){return h('input',{type:'password',inputmode:'numeric',maxlength:'6',autocomplete:'off',placeholder:label});}
+function pinMatchRow(p,q){
+  var warning=h('span',{class:'note',role:'status','aria-live':'polite',style:'color:#ff9292;font-size:14px;flex:1;min-width:0'});
+  function check(){var mismatch=/^[0-9]{6}$/.test(p.value)&&/^[0-9]{6}$/.test(q.value)&&p.value!==q.value;warning.textContent=mismatch?"PINs don't match":'';q.setAttribute('aria-invalid',String(mismatch));return mismatch;}
+  [p,q].forEach(function(field){field.addEventListener('input',check);field.addEventListener('change',check);});
+  return h('div',{style:'display:flex;align-items:center;gap:10px'},[q,warning]);
+}
 function pinSetup(card){
   var p=pinInput('Create six-digit PIN'),q=pinInput('Confirm PIN');
   card.appendChild(h('div',{class:'ex-n',text:'Create your Gym Log PIN'}));
   card.appendChild(h('div',{class:'note',text:cloud.user?.user_metadata?.gym_log_pin_set?'You can reuse your previous six-digit PIN or choose a new one.':'Use six digits to sign in next time.'}));
-  [[p,'Create six-digit PIN'],[q,'Confirm PIN']].forEach(function(pair){var field=pair[0];field.placeholder='';field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';card.appendChild(h('label',{style:'display:block;margin:16px 0',class:'note'},[pair[1],field]));});
+  [[p,'Create six-digit PIN'],[q,'Confirm PIN']].forEach(function(pair){var field=pair[0];field.placeholder='';field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';card.appendChild(h('label',{style:'display:block;margin:16px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
   var b=h('button',{class:'btn pri',style:'margin-top:8px;align-self:flex-start;width:auto;min-width:112px',text:'Save PIN',onclick:async function(){
+    if(/^[0-9]{6}$/.test(p.value)&&/^[0-9]{6}$/.test(q.value)&&p.value!==q.value){q.focus();return;}
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
     try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
@@ -881,11 +888,11 @@ function changePinPanel(card){
       if(!/^[0-9]{6}$/.test(old.value)||!/^[0-9]{6}$/.test(p.value)){error('Enter a valid six-digit current and new PIN.');return;}
       if(p.value===old.value){error("Your new PIN can't be the same as your current one.");return;}
       if(/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){error('This PIN is too easy to guess. Please choose a more secure six-digit PIN.');return;}
-      if(p.value!==q.value){error('Your new PINs do not match.');return;}
+      if(p.value!==q.value){if(!/^[0-9]{6}$/.test(q.value))error('Confirm your six-digit PIN.');else{error('');q.focus();}return;}
       save.disabled=true;cancel.disabled=true;msg.textContent='';
       try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
     }});
-    [[old,'Current PIN'],[p,'New PIN'],[q,'Confirm new PIN']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field]));});
+    [[old,'Current PIN'],[p,'New PIN'],[q,'Confirm new PIN']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
     box.appendChild(h('div',{class:'row',style:'margin-top:14px'},[cancel,save]));box.appendChild(msg);
   }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
 }
