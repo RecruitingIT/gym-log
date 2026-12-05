@@ -1695,7 +1695,8 @@ function viewManualPreview(){
   root.appendChild(h('h1',{text:'Weekly Training Plan'}));
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'});
-    details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
+    var groups=Array.from(new Set(p.ex.map(function(x){return muscleGroup(x[0]);}).filter(function(g){return g&&g!=='Other'&&g!=='Custom';})));
+    details.appendChild(h('summary',{text:FULL[day]+' · '+(!p.ex.length?'Rest day':groups.length?groups.join(', '):'Strength training')}));
     if(p.duration!=null)details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:'No scheduled weights.'}));
     scheduledRounds(p).forEach(function(e){details.appendChild(h('div',{class:'pe',text:e.name+(e.round>1?' · Round '+e.round:'')}));});
