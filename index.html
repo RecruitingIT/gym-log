@@ -1974,8 +1974,20 @@ function viewPlan(){
   var modeLabel=h('span',{text:''});
   var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');}},[modeLabel]);
   var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
-  actions.appendChild(modeSwitch);actions.appendChild(build);root.appendChild(actions);
-  function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.textContent=intact?'BUILD A DIFFERENT PLAN':'BUILD TRAINING PLAN';build.hidden=!auto&&!intact;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
+  var weekly=h('button',{class:'training-action',text:'WEEKLY PREVIEW',onclick:function(){
+    savedPlanDialog('Weekly preview',function(panel,close){
+      panel.style.maxHeight='85vh';panel.style.overflowY='auto';
+      DAYS.forEach(function(day){var p=planFor(day),details=h('details',{class:'training-preview'});
+        details.appendChild(h('summary',{text:FULL[day]+' · '+(p.ex.length?(p.title==='Rest day'?'Custom workout':p.title):p.title)}));
+        if(!p.ex.length)details.appendChild(h('div',{class:'note',text:'No scheduled weights.'}));
+        scheduledRounds(p).forEach(function(e){details.appendChild(h('div',{class:'pe',text:e.name+(e.round>1?' · Round '+e.round:'')}));});
+        panel.appendChild(details);
+      });
+      panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Close',onclick:close})]));
+    });
+  }});
+  actions.appendChild(modeSwitch);actions.appendChild(build);actions.appendChild(weekly);root.appendChild(actions);
+  function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.textContent=intact?'BUILD A DIFFERENT PLAN':'BUILD TRAINING PLAN';build.hidden=!auto&&!intact;weekly.hidden=auto||intact;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
   root.addEventListener('change',applyMode);applyMode();
   return root;
 }
