@@ -593,6 +593,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 @media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
 .implement-plan-dialog .card{padding-top:12px}.implement-plan-dialog .card h3{margin-top:0}
 .set.future-set .set-value,.set.future-set .eff{opacity:.45;cursor:default;outline:none;border-color:var(--line)}
+.planned-submit-ready .planned-exercise-target{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1369,7 +1370,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     function refreshBtns(){
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
 
-      if(prescribed){var started=ex.sets.length>0,finished=started&&!pd&&ex.sets.length>=ex.plannedSets;addBtn.textContent=!started?'Start':finished?'Add set':'Enter';addBtn.disabled=finished||(pd&&incomplete());addBtn.className=(!started||(!finished&&!addBtn.disabled))?'btn pri':'btn';submitBtn.style.display=started?'':'none';submitBtn.disabled=!en;submitBtn.className='subbtn'+(finished?' on':'');return;}
+      if(prescribed){var started=ex.sets.length>0,finished=started&&!pd&&ex.sets.length>=ex.plannedSets;addBtn.textContent=!started?'Start':finished?'Add set':'Enter';addBtn.disabled=finished||(pd&&incomplete());addBtn.className=(!started||(!finished&&!addBtn.disabled))?'btn pri':'btn';submitBtn.style.display=started?'':'none';submitBtn.disabled=!en;submitBtn.className='subbtn'+(finished?' on':'');card.classList.toggle('planned-submit-ready',finished);return;}
       addBtn.textContent=pd&&!incomplete()?'Enter':ex.sets.length?'+ Add set':'Start';addBtn.disabled=incomplete();addBtn.className=pd&&!incomplete()?'btn pri':ex.sets.length&&!pd?'btn add-set-outline':'btn';
       submitBtn.style.display=any?'':'none';
       var on=en&&!pd;submitBtn.disabled=!on;submitBtn.className='subbtn'+(on?' on':'');
