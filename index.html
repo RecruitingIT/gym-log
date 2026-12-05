@@ -2004,7 +2004,8 @@ function viewPlan(){
     function askClear(label,days){
       panel.replaceChildren(h('h3',{text:'Are you sure?',style:'text-align:center'}),h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:label,onclick:function(){clear(days);}}),h('button',{class:'btn',text:'Cancel',onclick:close})]));
     }
-    panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:'Clear day',style:'flex:1;min-width:0',onclick:function(){askClear('Clear day',[planDay]);}}),h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
+    var clearDayButton=h('button',{class:'btn pri',text:'Clear day',style:'flex:1;min-width:0',onclick:function(){askClear('Clear day',[planDay]);}});clearDayButton.disabled=!planFor(planDay).ex.length&&!(planFor(planDay).cardioMinutes>0);if(clearDayButton.disabled){clearDayButton.style.filter='grayscale(1)';clearDayButton.style.opacity='.38';}
+    panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px'},[clearDayButton,h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
     overlay.appendChild(panel);
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
@@ -2012,7 +2013,6 @@ function viewPlan(){
   function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null,!!p.cleared]);}
   function intactPlan(){var baseline=implementedPlan();return DAYS.some(function(d){var p=baseline[d];return p&&(p.duration!=null||p.cardioMinutes!=null||(p.ex||[]).length>0);})&&DAYS.every(function(d){return planSignature(planFor(d))===planSignature(baseline[d]||DEFAULT_PLAN[d]);});}
   var clearButton=h('button',{class:'btn schedule-clear',text:'Clear schedule',onclick:clearSchedule});
-  clearButton.disabled=!planFor(planDay).ex.length&&!(planFor(planDay).cardioMinutes>0);
   root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
