@@ -1084,9 +1084,20 @@ function exPicker(){
   n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
   exOptions(n);
   n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+  var trigger=h('button',{class:'sel',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
   var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
-  n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
-  return {sel:n,cust:cust,get:function(){return (n.value==='__other'?cust.value:n.value).trim();}};
+  trigger.addEventListener('click',function(){
+    var overlay=h('div',{class:'effort-anchor-overlay',role:'dialog','aria-modal':'true','aria-label':'Choose an exercise'});
+    var rect=trigger.getBoundingClientRect(),step=44,rows=Math.max(3,Math.min(7,Math.floor((window.innerHeight-16)/step))),height=rows*step;
+    var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',style:'position:fixed;left:'+Math.max(8,rect.left)+'px;top:'+Math.max(8,Math.min(rect.top-height/2+rect.height/2,window.innerHeight-height-8))+'px;width:'+Math.min(rect.width,window.innerWidth-16)+'px;height:'+height+'px;overflow-y:auto;touch-action:pan-y;scroll-snap-type:y proximity;border:1px solid var(--acc);border-radius:12px;background:var(--cardA);box-sizing:border-box'});
+    var options=Array.from(n.options).filter(function(o){return o.value;});
+    function close(){overlay.remove();trigger.setAttribute('aria-expanded','false');document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);}
+    function escape(e){if(e.key==='Escape'){close();trigger.focus();}}
+    options.forEach(function(o){var item=h('button',{class:'weight-wheel-option'+(o.value===n.value?' selected':''),type:'button',text:o.textContent,style:'height:44px;min-height:44px;font-family:Alatsi,sans-serif;white-space:normal;padding:0 8px',onclick:function(){n.value=o.value;trigger.textContent=o.textContent;cust.style.display=n.value==='__other'?'block':'none';close();if(n.value==='__other')cust.focus();else trigger.focus();}});wheel.appendChild(item);});
+    overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);trigger.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape);window.addEventListener('resize',close);
+    var selected=wheel.querySelector('.selected');if(selected)wheel.scrollTop=Math.max(0,selected.offsetTop-height/2+step/2);
+  });
+  return {sel:trigger,cust:cust,get:function(){return (n.value==='__other'?cust.value:n.value).trim();}};
 }
 /* shared Session Tracker pieces (used by Workouts and Log a Session) */
 function cardioCard(ses,key,tk,n,back,plannedMinutes){
