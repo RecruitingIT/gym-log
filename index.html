@@ -1005,7 +1005,13 @@ function cloudCard(card){
       if(!recovery)fields.forEach(function(f){
         var input=f[2]?h('select',{class:'sel',id:'registration-'+f[0]},[h('option',{value:'',text:({gender:'Select gender',age:'Select age bracket',location:'Select country',frequency:'Select training frequency'})[f[0]]}),...f[2].map(function(v){return v==='-----'?h('option',{value:'',text:'-----',disabled:true}):h('option',{value:v,text:v});})]):h('input',{type:'text',placeholder:'Country or region (or prefer not to say)',autocomplete:'country-name'});
         input.value=profile[f[0]]||'';input.addEventListener('input',function(){profile[f[0]]=input.value;updateComplete();});input.addEventListener('change',function(){profile[f[0]]=input.value;updateComplete();});
-        section.appendChild(h('div',{class:'registration-field'},[h('label',{for:'registration-'+f[0],text:f[1]}),h('div',{class:'registration-select-wrap'},[input])]));
+        var control=input;
+        if(f[2]){
+          var trigger=h('button',{class:'sel adhoc-ex-picker registration-wheel-trigger',type:'button',id:'registration-'+f[0]+'-trigger',text:input.options[input.selectedIndex>=0?input.selectedIndex:0].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;min-height:41px;text-align:center;border:1px solid var(--acc);cursor:pointer'});
+          attachExerciseWheel(input,trigger,f[1],function(){profile[f[0]]=input.value;updateComplete();});
+          control=trigger;
+        }
+        section.appendChild(h('div',{class:'registration-field'},[h('label',{for:control.id||'registration-'+f[0],text:f[1]}),h('div',{class:f[2]?'registration-wheel-wrap':'registration-select-wrap'},[control])]));
       });
       var cd=h('input',{type:'text',inputmode:'numeric',placeholder:'Enter code',autocomplete:'one-time-code',style:'margin-top:8px'});
       var send=h('button',{class:'btn pri',text:cloud.step==='code'?'Resend code':'SIGN IN',onclick:async function(){
