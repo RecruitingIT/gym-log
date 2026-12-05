@@ -920,7 +920,7 @@ function cloudCard(card){
     deleteAccountPanel(card);
     return;
   }else{
-    card.appendChild(h('div',{class:'note',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
+    card.appendChild(h('div',{class:'note',style:cloud.recovery?'':'color:#fff',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
 
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email',style:'flex:1;min-width:0'});
     var enter=h('button',{class:'btn pri',text:'Enter',onclick:async function(){
@@ -981,7 +981,7 @@ function cloudCard(card){
         if(send.disabled)return;if(!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))return;send.disabled=true;
         try{var r=await sb.auth.signInWithOtp({email:cloud.email,options:{shouldCreateUser:!recovery}});if(r.error)throw r.error;cloud.sentEmail=cloud.email;cloud.recovery=recovery;cloud.step='code';cloud.msg='';}catch(e){cloud.msg='Could not send the code. Check your email and try again.';}render();
       }});
-      if(cloud.step==='code'){verifyArea.appendChild(h('div',{class:'registration-code-guidance',text:'A code has been sent to you to verify your email address. Check spam and junk folders'}));send.className='btn registration-resend';verifyArea.appendChild(cd);
+      if(cloud.step==='code'){verifyArea.appendChild(h('div',{class:'registration-code-guidance',style:'color:#fff',text:'A code has been sent to you to verify your email address. Check spam and junk folders'}));send.className='btn registration-resend';verifyArea.appendChild(cd);
       verifyArea.appendChild(h('button',{class:'btn pri registration-confirm-code',text:'Verify code and sign in',style:'margin-top:8px',onclick:async function(){
         if((!recovery&&!fields.every(function(f){return String(profile[f[0]]||'').trim();}))||cloud.sentEmail!==cloud.email||!cd.value.trim()){cloud.msg='Request an email code and enter it first.';render();return;}
         try{var r=await sb.auth.verifyOtp({email:cloud.email,token:cd.value.trim(),type:'email'});if(r.error||!r.data||!r.data.user)throw new Error('Invalid code');
