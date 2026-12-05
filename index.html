@@ -1189,6 +1189,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.classList.add('exercise-ready');cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'CARDIO'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;if(Number(plannedMinutes)>0&&!ses.cardioPlanPrefilled){var total=Math.round(Number(plannedMinutes));var base=Math.floor(total/n),extra=total%n;arr.slice(0,n).forEach(function(c,i){if(!c.min&&!c.dist)c.min=String(base+(i<extra?1:0)||'');});ses.cardioPlanPrefilled=true;}saveSession(key);render();}}));return cc;}
     }
     var cdone=!!ses.cardioDone&&filled>0;
+    if(!cdone){cc.classList.add('active-cardio');cc.style.outline='2px solid var(--acc)';cc.style.outlineOffset='-2px';}
     if(back&&!cdone){
       cc.appendChild(h('button',{class:'rmx',text:'✕','aria-label':'Cancel cardio',onclick:function(){
         var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel cardio?'});
