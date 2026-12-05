@@ -1919,22 +1919,17 @@ function viewPlan(){
       exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'×':'⋮','aria-label':(manual?'Delete ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
     });
     card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
-    var n=h('select',{class:'sel',style:'margin-top:8px'});
-    n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
-    exOptions(n);
+    var n=h('select',{class:'sel'});
+    n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));exOptions(n);
     n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+    var trigger=h('button',{class:'sel',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
-    n.addEventListener('change',function(){cust.style.display=n.value==='__other'?'block':'none';if(n.value==='__other')cust.focus();});
-    function getName(){return (n.value==='__other'?cust.value:n.value).trim();}
-    var r=h('div',{class:'row',style:'margin-top:6px'});
-    var add=h('button',{class:'btn pri',text:'Add',onclick:function(){if(!getName())return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([getName(),3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}});
-    add.style.width='100%';r.appendChild(add);
+    function addSelected(name){name=name.trim();if(!name)return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}
+    attachExerciseWheel(n,trigger,'Choose an exercise',function(){if(n.value==='__other'){cust.style.display='block';customAdd.style.display='';}else addSelected(n.value);},cust);
+    var customAdd=h('button',{class:'btn pri',text:'Add custom exercise',style:'display:none;width:100%;margin-top:6px',onclick:function(){addSelected(cust.value);}});
+    cust.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addSelected(cust.value);}});
     if(editing||!hasWorkout){
-      if(scheduleAddOpen){
-        var addTile=h('div',{class:'schedule-add-tile'});
-        addTile.appendChild(n);addTile.appendChild(cust);addTile.appendChild(r);
-        card.appendChild(addTile);
-      }else card.appendChild(h('button',{class:'btn pri schedule-add-button',text:'Add exercise',onclick:function(){scheduleEditDay=d;scheduleAddOpen=true;render();}}));
+      var addTile=h('div',{class:'schedule-add-tile'},[trigger,cust,customAdd]);card.appendChild(addTile);
     }
     root.appendChild(card);
   });
