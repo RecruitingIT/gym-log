@@ -573,6 +573,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 
 html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #app input:not([readonly]),#app textarea:not([readonly]),#app [contenteditable="true"],.training-confirm input:not([readonly]),.training-confirm textarea:not([readonly]){-webkit-user-select:text;user-select:text}
+.training-start-row .training-start-select.start-day-selected{color:#FAA944!important}
 </style>
 </head>
 <body>
@@ -1643,7 +1644,7 @@ function viewTrainingPlan(){
   var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
   if(startChoices.length){
     if(startChoices.indexOf(d.startDay)<0)d.startDay=null;
-    var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select',text:d.startDay?FULL[d.startDay]:'Starting Day',onclick:function(){
+    var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select'+(d.startDay?' start-day-selected':''),text:d.startDay?FULL[d.startDay]:'Starting Day',onclick:function(){
         var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||todayDay()));
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel start-day-wheel',role:'group','aria-label':'Select start day'});
