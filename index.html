@@ -1815,7 +1815,6 @@ function viewPlan(){
   var root=h('div',{class:'schedule-page'});
   var hasPlan=!!(S.plan&&DAYS.some(function(d){return S.plan[d]&&Array.isArray(S.plan[d].ex)&&S.plan[d].ex.length>0;}));
   root.appendChild(h('div',{class:'schedule-heading-row'},[h('h1',{text:'Schedule'})]));
-  root.appendChild(h('div',{class:'sub',text:'Plan your training week. Complete scheduled sessions in Workouts.'}));
   if(!planDay)planDay=DAYS.indexOf(todayDay())>=0?todayDay():'Mon';
   function go(step){if(!step||S.settings.scheduleAuto)return;scheduleEditDay=null;scheduleAddOpen=false;planDay=DAYS[(DAYS.indexOf(planDay)+step+DAYS.length)%DAYS.length];render();window.scrollTo(0,0);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;var page=document.querySelector('.schedule-page');if(!page)return;var direction=step>0?1:-1;page.querySelectorAll('.schedule-workout,.schedule-day .pgd').forEach(function(el){el.animate([{transform:'translateX('+(direction*36)+'px)',opacity:.25},{transform:'translateX(0)',opacity:1}],{duration:250,easing:'cubic-bezier(.22,.75,.25,1)'});});}
   var dots=h('div',{class:'dots'});
