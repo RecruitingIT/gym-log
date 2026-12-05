@@ -1523,6 +1523,13 @@ function submitSessionButton(root,ses,key,day){
   }}));
 }
 
+document.addEventListener('click',function(e){
+  if(tab!=='today'||!ready||!app.contains(e.target)||e.target.closest('.active-exercise'))return;
+  var g=getSession(todayKey(),todayDay()),ex=activeExercise(g.ses);
+  if(!ex||!ex.sets.length||ex.sets.some(function(x){return x.ok!==false||String(x.w??'').trim()!==''||String(x.r??'').trim()!==''||Number(x.e)>0;}))return;
+  ex.sets=[];ex.active=false;saveSession(g.key);stopRest();
+  e.preventDefault();e.stopPropagation();render();
+},true);
 function viewToday(){
   var tk=todayKey(), td=todayDay(), u=U();
   selDay=td;
