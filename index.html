@@ -579,10 +579,10 @@ var EFF=[null,'Easy','Good','Hard','Grind','Fail'];
 var DEFAULT_PLAN={Mon:{title:'Rest day',ex:[]},Tue:{title:'Rest day',ex:[]},Wed:{title:'Rest day',ex:[]},Thu:{title:'Rest day',ex:[]},Fri:{title:'Rest day',ex:[]},Sat:{title:'Rest day',ex:[]},Sun:{title:'Rest day',ex:[]}};
 var LIB={
  'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Machine chest press','Pec deck'],
- 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Upright row','Shrugs'],
+ 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Shrugs'],
  'Biceps':['Dumbbell curl','Hammer curl','Preacher curl'],
  'Triceps':['Triceps pushdown','Overhead triceps extension'],
- 'Back':['Lat pulldown','Pull-ups','Rear delt fly'],
+ 'Back':['Lat pulldown','Pull-ups','Rear delt fly','Upright row'],
  'Legs':['Squat','Leg press','Quad extension','Leg curl','Calf extension'],
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
@@ -2067,7 +2067,8 @@ function muscleTargets(name,group){
   var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
   function add(){for(var i=0;i<arguments.length;i++)if(a.indexOf(arguments[i])<0)a.push(arguments[i]);}
   if(g==='chest'||/bench press|chest press|pec deck|chest fly|cable fly|dumbbell fly|push.?up/.test(n))add('chest','triceps','shoulders');
-  if(g==='shoulders'||/shoulder press|overhead press|arnold press|lateral raise|front raise|upright row/.test(n))add('shoulders','triceps');
+  if(/upright row/.test(n))return ['traps','shoulders','biceps'];
+  if(g==='shoulders'||/shoulder press|overhead press|arnold press|lateral raise|front raise/.test(n))add('shoulders','triceps');
   if(/rear delt|face pull/.test(n))add('rearDelts','upperBack');
   if(g==='biceps'||/curl/.test(n))add('biceps','forearms');
   if(g==='triceps'||/triceps|skullcrusher|kickback/.test(n))add('triceps');
