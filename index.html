@@ -1926,9 +1926,6 @@ function viewPlan(){
   function clearSchedule(){
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
     function close(){overlay.remove();}
-    function confirmClear(days){
-      var panel=overlay.querySelector('.card');panel.replaceChildren(h('h3',{text:'Are you sure?'}),h('p',{text:(days.length===1?'Clear the schedule for '+FULL[days[0]]+'?':'Clear the schedule for the whole week?')+(days.indexOf(todayDay())>=0?' Today’s unsubmitted scheduled workout will also be reset.':'')}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){clear(days);}}),h('button',{class:'btn',text:'No',onclick:close})]));
-    }
     function clear(days){
       days.forEach(function(d){S.plan[d]={title:'Rest day',ex:[],cleared:true};});
       if(days.length===DAYS.length){lsSet('gl-implemented-plan',JSON.stringify(DEFAULT_PLAN));S.settings.scheduleAuto=false;saveSettings();}
@@ -1945,7 +1942,7 @@ function viewPlan(){
     }
     var panel=h('div',{class:'card'});
     function askClear(label,days){
-      panel.replaceChildren(h('h3',{text:'Are you sure?',style:'text-align:center'}),h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:label,onclick:function(){confirmClear(days);}}),h('button',{class:'btn',text:'Cancel',onclick:close})]));
+      panel.replaceChildren(h('h3',{text:'Are you sure?',style:'text-align:center'}),h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:label,onclick:function(){clear(days);}}),h('button',{class:'btn',text:'Cancel',onclick:close})]));
     }
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:'Clear day',style:'flex:1;min-width:0',onclick:function(){askClear('Clear day',[planDay]);}}),h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
