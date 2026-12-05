@@ -1655,7 +1655,7 @@ function viewTrainingPreview(){
   }
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   var standardDay=DAYS.map(function(day){return plan[day];}).find(function(p){return p.duration!=null&&p.title!=='Active recovery';});
-  if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Training days':'')}));
+  if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Rest days':'')}));
   DAYS.filter(function(day){return trainingDays(d).indexOf(day)>=0;}).forEach(function(day){
     var p=plan[day], details=h('details',{class:'training-preview'});
     details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
