@@ -596,6 +596,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .planned-submit-ready .planned-exercise-target{margin-top:12px}
 .clear-current-set{position:absolute;left:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
 .schedule-completed{position:relative}.schedule-completed>div{opacity:.42;filter:grayscale(1)}.schedule-completed>.schedule-more{opacity:.42}.schedule-completed-stamp{position:absolute;right:38px;top:50%;transform:translateY(-50%) rotate(-9deg);border:2px solid #c94b4b;border-radius:3px;color:#c94b4b;font:700 11px Alatsi,sans-serif;letter-spacing:.7px;padding:2px 5px;pointer-events:none;background:var(--card)}
+.save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
 </style>
 </head>
 <body>
@@ -1966,8 +1967,11 @@ var scheduleEditDay=null,scheduleAddOpen=false;
 function savedPlans(){return Array.isArray(S.settings.savedPlans)?S.settings.savedPlans:[];}
 function persistSavedPlans(list){S.settings.savedPlans=list;lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();}
 function savedPlanDialog(title,build){
-  var overlay=h('div',{class:'training-confirm saved-plan-dialog',role:'dialog','aria-modal':'true','aria-label':title});
-  var card=h('div',{class:'card'});function close(){overlay.remove();}
+  var overlay=h('div',{class:'training-confirm saved-plan-dialog'+(!title?' save-daily-dialog':''),role:'dialog','aria-modal':'true','aria-label':title||'Save daily plan'});
+  var card=h('div',{class:'card'}),vv=!title?window.visualViewport:null;
+  function fit(){if(vv){overlay.style.top=vv.offsetTop+'px';overlay.style.height=vv.height+'px';overlay.style.bottom='auto';}}
+  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
+  function close(){if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit);}overlay.remove();}
   card.appendChild(h('h3',{text:title}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
 function editSavedPlan(item,source){
