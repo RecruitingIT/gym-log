@@ -1492,7 +1492,7 @@ function viewLog(){
 
 
 /* ---------- weekly training plan builder ---------- */
-var trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
+var trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
 var TRAIN_GROUPS={
  Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15']],
  Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12'],['Dumbbell shrug',2,'10-15']],
@@ -1579,11 +1579,11 @@ function viewTrainingPlan(){
   var d=trainingDraft, root=h('div',{class:'training-plan-page'}), card=h('div',{class:'card'});
   function redraw(){render();}
   root.appendChild(h('h1',{text:'Training Plan'}));
-  card.appendChild(fld('Training days',seg([['5','5 days'],['7','7 days'],['custom','Custom']],d.mode,function(v){d.mode=v;if(v!=='custom')d.days=DAYS.slice(0,+v);redraw();})));
-  if(d.mode==='custom'){
+  d.mode='custom';
+  {
     var dayButtons=h('div',{class:'seg training-weekdays'});
     DAYS.forEach(function(day){var on=d.days.indexOf(day)>=0;dayButtons.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:day,onclick:function(){if(on)d.days=d.days.filter(function(x){return x!==day;});else d.days.push(day);redraw();}}));});
-    card.appendChild(fld('Choose your weekdays',dayButtons));
+    card.appendChild(fld('Training days',dayButtons));
   }
   var startChoices=d.mode==='custom'?DAYS.filter(function(day){return d.days.indexOf(day)>=0;}):DAYS;
   if(startChoices.length){
@@ -1926,7 +1926,7 @@ function viewPlan(){
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
   var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');}},[modeLabel]);
-  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'5',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
+  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
   actions.appendChild(modeSwitch);actions.appendChild(build);root.appendChild(actions);
   function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.textContent=intact?'BUILD A DIFFERENT PLAN':'BUILD TRAINING PLAN';build.hidden=!auto&&!intact;Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
   root.addEventListener('change',applyMode);applyMode();
