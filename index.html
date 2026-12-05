@@ -1727,7 +1727,7 @@ function viewTrainingPlan(){
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
     }});
     var startRow=h('div',{class:'training-start-row',style:'position:relative;margin-bottom:12px'},[startSelect]);
-    if(d.startDay)startRow.appendChild(h('button',{type:'button',text:'Clear start day',style:'position:absolute;top:100%;left:0;width:calc((100% - 16px)/3);white-space:nowrap;text-align:center;background:none;border:0;color:var(--mut);font-size:14px;line-height:14px;padding:0;cursor:pointer',onclick:function(){d.startDay=null;redraw();}}));
+    if(d.startDay)startRow.appendChild(h('button',{type:'button',text:'Clear start day',style:'position:absolute;top:calc(100% + 6px);left:0;width:calc((100% - 16px)/3);white-space:nowrap;text-align:center;background:none;border:0;color:var(--mut);font-size:14px;line-height:14px;padding:0;cursor:pointer',onclick:function(){d.startDay=null;redraw();}}));
     card.appendChild(startRow);
   }
   root.appendChild(card);
