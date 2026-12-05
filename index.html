@@ -1318,6 +1318,13 @@ function exCard(root,ses,key,tk,u,day,ex){
     }});
     var addBtn=h('button',{class:'btn',text:'Start',onclick:function(){
       if(addBtn.disabled||incomplete())return;
+      if(!ses.cardioDone&&(ses.cardioChoice==='yes'||ses.cardioStarted||cardiosOf(ses).some(function(c){return c.min||c.dist;}))){
+        var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Cardio session is incomplete'});
+        function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+        function escape(e){if(e.key==='Escape')close();}
+        overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Cardio session is incomplete.'}),h('p',{text:'Delete or submit before moving on.'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'OK',onclick:close})])]));
+        overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);return;
+      }
       var other=activeExercise(ses);if(other&&other!==ex){askFinish(other);return;}startSet();}});
     function askFinish(other){
       var target=Array.from(root.querySelectorAll('[data-exercise-id]')).find(function(el){return el.dataset.exerciseId===other.name+'#'+(other.round||1);});
