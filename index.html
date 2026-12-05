@@ -1726,8 +1726,9 @@ function viewTrainingPlan(){
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
     }});
-    card.appendChild(h('div',{class:'training-start-row'},[startSelect]));
-    if(d.startDay)card.appendChild(h('div',{style:'text-align:center;margin-top:5px'},[h('button',{type:'button',text:'Clear start day',style:'background:none;border:0;color:var(--mut);font-size:12px;padding:4px 8px;cursor:pointer',onclick:function(){d.startDay=null;redraw();}})]));
+    var startRow=h('div',{class:'training-start-row',style:'position:relative;margin-bottom:12px'},[startSelect]);
+    if(d.startDay)startRow.appendChild(h('button',{type:'button',text:'Clear start day',style:'position:absolute;top:100%;left:0;width:calc((100% - 16px)/3);white-space:nowrap;text-align:center;background:none;border:0;color:var(--mut);font-size:14px;line-height:14px;padding:0;cursor:pointer',onclick:function(){d.startDay=null;redraw();}}));
+    card.appendChild(startRow);
   }
   root.appendChild(card);
   card=h('div',{class:'card'});
