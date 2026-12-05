@@ -554,6 +554,8 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 /* Match muscle selection tile button heights to the duration controls. */
 .training-plan-page>.training-muscle-tile .training-grid .sg{height:var(--duration-button-height,40px);min-height:0;padding:0 5px}
 .training-plan-page.compact>.training-muscle-tile .training-grid .sg{height:var(--duration-button-height,32px);min-height:0;padding:0 4px}
+
+.btn.adhoc-cardio-later{background:#91C9F4;color:#19365D;border:1px solid #FAA944}.btn.pri.adhoc-add-ex-primary{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff}
 </style>
 </head>
 <body>
@@ -1340,13 +1342,13 @@ function exCard(root,ses,key,tk,u,day,ex){
     card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[addBtn]));
     root.appendChild(card);
 }
-function addExTile(ses,key){
+function addExTile(ses,key,primary){
   var ac=h('div',{class:'card'});
   var heading=h('div',{class:'ex-n',text:'Add an exercise'});
   var pk=exPicker(), amsg=h('div',{class:'small',style:'margin-top:6px'});
   var fields=h('div',{style:'margin-top:8px'},[pk.sel]);
   var expanded=false;
-  var btn=h('button',{class:'btn add-ex-secondary',text:'Add exercise',onclick:function(){
+  var btn=h('button',{class:primary?'btn pri adhoc-add-ex-primary':'btn add-ex-secondary',text:'Add exercise',onclick:function(){
     if(!expanded){expanded=true;heading.style.display='';fields.style.display='';customWrap.style.display='';amsg.style.display='';btn.setAttribute('aria-expanded','true');return;}
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
     if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+" is already in today's workout.";return;}
@@ -1424,7 +1426,7 @@ function logCardioTile(ses,key,tk){
     c.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
   }else if(ch==='later'){
     c.appendChild(h('div',{class:'ex-n',text:'CARDIO'}));
-    c.appendChild(h('div',{style:'display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px'},[h('button',{class:'btn pri',text:'Add cardio now',onclick:function(){pick('yes');}}),h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
+    c.appendChild(h('div',{style:'display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px'},[h('button',{class:'btn adhoc-cardio-later',text:'Add cardio now',onclick:function(){pick('yes');}}),h('button',{class:'edit',text:'Change',onclick:function(){pick('');}})]));
   }else{
     c.appendChild(h('div',{class:'ex-n',text:'Any Cardio?'}));
     c.appendChild(h('div',{class:'crow'},[
@@ -1449,7 +1451,7 @@ function viewLog(){
   root.appendChild(h('div',{class:'sub',text:'Ad-hoc workout · independent of your schedule'}));
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
-  root.appendChild(addExTile(ses,key));
+  root.appendChild(addExTile(ses,key,(ses.cardioChoice==='no'||ses.cardioChoice==='later')&&!cardiosOf(ses).some(function(c){return c.min||c.dist;})));
   var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
   saveDaily.disabled=!ses.exercises.length;
   var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
