@@ -567,6 +567,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .mmap-date-nav button:disabled{opacity:.35;filter:grayscale(1);cursor:default}
 .schedule-more.schedule-delete{font-family:Arial,sans-serif;font-weight:400;font-size:24px;line-height:1}
 .schedule-page .schedule-workout-top{align-items:center;gap:10px}.schedule-workout.editing .schedule-exercise,.schedule-workout:not(.editing) .schedule-exercise{padding:4px 0}.schedule-workout .schedule-more{min-height:0;height:24px;padding:0;flex:none}.schedule-workout .schedule-more:not(.schedule-delete){font-size:19px}
+.schedule-workout.manual-schedule.editing .schedule-exercise{padding:10px 0}.schedule-workout.manual-schedule .schedule-exercise-name{font-size:19px}
 </style>
 </head>
 <body>
@@ -1898,7 +1899,7 @@ function viewPlan(){
   [planDay].forEach(function(d){
     var baseline=(implementedPlan()[d]||{}), manualDay=!(baseline.ex||[]).length&&baseline.duration==null&&baseline.cardioMinutes==null;
     var editing=manualDay||scheduleEditDay===d;
-    var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')});if(!S.plan[d])S.plan[d]=clone(p);
+    var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')+(manualDay?' manual-schedule':'')});if(!S.plan[d])S.plan[d]=clone(p);
     var hasWorkout=p.ex.length>0||p.cardioMinutes>0;
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
     title.readOnly=!editing;
