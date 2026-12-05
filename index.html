@@ -568,6 +568,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-more.schedule-delete{font-family:Arial,sans-serif;font-weight:400;font-size:24px;line-height:1}
 .schedule-page .schedule-workout-top{align-items:center;gap:10px}.schedule-workout.editing .schedule-exercise,.schedule-workout:not(.editing) .schedule-exercise{padding:4px 0}.schedule-workout .schedule-more{min-height:0;height:24px;padding:0;flex:none}.schedule-workout .schedule-more:not(.schedule-delete){font-size:19px}
 .schedule-workout.manual-schedule.editing .schedule-exercise{padding:10px 0}.schedule-workout.manual-schedule .schedule-exercise-name{font-size:19px}
+.btn.cardio-submit:disabled{opacity:1;filter:none;background:#95602F;border-color:#95602F;color:#251603;cursor:default}
 </style>
 </head>
 <body>
@@ -1186,20 +1187,24 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       var ct=h('select',{class:'sel'});
       CARDIO.forEach(function(nm){var o=h('option',{value:nm,text:nm});if(nm===(c.type||CARDIO[0]))o.selected=true;ct.appendChild(o);});
       var cardioTrigger=h('button',{class:'sel',type:'button',text:ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
-      attachExerciseWheel(ct,cardioTrigger,'Choose cardio',function(){c.type=ct.value;saveSession(key);},null,true);
+      attachExerciseWheel(ct,cardioTrigger,'Choose cardio',function(){c.type=ct.value;saveSession(key);checkCardio();},null,true);
       var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Minutes',value:c.min||''});
-      cm.addEventListener('input',function(){c.min=cm.value;saveSession(key);});
+      cm.addEventListener('input',function(){c.min=cm.value;saveSession(key);checkCardio();});
       var cd=h('input',{type:'number',inputmode:'decimal',step:'0.01',placeholder:'Distance ('+D()+')',value:c.dist||''});
-      cd.addEventListener('input',function(){c.dist=cd.value;c.du=D();saveSession(key);});
+      cd.addEventListener('input',function(){c.dist=cd.value;c.du=D();saveSession(key);checkCardio();});
       cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));
       cc.appendChild(h('div',{class:'crow2'},[cm,cd]));
     });
-    var sub=h('button',{class:'btn pri',style:'margin-top:10px;width:100%',text:'Submit cardio',onclick:function(){
+    var sub=h('button',{class:'btn pri cardio-submit',style:'margin-top:10px;width:auto;padding:9px 14px',text:'Submit cardio',onclick:function(){
+      if(!cardioComplete())return;
       if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
       if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioSubmittedAt=Date.now();ses.cardioStarted=false;}
       saveSession(key);render();
     }});
-    cc.appendChild(sub);
+    function cardioComplete(){return arr.slice(0,n).every(function(c){return !!c.type&&Number(c.min)>0&&String(c.dist??'').trim()!==''&&Number(c.dist)>=0;});}
+    function checkCardio(){sub.disabled=!cardioComplete();}
+    checkCardio();
+    cc.appendChild(h('div',{class:'row',style:'justify-content:center'},[sub]));
     if(back&&!filled)cc.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'edit',text:'Change answer',onclick:back})]));
     }
     return cc;
