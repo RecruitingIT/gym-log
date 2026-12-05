@@ -579,7 +579,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .training-build-loading{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;touch-action:none;background:rgba(0,0,0,.16);opacity:0;animation:training-build-fade-in 450ms ease-out forwards}
 @keyframes training-build-fade-in{to{opacity:1}}
 .training-build-spinner{width:54px;height:54px;border:5px solid rgba(255,255,255,.22);border-top-color:#FAA944;border-radius:50%;animation:training-build-spin .85s linear infinite}
-.training-build-label{font-family:'Gerion',sans-serif;font-weight:400;font-size:24px;color:white;text-align:center}
+.training-build-label{font-family:'Gerion',sans-serif;font-weight:400;font-size:32px;line-height:1.12;letter-spacing:.02em;color:white;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
 @keyframes training-build-spin{to{transform:rotate(360deg)}}
 .training-build-peel{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;transform-origin:top right;background:linear-gradient(145deg,var(--g0,#24497C),var(--g1,#1B385F))}
 @media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
@@ -1708,7 +1708,7 @@ function viewTrainingPlan(){
       if(page&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)page.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});
     }
     if(trainingBuiltSignature===signature){reveal();return;}
-    var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label',text:'TAILORING YOUR WORKOUT'})]);
+    var appNode=document.getElementById('app'), overlay=h('div',{class:'training-build-loading',role:'status','aria-live':'polite'},[h('div',{class:'training-build-spinner','aria-hidden':'true'}),h('div',{class:'training-build-label','aria-label':'TAILORING YOUR WORKOUT'},[h('span',{text:'TAILORING'}),h('span',{text:'YOUR WORKOUT'})])]);
     appNode.inert=true;appNode.classList.add('training-build-dim');document.body.appendChild(overlay);
     setTimeout(function(){
       overlay.remove();appNode.inert=false;appNode.classList.remove('training-build-dim');trainingBuiltSignature=signature;reveal();
