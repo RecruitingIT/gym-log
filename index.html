@@ -915,7 +915,7 @@ function changePinPanel(card){
       save.disabled=true;cancel.disabled=true;msg.textContent='';
       try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
     }});
-    [[old,'Current PIN'],[p,'New PIN'],[q,'Confirm new PIN']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
+    [[old,'Current PIN'],[p,'New PIN (6 Digits)'],[q,'Confirm new PIN (6 Digits)']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
     bindPinSave(save,p,q,old);
     box.appendChild(h('div',{class:'row',style:'margin-top:14px'},[cancel,save]));box.appendChild(msg);
   }});box.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[button,notice]));card.appendChild(box);
