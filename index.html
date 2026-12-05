@@ -1451,9 +1451,9 @@ function logCardioTile(ses,key,tk){
   }else{
     c.appendChild(h('div',{class:'ex-n',text:'Any Cardio?'}));
     c.appendChild(h('div',{class:'crow'},[
-      h('button',{class:'btn pri',style:'flex:1;padding:14px 0;font-size:16px',text:'Yes',onclick:function(){pick('yes');}}),
-      h('button',{class:'btn',style:'flex:1;padding:14px 0;font-size:16px',text:'No',onclick:function(){pick('no');}}),
-      h('button',{class:'btn',style:'flex:1;padding:14px 0;font-size:16px',text:'Add Later',onclick:function(){pick('later');}})]));
+      h('button',{class:'btn pri',style:'flex:1;padding-left:0;padding-right:0',text:'Yes',onclick:function(){pick('yes');}}),
+      h('button',{class:'btn',style:'flex:1;padding-left:0;padding-right:0',text:'No',onclick:function(){pick('no');}}),
+      h('button',{class:'btn',style:'flex:1;padding-left:0;padding-right:0',text:'Add Later',onclick:function(){pick('later');}})]));
   }
   return c;
 }
