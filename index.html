@@ -133,6 +133,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 /* four-button home grid */
 .home-account{display:flex;justify-content:flex-end;align-items:center;min-height:44px}
 .home-login-status{font-size:14px;color:var(--mut);font-weight:400;padding:0 4px}
+.home-login-glow{animation:homeLoginGlow 1.8s ease-out both}
+@keyframes homeLoginGlow{0%,18%{color:#ffad42;text-shadow:0 0 6px #ff922b,0 0 15px #ff922b,0 0 24px #ff922b}100%{color:var(--mut);text-shadow:none}}
+@media(prefers-reduced-motion:reduce){.home-login-glow{animation:none}}
 .home-account .btn{min-height:44px;font-size:17px;border:1.5px solid #FAA944}
 .homewrap{gap:0}
 .home-title{margin:0 0 24px;width:100%}
@@ -949,7 +952,7 @@ function cloudCard(card){
       pinGroup.appendChild(pin);card.appendChild(pinGroup);
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
-        pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
+        pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();tab='home';homeLoginGlow=true;}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();if(tab==='home')window.scrollTo(0,0);
       }});pinGroup.appendChild(pb);
       var magic=h('button',{class:'btn',text:'Sign in with magic code instead',onclick:function(){
         if(magic.disabled)return;
@@ -2337,6 +2340,7 @@ function balanceHomeTitle(){
 }
 window.addEventListener('resize',balanceHomeTitle);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(balanceHomeTitle);
+var homeLoginGlow=false;
 function render(){
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
@@ -2350,12 +2354,13 @@ function render(){
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(){scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});workoutLink.disabled=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);nav.appendChild(workoutLink);}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
-        cloud.user?h('span',{class:'home-login-status',text:'Logged In'}):h('button',{class:'btn',type:'button',text:'Log in',
+        cloud.user?h('span',{class:'home-login-status'+(homeLoginGlow?' home-login-glow':''),text:'Logged In'}):h('button',{class:'btn',type:'button',text:'Log in',
           'aria-label':'Log in',onclick:function(){
             loginOrigin='home';tab='settings';setTab='account';render();window.scrollTo(0,0);
           }})
       ]));
     }
+    if(tab==='home')homeLoginGlow=false;
     app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
