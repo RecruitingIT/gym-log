@@ -564,6 +564,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 
 .btn.adhoc-cardio-later{background:color-mix(in srgb,var(--cardA) 80%,transparent);color:var(--txt);border:1px solid #FAA944}.btn.adhoc-cardio-later:active{background:var(--cardB)}.btn.pri.adhoc-add-ex-primary{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff}
 
+.adhoc-workout.adhoc-cardio-pending .exercise-ready .btn:not(.rmx){background:linear-gradient(135deg,var(--cardA),var(--cardB));border-color:var(--line);color:var(--txt)}
 .adhoc-workout .session-between .btn.adhoc-next-start,.adhoc-workout .btn.adhoc-next-start{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff;font-weight:600}.adhoc-workout.session-between>.exercise-next .btn:not(.adhoc-next-start){background:linear-gradient(135deg,var(--cardA),var(--cardB));color:var(--txt)}
 .mmap-date-nav button:disabled{opacity:.35;filter:grayscale(1);cursor:default}
 .schedule-more.schedule-delete{font-family:Arial,sans-serif;font-weight:400;font-size:24px;line-height:1}
@@ -1552,7 +1553,8 @@ function viewLog(){
   root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   var nextStart=Array.from(root.querySelectorAll('.exercise-ready .btn')).find(function(btn){return btn.textContent.trim().toLowerCase()==='start'&&!btn.disabled;});
-  var cardioPending=ses.cardioChoice==='yes'&&!ses.cardioDone&&(ses.cardioStarted||cardiosOf(ses).some(function(c){return c.min||c.dist;}));
+  var cardioPending=!ses.cardioDone&&(ses.cardioChoice==='yes'||ses.cardioStarted||cardiosOf(ses).some(function(c){return c.min||c.dist;}));
+  if(cardioPending)root.classList.add('adhoc-cardio-pending');
   var canAdvance=!activeExercise(ses)&&!cardioPending;
   if(canAdvance&&nextStart)nextStart.classList.add('adhoc-next-start');
   root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone),!ses.exercises.length&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'),true));
