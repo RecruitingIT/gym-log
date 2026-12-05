@@ -1519,7 +1519,21 @@ function viewToday(){
 /* ---------- Log a Session (standalone tracker for today) ---------- */
 function logCardioTile(ses,key,tk){
   var arr=cardiosOf(ses), filled=arr.filter(function(c){return c.min||c.dist}).length, ch=filled?'yes':(ses.cardioChoice||'');
-  function pick(v){ses.cardioChoice=v;saveSession(key);render();}
+  function pick(v){
+    function proceed(){ses.cardioChoice=v;saveSession(key);render();}
+    var other=v==='yes'?activeExercise(ses):null;
+    if(!other){proceed();return;}
+    var pending=other.sets.filter(function(s){return s.ok===false;});
+    function complete(s){return String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&Number(s.w)>=0&&String(s.r??'').trim()!==''&&Number(s.r)>0&&Number(s.e)>0;}
+    var incomplete=pending.some(function(s){return !complete(s);});
+    var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Finished here?'});
+    function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+    function escape(e){if(e.key==='Escape')close();}
+    function moveOn(){other.sets=other.sets.filter(function(s){return s.ok!==false||complete(s);});other.sets.forEach(function(s){if(s.ok===false)s.ok=true;});other.done=other.sets.some(function(s){return s.ok!==false&&(String(s.w??'').trim()!==''||s.r);});if(other.done)other.submittedAt=Date.now();other.active=false;stopRest();close();proceed();}
+    var message=pending.length?'You have '+(incomplete?'an incomplete set':'an unsubmitted set')+' on '+other.name+'.':'You have an unsubmitted exercise on '+other.name+'.';
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Finished here?'}),h('p',{text:message}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap;gap:8px'},[h('button',{class:'btn pri',text:incomplete?'Delete set and move on':'Submit and move on',onclick:moveOn}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
+  }
   if(ch==='yes')return cardioCard(ses,key,tk,Math.max(1,S.settings.cardioCount,filled),function(){pick('');});
   var c=h('div',{class:'card'});
   if(ch==='no'){
