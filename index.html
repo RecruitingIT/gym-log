@@ -1943,7 +1943,13 @@ function viewPlan(){
       }
       savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();
     }
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear schedule?'}),h('p',{text:'Clear '+FULL[planDay]+' or the whole week? Submitted workouts will be kept. Clearing today also resets its unsubmitted scheduled workout.'}),h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center'},[h('button',{class:'btn pri',text:'Clear day',onclick:function(){confirmClear([planDay]);}}),h('button',{class:'btn',text:'Clear week',onclick:function(){confirmClear(DAYS.slice());}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    var panel=h('div',{class:'card'});
+    function askClear(label,days){
+      panel.replaceChildren(h('h3',{text:'Are you sure?',style:'text-align:center'}),h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:label,onclick:function(){confirmClear(days);}}),h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    }
+    panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:'Clear day',style:'flex:1;min-width:0',onclick:function(){askClear('Clear day',[planDay]);}}),h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
+    panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    overlay.appendChild(panel);
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
   function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null,!!p.cleared]);}
