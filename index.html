@@ -1784,13 +1784,13 @@ function viewTrainingPreview(){
   actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
   actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
     var overlay=h('div',{class:'training-confirm',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
-    var no=h('button',{class:'btn',text:'NO',onclick:function(){overlay.remove();}});
-    var yes=h('button',{class:'btn pri',text:'YES',onclick:function(){
+    var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
+    var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
       S.plan=clone(plan);S.settings.scheduleAuto=false;saveSettings();lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
       // Keep all recorded sessions, including today's logged sets.
       overlay.remove();planDay=todayDay();selDay=todayDay();tab='plan';render();window.scrollTo(0,0);
     }});
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Do you want to rewrite the current schedule?'}),h('div',{class:'note',text:'Your existing workout history will be kept.'}),h('div',{class:'row'},[no,yes])]));
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Implement this training plan?'}),h('div',{class:'note',text:'Any existing schedule will be lost.'}),h('div',{class:'row'},[yes,no])]));
     document.body.appendChild(overlay);no.focus();
   }}));
   root.appendChild(actions);
