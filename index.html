@@ -878,7 +878,10 @@ function confirmSignOut(){
     try{var r=await sb.auth.signOut();if(r.error)throw r.error;cloud.user=null;col=null;switchProfile('guest',false);cloud.step='email';cloud.msg='';pinUpdatedFor=null;d.close();render();}
     catch(e){msg.textContent='Unable to sign out. Please try again.';yes.disabled=false;no.disabled=false;}
   }});
-  d.appendChild(h('div',{class:'ex-n',text:'Confirm sign out?'}));d.appendChild(msg);d.appendChild(h('div',{class:'row',style:'margin-top:20px;justify-content:flex-end;gap:12px'},[no,yes]));d.addEventListener('cancel',function(e){if(yes.disabled)e.preventDefault();});d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
+  no.style.cssText=yes.style.cssText='flex:1;min-width:0;max-width:120px;box-sizing:border-box';
+  d.appendChild(h('div',{class:'ex-n',style:'text-align:center',text:'Confirm sign out?'}));msg.style.textAlign='center';d.appendChild(msg);d.appendChild(h('div',{class:'row',style:'margin-top:20px;justify-content:center;gap:24px'},[no,yes]));
+  function outside(e){var r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);}
+  var backdropDown=false;d.addEventListener('pointerdown',function(e){backdropDown=outside(e);});d.addEventListener('click',function(e){if(backdropDown&&outside(e)&&!yes.disabled)d.close();backdropDown=false;});d.addEventListener('cancel',function(e){if(yes.disabled)e.preventDefault();});d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
 }
 var pinUpdatedFor=null;
 function changePinPanel(card){
