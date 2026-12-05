@@ -1450,7 +1450,7 @@ function addExTile(ses,key,primary,autoExpand,hideHeading){
   var heading=h('div',{class:'ex-n',text:'Add an exercise'});
   var pk=exPicker(function(){addSelected();}), amsg=h('div',{class:'small',style:'margin-top:6px'});
   var fields=h('div',{style:'margin-top:8px'},[pk.sel]);
-  var direct=hideHeading&&(ses.cardioDone||ses.cardioChoice==='no'||ses.cardioChoice==='later');
+  var direct=!!hideHeading;
   var expanded=!!autoExpand||direct;
   if(direct){pk.sel.classList.add('adhoc-ex-picker');pk.sel.style.cssText+=';width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal';}
   var btn=h('button',{class:primary?'btn pri adhoc-add-ex-primary':'btn add-ex-secondary',text:'Add exercise',onclick:function(){
