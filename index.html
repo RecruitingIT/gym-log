@@ -1445,6 +1445,16 @@ function exCard(root,ses,key,tk,u,day,ex){
     card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:10px'},[addBtn]));
     root.appendChild(card);
 }
+function confirmExerciseRound(name,round,onYes,onNo){
+  var ordinal=round===2?'second':round===3?'third':round===4?'fourth':round===5?'fifth':null;
+  var message=ordinal?'Add a '+ordinal+' round of '+name+'?':'Add round '+round+' of '+name+'?';
+  var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':message});
+  function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+  function cancel(){close();if(onNo)onNo();}
+  function escape(e){if(e.key==='Escape')cancel();}
+  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:message}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();onYes();}}),h('button',{class:'btn',text:'No',onclick:cancel})])]));
+  overlay.addEventListener('click',function(e){if(e.target===overlay)cancel();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
+}
 function addExTile(ses,key,primary,autoExpand,hideHeading){
   var ac=h('div',{class:'card'});
   var heading=h('div',{class:'ex-n',text:'Add an exercise'});
@@ -1459,11 +1469,9 @@ function addExTile(ses,key,primary,autoExpand,hideHeading){
   }});
   function addSelected(){
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
-    if(ses.exercises.some(function(e){return e.name===nm})){amsg.textContent=nm+" is already in today's workout.";return;}
-    var tg='8-12';
-    ses.exercises.push({name:nm,target:tg,sets:[]});
-    ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});
-    saveSession(key);render();
+    var round=ses.exercises.reduce(function(max,e){return e.name===nm?Math.max(max,e.round||1):max;},0)+1;
+    function add(){ses.exercises.push({name:nm,target:'8-12',round:round,sets:[]});ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});saveSession(key);render();}
+    if(round>1){confirmExerciseRound(nm,round,add,function(){pk.sel.textContent='Choose an exercise…';});return;}add();
   }
   var customWrap=h('div',{},[pk.cust]);
   [heading,fields,customWrap,amsg].forEach(function(el){el.style.display=expanded?'':'none';});
@@ -2032,7 +2040,7 @@ function viewPlan(){
     n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
     var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal;text-align:center;cursor:pointer'});
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
-    function addSelected(name){name=name.trim();if(!name)return;if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}
+    function addSelected(name){name=name.trim();if(!name)return;var round=S.plan[d].ex.filter(function(e){return e[0]===name;}).length+1;function add(){if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}if(round>1){confirmExerciseRound(name,round,add,function(){n.value='';trigger.textContent='Choose an exercise…';});return;}add();}
     attachExerciseWheel(n,trigger,'Choose an exercise',function(){if(n.value==='__other'){cust.style.display='block';customAdd.style.display='';}else addSelected(n.value);},cust);
     var customAdd=h('button',{class:'btn pri',text:'Add custom exercise',style:'display:none;width:100%;margin-top:6px',onclick:function(){addSelected(cust.value);}});
     cust.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();addSelected(cust.value);}});
