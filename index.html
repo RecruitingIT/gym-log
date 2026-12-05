@@ -591,6 +591,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 @keyframes training-build-spin{to{transform:rotate(360deg)}}
 .training-build-peel{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;transform-origin:top right;background:linear-gradient(145deg,var(--g0,#24497C),var(--g1,#1B385F))}
 @media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
+.implement-plan-dialog .card{padding-top:12px}.implement-plan-dialog .card h3{margin-top:0}
 </style>
 </head>
 <body>
@@ -1863,7 +1864,7 @@ function viewTrainingPreview(){
   var actions=h('div',{class:'row training-preview-actions'});
   actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
   actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
-    var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
+    var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
       S.plan=clone(plan);S.settings.scheduleAuto=false;saveSettings();lsSet('gl-implemented-plan',JSON.stringify(plan));savePlan();
