@@ -934,7 +934,7 @@ function cloudCard(card){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();
       }});pinGroup.appendChild(pb);
-      pinGroup.appendChild(h('button',{class:'btn',text:'Sign in with magic code instead',onclick:function(){cloud.step='recovery';cloud.recovery=true;cloud.msg='';render();}}));
+      var magic=h('button',{class:'btn',text:'Sign in with magic code instead',onclick:async function(){if(magic.disabled)return;var email=cloud.email;magic.disabled=true;pb.disabled=true;magic.textContent='Sending code…';cloud.msg='';try{var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:false}});if(r.error)throw r.error;if(cloud.email!==email||cloud.step!=='pin')return;cloud.sentEmail=email;cloud.recovery=true;cloud.step='code';cloud.msg='';}catch(e){if(cloud.email!==email||cloud.step!=='pin')return;cloud.msg='Could not send the code. Check your email and try again.';}finally{magic.disabled=false;pb.disabled=false;magic.textContent='Sign in with magic code instead';}render();}});pinGroup.appendChild(magic);
     }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
       var section=h('div',{class:'registration-fields',style:'margin-top:12px'});
