@@ -712,11 +712,13 @@ function saveSession(key){
   },500);
 }
 function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
+function scheduledRounds(p){var counts=new Map();return p.ex.map(function(x){var n=(counts.get(x[0])||0)+1;counts.set(x[0],n);return {name:x[0],target:x[2],round:n,sets:[]};});}
+function scheduledRoundKey(e){return JSON.stringify([e.name,e.round||1]);}
 function reconcileScheduleDay(day,oldPlan){
-  var p=planFor(day),names=new Set(p.ex.map(function(x){return x[0];})),oldNames=new Set((oldPlan.ex||[]).map(function(x){return x[0];}));
+  var p=planFor(day),names=new Set(scheduledRounds(p).map(scheduledRoundKey)),oldNames=new Set(scheduledRounds({ex:oldPlan.ex||[]}).map(scheduledRoundKey));
   Object.keys(S.sessions).forEach(function(k){
     var s=S.sessions[k];if(k.slice(0,10)!==todayKey()||s.day!==day||isAdHoc(s)||s.sessionSubmitted||s.deleted)return;
-    s.exercises=(s.exercises||[]).filter(function(e){return names.has(e.name)||!oldNames.has(e.name)||(e.sets||[]).length>0;});
+    s.exercises=(s.exercises||[]).filter(function(e){return names.has(scheduledRoundKey(e))||!oldNames.has(scheduledRoundKey(e))||(e.sets||[]).length>0;});
     s.exercises.forEach(function(e){var x=p.ex.find(function(x){return x[0]===e.name;});if(x)e.target=x[2];});
     s.title=p.title;saveSession(k);
   });
@@ -1051,18 +1053,17 @@ function getSession(key,day){
     var existing=S.sessions[key];
     if(existing&&existing.day!==day&&existing.exercises&&existing.exercises.some(function(e){return e.sets.some(function(s){return s.w||s.r||s.e})})){key=key+'-'+day;if(S.sessions[key])return getSession(key,day);}
     var p=planFor(day);
-    S.sessions[key]={day:day,date:key.slice(0,10),title:p.title,unit:U(),cardios:[],note:'',exercises:p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]}})};
+    S.sessions[key]={day:day,date:key.slice(0,10),title:p.title,unit:U(),cardios:[],note:'',exercises:scheduledRounds(p)};
   }
   if(S.sessions[key].deleted){var p0=planFor(day);S.sessions[key]={day:day,date:key.slice(0,10),title:p0.title,unit:U(),cardios:[],note:'',exercises:[]};}
   var ses2=S.sessions[key];ses2.source='scheduled';
   var p2=planFor(day);
-  p2.ex.forEach(function(x){if((ses2.removed||[]).indexOf(x[0])>=0)return;if(!ses2.exercises.some(function(e){return e.name===x[0]}))ses2.exercises.push({name:x[0],target:x[2],sets:[]});});
-  // Keep scheduled exercises in schedule order without replacing logged sets.
-  var ranks=new Map();p2.ex.forEach(function(x,i){if(!ranks.has(x[0]))ranks.set(x[0],i);});
-  var ordered=ses2.exercises.slice().sort(function(a,b){
-    return (ranks.has(a.name)?ranks.get(a.name):Infinity)-(ranks.has(b.name)?ranks.get(b.name):Infinity);
-  });
-  if(ordered.some(function(e,i){return e!==ses2.exercises[i];})){ses2.exercises=ordered;saveSession(key);}
+  var planned=scheduledRounds(p2), used=new Set();
+  ses2.exercises.forEach(function(e){var n=e.round||1;while(used.has(scheduledRoundKey({name:e.name,round:n})))n++;e.round=n;used.add(scheduledRoundKey(e));});
+  planned.forEach(function(e){if((ses2.removed||[]).indexOf(e.name)>=0)return;if(!used.has(scheduledRoundKey(e))){ses2.exercises.push(e);used.add(scheduledRoundKey(e));}});
+  var ranks=new Map();planned.forEach(function(e,i){ranks.set(scheduledRoundKey(e),i);});
+  ses2.exercises.sort(function(a,b){return (ranks.get(scheduledRoundKey(a))??Infinity)-(ranks.get(scheduledRoundKey(b))??Infinity);});
+  saveSession(key);
   return {key:key,ses:ses2};
 }
 
@@ -1431,7 +1432,7 @@ function submitSessionButton(root,ses,key,day){
       var archived=clone(ses);archived.sessionSubmitted=true;archived.sessionSubmittedAt=Date.now();
       archived.exercises.forEach(function(e){if(e.sets.some(function(s){return s.ok!==false&&(s.w||s.r);}))e.done=true;e.active=false;});
       var p=day?planFor(day):null;
-      var fresh={source:day?'scheduled':'adhoc',day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?p.ex.map(function(x){return {name:x[0],target:x[2],sets:[]};}):[]};
+      var fresh={source:day?'scheduled':'adhoc',day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?scheduledRounds(p):[]};
       clearTimeout(timers[key]);
       S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
       S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
@@ -1916,7 +1917,7 @@ function viewPlan(){
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
       var manual=!((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});
-      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'×':'⋮','aria-label':(manual?'Delete ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
+      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:x[0].toUpperCase()+(p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length>1?' · Round '+p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length:'')}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'×':'⋮','aria-label':(manual?'Delete ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
     });
     card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel'});
