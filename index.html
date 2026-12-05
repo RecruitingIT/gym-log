@@ -824,7 +824,7 @@ function pinSetup(card){
     if(/^[0-9]{6}$/.test(p.value)&&/^[0-9]{6}$/.test(q.value)&&p.value!==q.value){q.focus();return;}
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
-    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();
+    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';tab='home';homeLoginGlow=true;}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();if(tab==='home')window.scrollTo(0,0);
   }});bindPinSave(b,p,q);card.appendChild(b);
 }
 function deleteAccountPanel(card){
