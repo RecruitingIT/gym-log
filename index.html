@@ -592,6 +592,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .training-build-peel{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;transform-origin:top right;background:linear-gradient(145deg,var(--g0,#24497C),var(--g1,#1B385F))}
 @media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
 .implement-plan-dialog .card{padding-top:12px}.implement-plan-dialog .card h3{margin-top:0}
+.set.future-set .set-value,.set.future-set .eff{opacity:.45;cursor:default;outline:none;border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -1379,7 +1380,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' reps':'Reps'});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var pending=s.ok===false;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
+      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var locked=!!prescribed&&s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value)+' '+(field==='w'?u:'reps');s.ok=false;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
