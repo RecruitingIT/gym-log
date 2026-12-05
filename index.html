@@ -566,6 +566,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .adhoc-workout .session-between .btn.adhoc-next-start,.adhoc-workout .btn.adhoc-next-start{background:linear-gradient(135deg,#FAA944,#D66A19);border-color:#FAA944;color:#fff;font-weight:600}.adhoc-workout.session-between>.exercise-next .btn:not(.adhoc-next-start){background:linear-gradient(135deg,var(--cardA),var(--cardB));color:var(--txt)}
 .mmap-date-nav button:disabled{opacity:.35;filter:grayscale(1);cursor:default}
 .schedule-more.schedule-delete{font-family:Arial,sans-serif;font-weight:400;font-size:24px;line-height:1}
+.schedule-page .schedule-workout-top{align-items:center;gap:10px}.schedule-workout.editing .schedule-exercise,.schedule-workout:not(.editing) .schedule-exercise{padding:4px 0}.schedule-workout .schedule-more{min-height:0;height:24px;padding:0;flex:none}.schedule-workout .schedule-more:not(.schedule-delete){font-size:19px}
 </style>
 </head>
 <body>
@@ -1887,13 +1888,16 @@ function viewPlan(){
     var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
     title.readOnly=!editing;
     title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
-    if(hasWorkout&&!manualDay)card.appendChild(h('div',{class:'row schedule-workout-top'},[
-      h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}})
-    ]));
+    var showTitle=DAYS.some(function(day){var baseline=implementedPlan()[day];return baseline&&(baseline.duration!=null||baseline.cardioMinutes!=null||(baseline.ex||[]).length>0);});
+    if(showTitle||(hasWorkout&&!manualDay)){
+      var top=h('div',{class:'row schedule-workout-top'});
+      if(showTitle){title.style.marginBottom='0';title.style.flex='1';title.style.minWidth='0';top.appendChild(title);}
+      if(hasWorkout&&!manualDay)top.appendChild(h('button',{class:'btn',style:'flex:none',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}}));
+      card.appendChild(top);
+    }
     var tk=todayKey();
     var inProgress=Object.keys(S.sessions).some(function(k){var s=S.sessions[k];return !isAdHoc(s)&&!s.sessionSubmitted&&k.slice(0,10)===tk&&s.day===d&&(s.exercises||[]).some(function(e){return (e.sets||[]).some(function(set){return set.ok!==false&&(set.w||set.r);});});});
     if(inProgress)card.appendChild(h('div',{class:'schedule-progress-warning',role:'status',text:'Workout currently in progress'}));
-    if(DAYS.some(function(day){var baseline=implementedPlan()[day];return baseline&&(baseline.duration!=null||baseline.cardioMinutes!=null||(baseline.ex||[]).length>0);}))card.appendChild(title);
     if(p.duration!=null)card.appendChild(h('div',{class:'small',text:timingText(p)}));
     var exerciseList=h('div',{class:'schedule-exercise-list'});
     p.ex.forEach(function(x,i){
