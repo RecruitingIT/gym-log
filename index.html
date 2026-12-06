@@ -625,6 +625,8 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .schedule-picker-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.schedule-picker-pair .sel{width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;align-self:start;margin:0!important;box-sizing:border-box}.schedule-exercise.schedule-has-handle{position:relative;padding-left:34px!important}.schedule-drag-handle{left:0;touch-action:none}
 
 .schedule-custom-form{width:calc((100% - 10px)/2);margin-top:10px;display:flex;flex-direction:column;gap:8px}.schedule-custom-form>input,.schedule-custom-form>button{width:100%!important;min-height:44px;box-sizing:border-box;margin:0!important}.schedule-custom-form>label{width:100%;justify-content:space-between!important;box-sizing:border-box}.schedule-custom-form input[type=checkbox]{appearance:none;-webkit-appearance:none;width:19px;height:19px;min-width:19px;margin:0;border:1px solid currentColor;border-radius:4px;background:transparent;display:grid;place-content:center}.schedule-custom-form input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}.schedule-custom-form input[type=checkbox]:checked:after{content:'✓';color:#251603;font-weight:bold}.schedule-custom-form input[type=checkbox]:disabled{opacity:.45}
+
+.schedule-picker-pair .sel:disabled{filter:grayscale(1);opacity:.4!important;cursor:default;pointer-events:none}
 </style>
 </head>
 <body>
