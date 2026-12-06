@@ -1345,7 +1345,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       cd.addEventListener('input',function(){if(stair)c.steps=cd.value;else{c.dist=cd.value;c.du=cardioUnit(c);}saveSession(key);checkCardio();});
       var eb=h('button',{class:'eff'+(c.e?' e'+c.e:''),text:c.e?EFF[c.e]:'Effort',onclick:function(){
         var rect=eb.getBoundingClientRect(),overlay=h('div',{class:'effort-anchor-overlay'}),spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
-        var gap=9,height=Math.min(Math.max(rect.height,44),Math.floor((window.innerHeight-16-4*gap)/5)),top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
+        var gap=9,height=Math.min(44,Math.floor((window.innerHeight-16-4*gap)/5)),top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
         spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
         function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');}
         function escape(e){if(e.key==='Escape')close();}
@@ -1582,7 +1582,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=field==='w'?(assisted&&value<0?'Assist '+Math.abs(value)+' '+u:assisted&&value===0?'Bodyweight':String(value)+' '+weightUnit(ex.name,u)):String(value)+' '+repUnit(ex.name);s.ok=false;if(autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
-        var rect=kg.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/9)),initial=String(s.w??'')!==''?Number(s.w):20;
+        var rect=kg.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9)),initial=String(s.w??'')!==''?Number(s.w):20;
         var max=Math.max(u==='kg'?300:660,Math.ceil(initial+20)),minWeight=assisted?-(u==='kg'?150:330):0; if(assisted&&String(s.w??'')==='')initial=0;
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',role:'group','aria-label':'Select weight'});
@@ -1601,7 +1601,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);choose(kg,'w',minWeight+index()/2);close();}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round((initial-minWeight)*2)*step;paint();
       });
       rp.addEventListener('click',function(){
-        var rect=rp.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/9)),initial=10;
+        var rect=rp.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9)),initial=10;
         var min=timed?10:5,increment=timed?5:1,max=timed?22:15;initial=timed?(Number(s.r)||10):10;
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',role:'group','aria-label':timed?'Select seconds':'Select reps'});
@@ -1623,7 +1623,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         var rect=eb.getBoundingClientRect();
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
-        var gap=9,height=Math.min(Math.max(rect.height,44),Math.floor((window.innerHeight-16-4*gap)/5));
+        var gap=9,height=Math.min(44,Math.floor((window.innerHeight-16-4*gap)/5));
         var top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
         spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
         function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');eb.focus({preventScroll:true});}
@@ -1979,7 +1979,7 @@ function viewTrainingPlan(){
   if(startChoices.length){
     if(startChoices.indexOf(d.startDay)<0)d.startDay=null;
     var startSelect=h('button',{id:'training-start-day',type:'button','aria-label':'Select start day','aria-haspopup':'true',class:'sg training-start-select'+(d.startDay?' start-day-selected':''),text:d.startDay?FULL[d.startDay]:'Starting Day',onclick:function(){
-        var rect=startSelect.getBoundingClientRect(),step=Math.min(rect.height,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||'Mon'));
+        var rect=startSelect.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/5)),initial=Math.max(0,startChoices.indexOf(d.startDay||'Mon'));
         var overlay=h('div',{class:'effort-anchor-overlay'});
         var wheel=h('div',{class:'weight-wheel anchored-weight-wheel start-day-wheel',role:'group','aria-label':'Select start day'});
         wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-2*step,window.innerHeight-5*step-4))+'px;width:'+rect.width+'px;height:'+5*step+'px;padding:'+2*step+'px 0';
