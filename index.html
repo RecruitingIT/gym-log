@@ -1273,31 +1273,54 @@ function activeExercise(ses){return ses.exercises.find(function(e){return !e.don
 function orderSubmitted(root,ses){var cards=Array.from(root.children).filter(function(el){return el.classList.contains('workout-exercise');});var done=cards.filter(function(el){return el.classList.contains('done');}).sort(function(a,b){return Number(a.dataset.submittedAt||0)-Number(b.dataset.submittedAt||0);});if(cards.length){var anchor=document.createComment('exercise-order');root.insertBefore(anchor,cards[0]);done.forEach(function(el){root.insertBefore(el,anchor);});anchor.remove();}}
 function focusActiveExercise(root,ses){orderSubmitted(root,ses);if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
 function attachWorkoutDrag(handle,card,root,ses,key,ex){
-  var pointer=null,startY=0,initialIndex=-1;
+  var pointer=null,startY=0,startIndex=-1,previewIndex=-1,items=[],draggedHeight=0;
+  function clearPreview(){
+    items.forEach(function(el){if(el!==card){el.style.transform='';el.style.transition='';}});
+    card.style.transform='';card.classList.remove('workout-dragging');
+    items=[];previewIndex=-1;
+  }
   handle.addEventListener('pointerdown',function(e){
-    if(e.button!==0)return;
-    pointer=e.pointerId;startY=e.clientY;initialIndex=ses.exercises.indexOf(ex);
+    if(e.button!==0||pointer!==null)return;
+    items=Array.from(root.querySelectorAll('.workout-exercise:not(.done)'));
+    startIndex=items.indexOf(card);if(startIndex<0)return;
+    pointer=e.pointerId;startY=e.clientY;previewIndex=startIndex;
+    draggedHeight=card.getBoundingClientRect().height+12;
     handle.setPointerCapture(pointer);card.classList.add('workout-dragging');e.preventDefault();
   });
   handle.addEventListener('pointermove',function(e){
     if(pointer!==e.pointerId)return;
     var dy=e.clientY-startY;
     card.style.transform='translateY('+dy+'px)';
-    var cards=Array.from(root.querySelectorAll('.workout-exercise:not(.done)'));
-    cards.forEach(function(other){if(other!==card)other.classList.toggle('workout-drop-target',Math.abs(e.clientY-(other.getBoundingClientRect().top+other.offsetHeight/2))<other.offsetHeight/2);});
+    // Calculate the insertion slot from the original positions, not shifted tiles.
+    var slot=0;
+    items.forEach(function(other){
+      if(other===card)return;
+      var r=other.getBoundingClientRect();
+      var shifted=other.style.transform==='translateY('+(-draggedHeight)+'px)'?-draggedHeight:other.style.transform==='translateY('+draggedHeight+'px)'?draggedHeight:0;
+      if(e.clientY>r.top-shifted+r.height/2)slot++;
+    });
+    slot=Math.max(0,Math.min(items.length-1,slot));
+    if(slot===previewIndex)return;
+    previewIndex=slot;
+    items.forEach(function(other,i){
+      if(other===card)return;
+      var shift=startIndex<slot&&i>startIndex&&i<=slot?-draggedHeight:
+        startIndex>slot&&i>=slot&&i<startIndex?draggedHeight:0;
+      other.style.transition='transform 180ms ease';
+      other.style.transform=shift?'translateY('+shift+'px)':'';
+    });
   });
   function finish(e){
     if(pointer!==e.pointerId)return;
-    pointer=null;card.classList.remove('workout-dragging');card.style.transform='';
-    var targets=Array.from(root.querySelectorAll('.workout-exercise:not(.done)')).filter(function(el){return el!==card;});
-    targets.forEach(function(el){el.classList.remove('workout-drop-target');});
-    if(e.type==='pointercancel'||Math.abs(e.clientY-startY)<8)return;
-    var target=targets.find(function(el){var r=el.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<=r.bottom;});
-    if(!target)return;
-    var other=ses.exercises.find(function(x){return x.name+'#'+(x.round||1)===target.dataset.exerciseId;});
-    var to=ses.exercises.indexOf(other),from=ses.exercises.indexOf(ex);
-    if(from<0||to<0||from===to)return;
-    ses.exercises.splice(from,1);ses.exercises.splice(to,0,ex);
+    var moved=Math.abs(e.clientY-startY)>=8,from=ses.exercises.indexOf(ex),to=previewIndex;
+    pointer=null;clearPreview();
+    if(e.type==='pointercancel'||!moved||from<0||to<0||startIndex===to)return;
+    var ordered=Array.from(root.querySelectorAll('.workout-exercise:not(.done)'));
+    var target=ordered[to],other=target&&ses.exercises.find(function(x){return x.name+'#'+(x.round||1)===target.dataset.exerciseId;});
+    var destination=ses.exercises.indexOf(other);
+    if(destination<0)return;
+    ses.exercises.splice(from,1);
+    ses.exercises.splice(destination,0,ex);
     saveSession(key);render();
   }
   handle.addEventListener('pointerup',finish);
