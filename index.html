@@ -629,6 +629,8 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .schedule-picker-pair .sel:disabled{filter:grayscale(1);opacity:.4!important;cursor:default;pointer-events:none}
 
 .custom-cardio-locked{filter:grayscale(1);opacity:.4!important;pointer-events:none}
+
+.custom-muscle-row{position:relative;width:100%}.custom-muscle-row>.sel{width:100%!important;min-height:44px;margin:0!important;box-sizing:border-box}.custom-muscle-clear{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);border:0!important;background:none!important;color:var(--txt);font-size:12px;padding:6px!important;min-width:0!important;white-space:nowrap;box-shadow:none!important}.custom-muscle-clear[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -2490,11 +2492,18 @@ function viewHome(){
 /* ---------- muscle map ---------- */
 var CUSTOM_MUSCLES={Chest:[['chest','Chest']],Shoulders:[['shoulders','Front / side delts'],['rearDelts','Rear delts']],Biceps:[['biceps','Biceps']],Triceps:[['triceps','Triceps']],Back:[['lats','Lats'],['upperBack','Upper / middle back'],['lowerBack','Lower back'],['traps','Traps']],Legs:[['quads','Quads'],['hamstrings','Hamstrings'],['calves','Calves'],['glutes','Glutes']],Core:[['abs','Abs'],['obliques','Obliques']],Forearms:[['forearms','Forearms']]};
 function customMuscleFields(validate){
-  function picker(label,options,change){var s=h('select',{}),b=h('button',{class:'sel',type:'button',text:label,style:'border:1px solid #FAA944'});function fill(opts){s.replaceChildren(h('option',{value:'',text:label}));opts.forEach(function(x){s.appendChild(h('option',{value:x[0],text:x[1]}));});b.textContent=label;}fill(options);attachExerciseWheel(s,b,label,change);return {s:s,b:b,fill:fill};}
+  function picker(label,options,change){
+    var s=h('select',{}),b=h('button',{class:'sel',type:'button',text:label,style:'border:1px solid #FAA944'});
+    var clear=h('button',{type:'button',class:'custom-muscle-clear',text:'Clear','aria-label':'Clear '+label,onclick:function(){s.value='';b.textContent=label;refresh();change();}});
+    var row=h('div',{class:'custom-muscle-row'},[b,clear]);
+    function refresh(){clear.hidden=!s.value;}
+    function fill(opts){s.replaceChildren(h('option',{value:'',text:label}));opts.forEach(function(x){s.appendChild(h('option',{value:x[0],text:x[1]}));});s.value='';b.textContent=label;refresh();}
+    fill(options);attachExerciseWheel(s,b,label,function(){refresh();change();});return {s:s,b:b,row:row,fill:fill};
+  }
   var groups=Object.keys(CUSTOM_MUSCLES).map(function(g){return [g,g];});
-  function pair(label,secondary){var g=picker(label,(secondary?[['none','None']]:[]).concat(groups),function(){var opts=CUSTOM_MUSCLES[g.s.value]||[];m.fill(opts);m.b.style.display=opts.length>1?'':'none';if(opts.length===1)m.s.value=opts[0][0];validate();});var m=picker(secondary?'Secondary Muscle':'Muscle',[],validate);m.b.style.display='none';return {g:g,m:m};}
+  function pair(label,secondary){var g=picker(label,(secondary?[['none','None']]:[]).concat(groups),function(){var opts=CUSTOM_MUSCLES[g.s.value]||[];m.fill(opts);m.row.style.display=opts.length>1?'':'none';if(opts.length===1)m.s.value=opts[0][0];validate();});var m=picker(secondary?'Secondary Muscle':'Muscle',[],validate);m.row.style.display='none';return {g:g,m:m};}
   var primary=pair('Muscle Group',false),secondary=pair('Secondary Muscle Group',true);
-  return {nodes:[primary.g.b,primary.m.b,secondary.g.b,secondary.m.b],group:function(){return primary.g.s.value;},valid:function(){return !!primary.m.s.value&&(secondary.g.s.value==='none'||!!secondary.m.s.value);},targets:function(){return [primary.m.s.value,secondary.m.s.value].filter(Boolean);}};
+  return {nodes:[primary.g.row,primary.m.row,secondary.g.row,secondary.m.row],group:function(){return primary.g.s.value;},valid:function(){return !!primary.m.s.value&&(secondary.g.s.value==='none'||!!secondary.m.s.value);},targets:function(){return [primary.m.s.value,secondary.m.s.value].filter(Boolean);}};
 }
 function muscleTargets(name,group,explicit){
   if(Array.isArray(explicit)&&explicit.length)return Array.from(new Set(explicit));
