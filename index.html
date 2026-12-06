@@ -818,7 +818,7 @@ function saveSession(key){
   },500);
 }
 function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
-function scheduledRounds(p){var counts=new Map();return p.ex.filter(function(x){return x[3]!=='cardio';}).map(function(x){var n=(counts.get(x[0])||0)+1;counts.set(x[0],n);return {name:x[0],target:x[2],round:n,sets:[]};});}
+function scheduledRounds(p){var counts=new Map();return p.ex.filter(function(x){return x[3]!=='cardio';}).map(function(x){var n=(counts.get(x[0])||0)+1;counts.set(x[0],n);return {name:x[0],target:x[2],round:n,sets:[],muscleTargets:x[4]||null};});}
 function scheduledRoundKey(e){return JSON.stringify([e.name,e.round||1]);}
 function reconcileScheduleDay(day,oldPlan){
   var p=planFor(day),names=new Set(scheduledRounds(p).map(scheduledRoundKey)),oldNames=new Set(scheduledRounds({ex:oldPlan.ex||[]}).map(scheduledRoundKey));
@@ -2025,7 +2025,7 @@ function viewTrainingPlan(){
 }
 function projectedMuscleMap(plan){
   var scores={}, days={}, heat={}, names=[['chest','Chest'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
-  DAYS.forEach(function(day){(plan[day].ex||[]).forEach(function(ex){muscleTargets(ex[0],muscleGroup(ex[0])).forEach(function(m,i){scores[m]=(scores[m]||0)+Number(ex[1])*(i===0?1:.5);(days[m]||(days[m]=new Set())).add(day);});});});
+  DAYS.forEach(function(day){(plan[day].ex||[]).forEach(function(ex){muscleTargets(ex[0],muscleGroup(ex[0]),ex[4]).forEach(function(m,i){scores[m]=(scores[m]||0)+Number(ex[1])*(i===0?1:.5);(days[m]||(days[m]=new Set())).add(day);});});});
   Object.keys(scores).forEach(function(m){heat[m]=Math.min(1,(scores[m]+1.5*Math.max(0,days[m].size-1))/14);});
   var root=h('div',{class:'card projected-map'}), unworked=false, content=h('div');
   var toggle=h('button',{class:'mmap-toggle',text:'Worked',onclick:function(){unworked=!unworked;draw();}});
@@ -2312,21 +2312,21 @@ function viewPlan(){
     n.appendChild(h('option',{value:'__other',text:'Other (Type Your Own)…'}));
     var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Weights','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal;text-align:center;cursor:pointer'});
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;width:100%;min-width:0;box-sizing:border-box'});
-    function addSelected(name){name=name.trim();if(!name)return;var round=S.plan[d].ex.filter(function(e){return e[0]===name;}).length+1;function add(){if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}if(round>1){confirmExerciseRound(name,round,add,function(){n.value='';trigger.textContent='Weights';});return;}add();}
+    function addSelected(name,targets){name=name.trim();if(!name)return;var round=S.plan[d].ex.filter(function(e){return e[0]===name;}).length+1;function add(){if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12',null,targets||null]);markCustom(d);savePlan();scheduleAddOpen=false;render();}if(round>1){confirmExerciseRound(name,round,add,function(){n.value='';trigger.textContent='Weights';});return;}add();}
     attachExerciseWheel(n,trigger,'Weights',function(){if(n.value==='__other'){customForm.style.display='';cb.disabled=true;validateCustom();}else{customForm.style.display='none';cb.disabled=false;addSelected(n.value);}},cust);
-    var customAdd=h('button',{class:'btn pri',text:'Add custom exercise',style:'width:100%;margin-top:6px',onclick:function(){if(!validateCustom())return;var name=cust.value.trim();if(remember.checked){var st=S.settings;st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==name;});if(!Object.keys(LIB).some(function(g){return LIB[g].includes(name);})&&!(st.customExercises||[]).some(function(e){return e.name===name;})){st.customExercises=(st.customExercises||[]).concat([{name:name,group:gs.value}]);}saveSettings();}addSelected(name);}});
+    var customAdd=h('button',{class:'btn pri',text:'Add custom exercise',style:'width:100%;margin-top:6px',onclick:function(){if(!validateCustom())return;var name=cust.value.trim();if(remember.checked){var st=S.settings;st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==name;});if(!Object.keys(LIB).some(function(g){return LIB[g].includes(name);})&&!(st.customExercises||[]).some(function(e){return e.name===name;})){st.customExercises=(st.customExercises||[]).concat([{name:name,group:mf.group(),targets:mf.targets()}]);}saveSettings();}addSelected(name,mf.targets());}});
     cust.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();if(!customAdd.disabled)customAdd.click();}});
     if(!lockedRest&&(editing||!hasWorkout)){
       var cs=h('select',{});cs.appendChild(h('option',{value:'',text:'Cardio'}));CARDIO.forEach(function(nm){cs.appendChild(h('option',{value:nm,text:cardioDisplayName(nm)}));});
       var cb=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Cardio','aria-haspopup':'dialog','aria-expanded':'false',style:'border:1px solid #FAA944;text-align:center'});
       attachExerciseWheel(cs,cb,'Cardio',function(){if(!cs.value)return;var q=S.plan[d];if(!hasWorkout){q.title='Custom workout';delete q.cleared;delete q.duration;delete q.cardioMinutes;}q.ex.push([cs.value,1,'','cardio']);markCustom(d);savePlan();render();});
       var pickers=h('div',{class:'schedule-picker-pair'},[trigger,cb]);
-      var gs=h('select',{});gs.appendChild(h('option',{value:'',text:'Muscle Group'}));Object.keys(LIB).filter(function(g){return g.toLowerCase()!=='cardio';}).forEach(function(g){gs.appendChild(h('option',{value:g,text:g}));});
-      var gb=h('button',{class:'sel',type:'button',text:'Muscle Group',style:'border:1px solid #FAA944'});
+      var mf=customMuscleFields(validateCustom);
       var remember=h('input',{type:'checkbox'}),rememberLabel=h('label',{style:'display:flex;align-items:center;justify-content:flex-start;gap:6px;font-size:13px'},[h('span',{text:'Add exercise to list?'}),remember]);
-      var customForm=h('div',{class:'schedule-custom-form',style:'display:none'},[cust,gb,rememberLabel,customAdd]);
-      function validateCustom(){var ok=!!cust.value.trim()&&!!gs.value;remember.disabled=!ok;customAdd.disabled=!ok;rememberLabel.style.color=ok?'#fff':'#8794a5';if(!ok)remember.checked=false;return ok;}
-      attachExerciseWheel(gs,gb,'Muscle Group',validateCustom);cust.addEventListener('input',validateCustom);validateCustom();
+
+      var customForm=h('div',{class:'schedule-custom-form',style:'display:none'},[cust].concat(mf.nodes,[rememberLabel,customAdd]));
+      function validateCustom(){var ok=!!cust.value.trim()&&mf.valid();remember.disabled=!ok;customAdd.disabled=!ok;rememberLabel.style.color=ok?'#fff':'#8794a5';if(!ok)remember.checked=false;return ok;}
+      cust.addEventListener('input',validateCustom);validateCustom();
       if(manualDay){card.appendChild(pickers);card.appendChild(customForm);}else{var addTile=h('div',{class:'schedule-add-tile'},[pickers,customForm]);card.appendChild(addTile);}
     }
     root.appendChild(card);
@@ -2481,7 +2481,17 @@ function viewHome(){
 }
 
 /* ---------- muscle map ---------- */
-function muscleTargets(name,group){
+var CUSTOM_MUSCLES={Chest:[['chest','Chest']],Shoulders:[['shoulders','Front / side delts'],['rearDelts','Rear delts']],Biceps:[['biceps','Biceps']],Triceps:[['triceps','Triceps']],Back:[['lats','Lats'],['upperBack','Upper / middle back'],['lowerBack','Lower back'],['traps','Traps']],Legs:[['quads','Quads'],['hamstrings','Hamstrings'],['calves','Calves'],['glutes','Glutes']],Core:[['abs','Abs'],['obliques','Obliques']],Forearms:[['forearms','Forearms']]};
+function customMuscleFields(validate){
+  function picker(label,options,change){var s=h('select',{}),b=h('button',{class:'sel',type:'button',text:label,style:'border:1px solid #FAA944'});function fill(opts){s.replaceChildren(h('option',{value:'',text:label}));opts.forEach(function(x){s.appendChild(h('option',{value:x[0],text:x[1]}));});b.textContent=label;}fill(options);attachExerciseWheel(s,b,label,change);return {s:s,b:b,fill:fill};}
+  var groups=Object.keys(CUSTOM_MUSCLES).map(function(g){return [g,g];});
+  function pair(label,secondary){var g=picker(label,(secondary?[['none','None']]:[]).concat(groups),function(){var opts=CUSTOM_MUSCLES[g.s.value]||[];m.fill(opts);m.b.style.display=opts.length>1?'':'none';if(opts.length===1)m.s.value=opts[0][0];validate();});var m=picker(secondary?'Secondary Muscle':'Muscle',[],validate);m.b.style.display='none';return {g:g,m:m};}
+  var primary=pair('Muscle Group',false),secondary=pair('Secondary Muscle Group',true);
+  return {nodes:[primary.g.b,primary.m.b,secondary.g.b,secondary.m.b],group:function(){return primary.g.s.value;},valid:function(){return !!primary.m.s.value&&(secondary.g.s.value==='none'||!!secondary.m.s.value);},targets:function(){return [primary.m.s.value,secondary.m.s.value].filter(Boolean);}};
+}
+function muscleTargets(name,group,explicit){
+  if(Array.isArray(explicit)&&explicit.length)return Array.from(new Set(explicit));
+  var custom=(S.settings.customExercises||[]).find(function(e){return e.name===name;});if(custom&&custom.targets&&custom.targets.length)return Array.from(new Set(custom.targets));
   var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
   function add(){for(var i=0;i<arguments.length;i++)if(a.indexOf(arguments[i])<0)a.push(arguments[i]);}
   if(g==='chest'||/bench press|chest press|pec deck|chest fly|cable fly|dumbbell fly|push.?up/.test(n))add('chest','triceps','shoulders');
@@ -2563,7 +2573,7 @@ function viewMuscleMap(){
     if(!include)return;
     (ses.exercises||[]).forEach(function(ex){
       var sets=(ex.sets||[]).filter(function(x){return x.w||x.r;}).length;if(!sets)return;
-      var targets=muscleTargets(ex.name,muscleGroup(ex.name));
+      var targets=muscleTargets(ex.name,muscleGroup(ex.name),ex.muscleTargets);
       targets.forEach(function(m,i){addScore(m,sets*(i===0?1:.5),i===0,k);});
     });
   });
