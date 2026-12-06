@@ -2466,7 +2466,7 @@ function viewHistory(){
       cardioList(s).forEach(function(c){
         var parts=[],unit=D();
         if(c.min)parts.push(c.min+'mins');
-        if(c.dist)parts.push(dconv(c.dist,c.du||'km',unit)+' '+(unit==='mi'?'miles':unit==='km'?'kilometres':unit));
+        if(c.dist)parts.push(dconv(c.dist,c.du||'km',unit)+' '+(unit==='mi'?'miles':unit));
         if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600'}),h('div',{class:'small',text:parts.join(' - ')})]));
       });
