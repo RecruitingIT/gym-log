@@ -2455,6 +2455,7 @@ function viewHistory(){
     });
     root.appendChild(pc);
   }
+  root.appendChild(h('h3',{text:'Session List',style:'margin:16px 0 10px'}));
   if(!keys.length)root.appendChild(h('div',{class:'small',text:'Nothing logged yet. Your sessions will show up here.'}));
   keys.forEach(function(k){
     var s=S.sessions[k], card=h('div',{class:'card'});
@@ -2462,12 +2463,17 @@ function viewHistory(){
     card.appendChild(hd);
     if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s);}}));
     if(openHist[k]){
+      cardioList(s).forEach(function(c){
+        var parts=[],unit=D();
+        if(c.min)parts.push(c.min+'mins');
+        if(c.dist)parts.push(dconv(c.dist,c.du||'km',unit)+' '+(unit==='mi'?'miles':unit==='km'?'kilometres':unit));
+        if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
+        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600'}),h('div',{class:'small',text:parts.join(' - ')})]));
+      });
       (s.exercises||[]).forEach(function(e){
         var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name+((e.round||1)>1?' (round '+e.round+')':''),style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg',e.name)}).join(' · ')})]));
       });
-      var ct=cardioText(s);
-      if(ct)card.appendChild(h('div',{class:'small',style:'margin-top:8px',text:'Cardio: '+ct}));
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
     root.appendChild(card);
