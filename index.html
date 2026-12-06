@@ -706,7 +706,7 @@ function conv(v,from,to){
 }
 
 /* ---------- rest timer ---------- */
-var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0;
+var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0,restWarningPlayed=false;
 var restAudioContext=null;
 function unlockRestAudio(){
   try{
@@ -718,6 +718,22 @@ function unlockRestAudio(){
 }
 document.addEventListener('pointerdown',unlockRestAudio,{passive:true});
 document.addEventListener('keydown',unlockRestAudio);
+function playRestWarningBeeps(){
+  try{
+    if(!restAudioContext||restAudioContext.state!=='running')return;
+    var ctx=restAudioContext,now=ctx.currentTime+0.02;
+    [0,1,2].forEach(function(i){
+      var osc=ctx.createOscillator(),gain=ctx.createGain();
+      var at=now+i*0.19,duration=0.11;
+      osc.type='sine';osc.frequency.setValueAtTime(880,at);
+      gain.gain.setValueAtTime(0.0001,at);
+      gain.gain.exponentialRampToValueAtTime(0.17,at+0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001,at+duration);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(at);osc.stop(at+duration+0.02);
+    });
+  }catch(e){}
+}
 function playRestCompleteBeeps(){
   try{
     if(!restAudioContext||restAudioContext.state!=='running')return;
@@ -741,10 +757,10 @@ function positionRest(){
   if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
   el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
 }
-function stopRest(){document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
+function stopRest(){document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
 function startRest(){
   var secs=+S.settings.restSecs;if(!secs)return;document.body.classList.add('rest-timer-visible');
-  cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;
+  cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;
   var el=document.getElementById('rest');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';restChange.style.display='block';
   restAlarm=setTimeout(updRest,restTotal);updRest();
 }
@@ -752,6 +768,7 @@ function updRest(){
   if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
   if(left<=0){stopRest();playRestCompleteBeeps();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
+  if(!restWarningPlayed&&restTotal>5000&&left<=5000){restWarningPlayed=true;playRestWarningBeeps();}
   var sec=Math.ceil(left/1000);
   if(sec!==restLastSec){restLastSec=sec;document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);positionRest();}
   document.getElementById('rest').style.setProperty('--rest-progress',String(Math.max(0,Math.min(1,left/restTotal))));
