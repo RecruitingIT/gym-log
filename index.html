@@ -2596,7 +2596,7 @@ function muscleSvg(side,heat){
   var defs='',layers='';
   for(var m in regs){
     var v=heat[m]||0;if(!(v>0))continue;
-    var t=mmRamp(heat.__form?(v===1?'#f58427':'#f7dc4f'):cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
+    var t=mmRamp(heat.__form?mmHeatColor(v===1?.5:0):cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
     defs+='<clipPath id="mmC'+id+'"><path d="'+regs[m]+'"/></clipPath>'
      +'<filter id="mmG'+id+'" color-interpolation-filters="sRGB"><feComponentTransfer>'
      +'<feFuncR type="table" tableValues="'+t[0]+'"/><feFuncG type="table" tableValues="'+t[1]+'"/><feFuncB type="table" tableValues="'+t[2]+'"/></feComponentTransfer></filter>';
@@ -2701,7 +2701,7 @@ function openExerciseForm(name){
   var card=h('div',{class:'card'}),panels=h('div',{class:'mmap-views',style:'display:grid;grid-template-columns:1fr 1fr'});
   card.appendChild(h('h3',{text:'MUSCLES WORKED',style:'text-align:center'}));
   ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,heat);panels.appendChild(p);});
-  card.appendChild(panels);card.appendChild(h('div',{class:'row',style:'justify-content:center;gap:20px'},[h('span',{text:'● Primary',style:'color:#f58427'}),h('span',{text:'● Secondary',style:'color:#f7dc4f'})]));d.appendChild(card);
+  card.appendChild(panels);card.appendChild(h('div',{class:'row',style:'justify-content:center;gap:20px'},[h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot medium'}),'Primary']),h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot'}),'Secondary'])]));d.appendChild(card);
   d.appendChild(h('div',{class:'card'},[h('h3',{text:'CORRECT FORM'}),h('p',{text:'Illustrations pending review.'})]));
   [['TECHNIQUE',guide[2]],['COMMON MISTAKES',guide[3]]].forEach(function(section){var c=h('div',{class:'card'});c.appendChild(h('h3',{text:section[0],style:'color:var(--acc)'}));c.appendChild(h('ul',{style:'padding-left:22px'},section[1].map(function(t){return h('li',{text:t,style:'margin:8px 0'});})));d.appendChild(c);});
   d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
