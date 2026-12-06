@@ -707,6 +707,33 @@ function conv(v,from,to){
 
 /* ---------- rest timer ---------- */
 var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0;
+var restAudioContext=null;
+function unlockRestAudio(){
+  try{
+    var AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    if(!restAudioContext)restAudioContext=new AudioCtx();
+    if(restAudioContext.state==='suspended')restAudioContext.resume().catch(function(){});
+  }catch(e){}
+}
+document.addEventListener('pointerdown',unlockRestAudio,{passive:true});
+document.addEventListener('keydown',unlockRestAudio);
+function playRestCompleteBeeps(){
+  try{
+    if(!restAudioContext||restAudioContext.state!=='running')return;
+    var ctx=restAudioContext,now=ctx.currentTime+0.02;
+    [880,880,1175].forEach(function(frequency,i){
+      var osc=ctx.createOscillator(),gain=ctx.createGain();
+      var at=now+i*0.23,duration=i===2?0.3:0.13;
+      osc.type='sine';osc.frequency.setValueAtTime(frequency,at);
+      gain.gain.setValueAtTime(0.0001,at);
+      gain.gain.exponentialRampToValueAtTime(0.17,at+0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001,at+duration);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(at);osc.stop(at+duration+0.02);
+    });
+  }catch(e){}
+}
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration',style:'display:none'});
 document.body.appendChild(restChange);
 function positionRest(){
@@ -724,7 +751,7 @@ function startRest(){
 function updRest(){
   if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
-  if(left<=0){stopRest();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
+  if(left<=0){stopRest();playRestCompleteBeeps();try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}return;}
   var sec=Math.ceil(left/1000);
   if(sec!==restLastSec){restLastSec=sec;document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);positionRest();}
   document.getElementById('rest').style.setProperty('--rest-progress',String(Math.max(0,Math.min(1,left/restTotal))));
