@@ -91,6 +91,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .workout-start-fade{animation:workoutStartFade 200ms ease-out}
 @keyframes workoutStartFade{from{opacity:.35}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.workout-start-fade{animation:none}}
+/* Compact unstarted exercise tiles; keep title-to-Start spacing intact. */
+.workout-exercise.workout-compact-ready{padding-top:7px;padding-bottom:7px}
+.workout-exercise.workout-compact-ready .ex-h{margin-top:0}
+.workout-exercise.workout-compact-ready .row{margin-bottom:0}
+.workout-exercise.workout-compact-ready .workout-drag-handle{top:50%}
 /* home */
 .homewrap{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;--u:min(1vw,3.9px)}
 .hdate{color:#fff;font-size:17px;font-weight:500;margin-bottom:18px;text-align:center}
@@ -1303,7 +1308,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
-    card.classList.add('workout-exercise');card.dataset.submittedAt=ex.submittedAt||0;var subHolder=card;if(!ex.done&&!ex.sets.length)card.classList.add('exercise-ready');
+    card.classList.add('workout-exercise');card.dataset.submittedAt=ex.submittedAt||0;var subHolder=card;if(!ex.done&&!ex.sets.length){card.classList.add('exercise-ready');card.classList.add('workout-compact-ready');}
     if(activeExercise(ses)===ex)card.classList.add('active-exercise');card.dataset.exerciseId=rid;
     if(ses._justStarted===rid){card.classList.add('workout-start-fade');delete ses._justStarted;}
     if(!ex.done){
