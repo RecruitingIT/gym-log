@@ -2696,14 +2696,13 @@ function openExerciseForm(name){
   var guide=formGuide(name);if(!guide)return;
   var d=h('dialog',{style:'width:min(100%,560px);max-width:100%;height:100%;max-height:100%;margin:auto;padding:16px;background:var(--g1);color:var(--txt);border:1px solid var(--line);border-radius:14px;overflow:auto','aria-label':name+' form guide'});
   var close=h('button',{class:'btn',text:'Back',onclick:function(){d.close();}});
-  d.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[close,h('h1',{text:name.toUpperCase(),style:'flex:1;text-align:center'})]));
+  d.appendChild(h('div',{style:'display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:6px;margin-bottom:16px'},[close,h('h1',{text:name.toUpperCase(),style:'margin:0;text-align:center;overflow-wrap:anywhere'})]));
   var heat={__form:true};guide[0].forEach(function(m){heat[m]=1;});guide[1].forEach(function(m){heat[m]=.01;});
   var card=h('div',{class:'card'}),panels=h('div',{class:'mmap-views',style:'display:grid;grid-template-columns:1fr 1fr'});
-  card.appendChild(h('h3',{text:'MUSCLES WORKED',style:'text-align:center'}));
   ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,heat);panels.appendChild(p);});
   card.appendChild(panels);card.appendChild(h('div',{class:'row',style:'justify-content:center;gap:20px'},[h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot medium'}),'Primary']),h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot'}),'Secondary'])]));d.appendChild(card);
   d.appendChild(h('div',{class:'card'},[h('h3',{text:'CORRECT FORM'}),h('p',{text:'Illustrations pending review.'})]));
-  [['TECHNIQUE',guide[2]],['COMMON MISTAKES',guide[3]]].forEach(function(section){var c=h('div',{class:'card'});c.appendChild(h('h3',{text:section[0],style:'color:var(--acc)'}));c.appendChild(h('ul',{style:'padding-left:22px'},section[1].map(function(t){return h('li',{text:t,style:'margin:8px 0'});})));d.appendChild(c);});
+  [['TECHNIQUE',guide[2]],['COMMON MISTAKES',guide[3]]].forEach(function(section){var c=h('div',{class:'card'});c.appendChild(h('h3',{text:section[0],style:'color:var(--acc);margin-top:0;padding-top:0'}));c.appendChild(h('ul',{style:'padding-left:22px'},section[1].map(function(t){return h('li',{text:t,style:'margin:8px 0'});})));d.appendChild(c);});
   d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
 }
 function exerciseFormButton(name,compact){return formGuide(name)?h('button',{class:'btn',text:compact?'ⓘ':'FORM',style:'border-color:var(--acc);color:var(--txt);padding:5px 8px;flex-shrink:0','aria-label':'Form guide for '+name,onclick:function(e){e.stopPropagation();openExerciseForm(name);}}):null;}
