@@ -650,6 +650,7 @@ var LIB={
  'Triceps':['Triceps pushdown','Overhead triceps extension'],
  'Back':['Lat pulldown','Pull-ups','Rear delt fly','Upright row'],
  'Legs':['Squat','Leg press','Quad extension','Leg curl','Calf extension'],
+ 'Core':['Plank','Side plank','Cable crunch','Hanging leg raise','Russian twist','Ab wheel rollout'],
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
@@ -1132,7 +1133,8 @@ function lastFor(name,beforeKey,round){
     if(ex&&ex.sets&&ex.sets.some(function(s){return s.w||s.r}))return {date:keys[i],sets:ex.sets,unit:ses.unit||'kg'};}
   return null;
 }
-function fmtSet(s,from){var u=U();return (conv(s.w,from||'kg',u)||'?')+u+' × '+(s.r||'?')+(s.e?' ('+EFF[s.e]+')':'');}
+function optionalCoreWeight(name){return /^(hanging leg raise|russian twist|ab wheel rollout)$/i.test(name);}
+function fmtSet(s,from,name){if(/\bplank\b/i.test(name||''))return (s.r||'?')+' sec'+(s.e?' ('+EFF[s.e]+')':'');if(optionalCoreWeight(name)&&(!s.w||Number(s.w)===0))return (s.r||'?')+' reps'+(s.e?' ('+EFF[s.e]+')':'');var u=U();return (conv(s.w,from||'kg',u)||'?')+u+' × '+(s.r||'?')+(s.e?' ('+EFF[s.e]+')':'');}
 function suggest(last,tgt){
   if(!last)return '';
   var sets=last.sets.filter(function(s){return s.w&&s.r&&s.e});
@@ -1417,7 +1419,7 @@ function attachWorkoutDrag(handle,card,root,ses,key,ex){
   handle.addEventListener('pointercancel',finish);
 }
 function exCard(root,ses,key,tk,u,day,ex){
-  var timed=/\bplank\b/i.test(ex.name);
+  var timed=/\bplank\b/i.test(ex.name),optionalWeight=optionalCoreWeight(ex.name);
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
     var last=lastFor(ex.name,tk,rnd);
     var card=h('div',{class:'card',style:'position:relative'});
@@ -1465,7 +1467,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var tgEl=card.querySelector('.tgt');if(tgEl)tgEl.remove();
       var done=h('div',{class:'dsum'});
-      ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg')}));});
+      ex.sets.filter(function(x){return x.w||x.r}).forEach(function(x,i){done.appendChild(h('div',{text:'Set '+(i+1)+': '+fmtSet(x,ses.unit||'kg',ex.name)}));});
       card.appendChild(done);
       card.appendChild(h('button',{class:'edit submitted-edit',text:'Edit',onclick:function(){ex.done=false;saveSession(key);render();}}));
       var isLastRound=!ses.exercises.some(function(e){return e.name===ex.name&&(e.round||1)>rnd;});
@@ -1476,11 +1478,11 @@ function exCard(root,ses,key,tk,u,day,ex){
         saveSession(key);render();scrollToNewExerciseRound(ex.name,rnd+1);}})]));
       root.appendChild(card);return;
     }
-    card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
+    card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit,ex.name)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg&&ex.sets.length)card.appendChild(h('div',{class:'hint',text:sg}));
 
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
-    function complete(x){return (timed||(String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0))&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
+    function complete(x){return (timed||optionalWeight||(String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0))&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
     function firstPending(){return ex.sets.find(function(x){return x.ok===false;});}
     function incomplete(){return !!firstPending()&&!complete(firstPending());}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(prescribed?complete(x):(x.w||x.r))});}
@@ -1564,11 +1566,11 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
-      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?String(s.w)+' '+u:(u==='kg'?'KGs':'Lbs')});
+      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?String(s.w)+' '+u:(optionalWeight?'Weight (optional)':u==='kg'?'KGs':'Lbs')});
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+(timed?' sec':' reps'):(timed?'Seconds':'Reps')});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]);
-      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var locked=s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
+      function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm)rm.style.visibility=entered?'hidden':'visible';var locked=s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&!optionalWeight&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
       updN();
       function choose(button,field,value){s[field]=String(value);button.textContent=String(value)+' '+(field==='w'?u:timed?'sec':'reps');s.ok=false;if(autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}
       kg.addEventListener('click',function(){
@@ -1806,7 +1808,7 @@ function logCardioTile(ses,key,tk){
     var other=v==='yes'?activeExercise(ses):null;
     if(!other){proceed();return;}
     var pending=other.sets.filter(function(s){return s.ok===false;});
-    function complete(s){return (/\bplank\b/i.test(other.name)||(String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&Number(s.w)>=0))&&String(s.r??'').trim()!==''&&Number(s.r)>0&&Number(s.e)>0;}
+    function complete(s){return (/\bplank\b/i.test(other.name)||optionalCoreWeight(other.name)||(String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&Number(s.w)>=0))&&String(s.r??'').trim()!==''&&Number(s.r)>0&&Number(s.e)>0;}
     var incomplete=pending.some(function(s){return !complete(s);});
     var overlay=h('div',{class:'training-confirm active-switch-dialog',role:'dialog','aria-modal':'true','aria-label':'Finished here?'});
     function close(){overlay.remove();document.removeEventListener('keydown',escape);}
@@ -1879,7 +1881,7 @@ var TRAIN_GROUPS={
  Shoulders:[['Machine shoulder press',3,'8-12'],['Lateral raise',2,'12-15'],['Rear delt fly',2,'12-15']],
  Arms:[['Dumbbell curl',3,'10-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',2,'10-12'],['Overhead triceps extension',2,'10-12']],
  Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15']],
- Core:[['Plank',2,'30-45 sec'],['Cable crunch',2,'12-15']]
+ Core:[['Plank',2,'30-45 sec'],['Side plank',2,'30-45 sec'],['Cable crunch',2,'12-15'],['Hanging leg raise',2,'8-12'],['Russian twist',2,'12-15'],['Ab wheel rollout',2,'8-12']]
 };
 function workoutTiming(p,onChange){
   var total=p.duration==null?60:p.duration, cardio=p.cardioMinutes==null?20:p.cardioMinutes;
@@ -2431,7 +2433,7 @@ function viewHistory(){
     if(openHist[k]){
       (s.exercises||[]).forEach(function(e){
         var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
-        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name+((e.round||1)>1?' (round '+e.round+')':''),style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg')}).join(' · ')})]));
+        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name+((e.round||1)>1?' (round '+e.round+')':''),style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg',e.name)}).join(' · ')})]));
       });
       var ct=cardioText(s);
       if(ct)card.appendChild(h('div',{class:'small',style:'margin-top:8px',text:'Cardio: '+ct}));
@@ -2509,6 +2511,7 @@ function muscleTargets(name,group,explicit){
   if(Array.isArray(explicit)&&explicit.length)return Array.from(new Set(explicit));
   var custom=(S.settings.customExercises||[]).find(function(e){return e.name===name;});if(custom&&custom.targets&&custom.targets.length)return Array.from(new Set(custom.targets));
   var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
+  var core={'plank':['abs','obliques'],'side plank':['obliques','abs'],'cable crunch':['abs'],'hanging leg raise':['abs'],'russian twist':['obliques','abs'],'ab wheel rollout':['abs','lats']};if(core[n])return core[n];
   function add(){for(var i=0;i<arguments.length;i++)if(a.indexOf(arguments[i])<0)a.push(arguments[i]);}
   if(g==='chest'||/bench press|chest press|pec deck|chest fly|cable fly|dumbbell fly|push.?up/.test(n))add('chest','triceps','shoulders');
   if(/upright row/.test(n))return ['traps','shoulders','biceps'];
