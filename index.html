@@ -1429,6 +1429,10 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(alsoPlan&&S.plan&&S.plan[day]){S.plan[day].ex=S.plan[day].ex.filter(function(x){return x[0]!==ex.name});markCustom(day);savePlan();}
         confirmRm=null;render();
       }
+      if(!ex.sets.some(function(s){return String(s.w??'').trim()!==''||String(s.r??'').trim()!==''||Number(s.e)>0;})){
+        overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Remove '+exerciseDisplayName(ex.name)+'?'}),h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){dropIt(false);}}),h('button',{class:'btn',text:'No',onclick:close})])]));
+        overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);return;
+      }
       overlay.appendChild(h('div',{class:'card'},[
         h('h3',{text:rnd>1?'Remove round?':'Remove exercise?'}),
         h('div',{class:'small',text:logged?'Remove '+ex.name+'? Sets logged for it today will be deleted.':'Remove '+ex.name+'?'}),
