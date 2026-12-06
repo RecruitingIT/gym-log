@@ -2635,17 +2635,20 @@ function dl(name,text,type){var b=new Blob([text],{type:type});var a=document.cr
 function viewExerciseLibrary(){
   var root=h('div',{class:'left'}),st=S.settings;
   root.appendChild(h('h1',{text:'Exercise List'}));
-  var add=h('div',{class:'card'}),name=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left'}),group=h('select',{class:'sel'}),msg=h('div',{class:'note'});
-  Object.keys(LIB).forEach(function(g){group.appendChild(h('option',{value:g,text:g}));});
-  add.appendChild(fld('Add exercise',name));add.appendChild(fld('Muscle group',group));
-  add.appendChild(h('button',{class:'btn pri',text:'Add exercise',onclick:function(){
-    var n=name.value.trim();if(!n){msg.textContent='Enter an exercise name.';return;}
-    var lib=exerciseLibrary(),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
-    if(all.some(function(x){return x.toLowerCase()===n.toLowerCase();})){msg.textContent='This exercise is already in your list.';return;}
-    st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});
-    if(!Object.keys(LIB).some(function(g){return LIB[g].indexOf(n)>=0;})&&!(st.customExercises||[]).some(function(e){return e.name===n;}))st.customExercises=(st.customExercises||[]).concat([{name:n,group:group.value}]);
+  var add=h('div',{class:'card'}),name=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left'}),msg=h('div',{class:'note'});
+  var mf=customMuscleFields(validate);
+  var addButton=h('button',{class:'btn pri',text:'Add custom exercise',onclick:function(){
+    if(!validate())return;
+    var n=name.value.trim(),lib=exerciseLibrary(true),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
+    if(all.some(function(x){return x.toLowerCase()===n.toLowerCase();})){msg.textContent='This exercise is already in your list. Use Add to restore a removed exercise.';return;}
+    st.customExercises=(st.customExercises||[]).concat([{name:n,group:mf.group(),targets:mf.targets()}]);
     saveSettings();render();
-  }}));add.appendChild(msg);root.appendChild(add);
+  }});
+  function validate(){var ok=!!name.value.trim()&&mf.valid();addButton.disabled=!ok;return ok;}
+  name.addEventListener('input',validate);
+  add.appendChild(h('h3',{text:'Add custom exercise'}));
+  add.appendChild(h('div',{class:'schedule-custom-form'},[name].concat(mf.nodes,[addButton])));
+  add.appendChild(msg);root.appendChild(add);validate();
   var lib=exerciseLibrary(true);
   Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g}));
     lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0,removed=(st.removedExercises||[]).indexOf(n)>=0;
