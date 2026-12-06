@@ -631,6 +631,8 @@ var LIB={
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
+function cardioDisplayName(n){return n==='Rowing'?'Rowing Machine':n==='Stair master'?'Stair Master':n;}
+function exerciseDisplayName(n){return n.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});}
 var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true};
 var SCHEMES={
  coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
@@ -1200,14 +1202,14 @@ function exerciseLibrary(includeRemoved){
 function exOptions(n){
   var lib=exerciseLibrary(),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
   var fav=(S.settings.exerciseFavourites||[]).filter(function(n){return all.indexOf(n)>=0;});
-  if(fav.length){var fg=h('optgroup',{label:'★ Favourites'});fav.forEach(function(nm){fg.appendChild(h('option',{value:nm,text:nm}));});n.appendChild(fg);}
-  Object.keys(lib).forEach(function(grp){var og=h('optgroup',{label:grp});lib[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:nm}));});if(og.children.length)n.appendChild(og);});
+  if(fav.length){var fg=h('optgroup',{label:'★ Favourites'});fav.forEach(function(nm){fg.appendChild(h('option',{value:nm,text:exerciseDisplayName(nm)}));});n.appendChild(fg);}
+  Object.keys(lib).forEach(function(grp){var og=h('optgroup',{label:grp});lib[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:exerciseDisplayName(nm)}));});if(og.children.length)n.appendChild(og);});
 }
 function exPicker(onPick){
   var n=h('select',{class:'sel'});
   n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));
   exOptions(n);
-  n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+  n.appendChild(h('option',{value:'__other',text:'Other (Type Your Own)…'}));
   var trigger=h('button',{class:'sel',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
   var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
   attachExerciseWheel(n,trigger,'Choose an exercise',function(){cust.style.display=n.value==='__other'?'block':'none';if(onPick&&n.value&&n.value!=='__other')onPick();},cust);
@@ -1289,7 +1291,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
     arr.slice(0,n).forEach(function(c,i){
       if(n>1)cc.appendChild(h('div',{class:'clab',text:'Session '+(i+1)}));
       var ct=h('select',{class:'sel'});
-      CARDIO.forEach(function(nm){var o=h('option',{value:nm,text:nm});if(nm===(c.type||CARDIO[0]))o.selected=true;ct.appendChild(o);});
+      CARDIO.forEach(function(nm){var o=h('option',{value:nm,text:cardioDisplayName(nm)});if(nm===(c.type||CARDIO[0]))o.selected=true;ct.appendChild(o);});
       var cardioTrigger=h('button',{class:'sel',type:'button',text:ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
       attachExerciseWheel(ct,cardioTrigger,'Choose cardio',function(){c.type=ct.value;saveSession(key);checkCardio();},null,true);
       var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Minutes',value:c.min||''});
@@ -1743,13 +1745,11 @@ function logCardioTile(ses,key,tk){
   }else{
     var ct=h('select',{class:'sel'});
     ct.appendChild(h('option',{value:'',text:'Select Cardio'}));
-    CARDIO.forEach(function(nm){ct.appendChild(h('option',{value:nm,text:nm}));});
+    CARDIO.forEach(function(nm){ct.appendChild(h('option',{value:nm,text:cardioDisplayName(nm)}));});
     ct.appendChild(h('option',{value:'__no',text:'No Cardio'}));
-    ct.appendChild(h('option',{value:'__later',text:'Add Later'}));
     var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Select Cardio','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal;text-align:center;cursor:pointer'});
     attachExerciseWheel(ct,trigger,'Select Cardio',function(){
       if(ct.value==='__no'){pick('no');return;}
-      if(ct.value==='__later'){pick('later');return;}
       var selected=ct.value;
       pick('yes',selected);
     });
@@ -2065,7 +2065,7 @@ function scheduleExerciseOptions(day,index){
   function edit(){
     show('Edit exercise');
     var select=h('select',{class:'sel','aria-label':'Exercise'});exOptions(select);
-    select.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+    select.appendChild(h('option',{value:'__other',text:'Other (Type Your Own)…'}));
     var custom=h('input',{type:'text',value:item[0],'aria-label':'Custom exercise name'});
     var known=Array.from(select.options).some(function(o){return o.value===item[0];});
     select.value=known?item[0]:'__other';
@@ -2232,7 +2232,7 @@ function viewPlan(){
     card.appendChild(exerciseList);if(editing)enableScheduleReorder(exerciseList,d);
     var n=h('select',{class:'sel'});
     n.appendChild(h('option',{value:'',text:'Choose an exercise…'}));exOptions(n);
-    n.appendChild(h('option',{value:'__other',text:'Other (type your own)…'}));
+    n.appendChild(h('option',{value:'__other',text:'Other (Type Your Own)…'}));
     var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Choose an exercise…','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944;white-space:normal;text-align:center;cursor:pointer'});
     var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
     function addSelected(name){name=name.trim();if(!name)return;var round=S.plan[d].ex.filter(function(e){return e[0]===name;}).length+1;function add(){if(!hasWorkout){if(!p.title||/^(rest day|rest days)$/i.test(p.title.trim()))S.plan[d].title='Custom workout';delete S.plan[d].cleared;delete S.plan[d].duration;delete S.plan[d].cardioMinutes;}S.plan[d].ex.push([name,3,'8-12']);markCustom(d);savePlan();scheduleAddOpen=false;render();}if(round>1){confirmExerciseRound(name,round,add,function(){n.value='';trigger.textContent='Choose an exercise…';});return;}add();}
