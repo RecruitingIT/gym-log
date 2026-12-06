@@ -1661,6 +1661,16 @@ function submitSessionButton(root,ses,key,day){
       S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
       if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
       stopRest();close();flash();render();window.scrollTo(0,0);
+      if(!day){
+        var savedOverlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Workout Saved'});
+        function showTodaysMuscles(){savedOverlay.remove();muscleMode='day';muscleDateKey=todayKey();muscleUnworked=false;tab='muscle';render();window.scrollTo(0,0);}
+        savedOverlay.appendChild(h('div',{class:'card'},[
+          h('h3',{text:'Workout Saved.'}),
+          h('p',{text:"Let's see what you hit today"}),
+          h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'OK',onclick:showTodaysMuscles})])
+        ]));
+        document.body.appendChild(savedOverlay);
+      }
     }
     overlay.setAttribute('aria-label','Session notes');
     var nt=h('textarea',{placeholder:'How did it feel? Anything to remember?','aria-label':'Session notes',style:'width:100%;box-sizing:border-box;min-height:100px;resize:vertical;text-align:left;margin:12px 0'});nt.value=ses.note||'';
