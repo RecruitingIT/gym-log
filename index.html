@@ -722,9 +722,9 @@ function playRestCompleteBeeps(){
   try{
     if(!restAudioContext||restAudioContext.state!=='running')return;
     var ctx=restAudioContext,now=ctx.currentTime+0.02;
-    [880,880,1175].forEach(function(frequency,i){
+    [880,880,880,880,1175].forEach(function(frequency,i){
       var osc=ctx.createOscillator(),gain=ctx.createGain();
-      var at=now+i*0.23,duration=i===2?0.3:0.13;
+      var at=now+i*0.17,duration=i===4?0.38:0.09;
       osc.type='sine';osc.frequency.setValueAtTime(frequency,at);
       gain.gain.setValueAtTime(0.0001,at);
       gain.gain.exponentialRampToValueAtTime(0.17,at+0.015);
