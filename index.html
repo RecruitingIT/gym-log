@@ -2708,11 +2708,14 @@ function viewExerciseLibrary(){
   }});
   function validate(){var ok=!!name.value.trim()&&mf.valid();addButton.disabled=!ok;return ok;}
   name.addEventListener('input',validate);
-  add.appendChild(h('h3',{text:'Add custom exercise'}));
-  add.appendChild(h('div',{class:'schedule-custom-form'},[name].concat(mf.nodes,[addButton])));
-  add.appendChild(msg);root.appendChild(add);validate();
+  var fields=h('div',{style:'display:none;margin-top:12px'},[h('div',{class:'schedule-custom-form'},[name].concat(mf.nodes,[addButton])),msg]);
+  var expanded=false;
+  var toggle=h('button',{class:'btn pri',type:'button',text:'ADD CUSTOM EXERCISE','aria-expanded':'false',onclick:function(){
+    expanded=!expanded;fields.style.display=expanded?'':'none';toggle.setAttribute('aria-expanded',String(expanded));toggle.textContent=expanded?'CANCEL':'ADD CUSTOM EXERCISE';
+  }});
+  add.appendChild(toggle);add.appendChild(fields);root.appendChild(add);validate();
   var lib=exerciseLibrary(true);
-  Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g}));
+  Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g,style:'color:var(--acc)'}));
     lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0,removed=(st.removedExercises||[]).indexOf(n)>=0;
       card.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin:8px 0'},[
         h('span',{text:n,style:'flex:1;min-width:0;overflow-wrap:anywhere;'+(removed?'opacity:.4;':'')}),h('button',{class:'btn favourite-star',text:'☆','aria-pressed':String(fav),style:removed?'visibility:hidden':('color:'+(fav?'#FAA944':'#fff')+';font-size:25px;line-height:1;background:transparent;'),'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
