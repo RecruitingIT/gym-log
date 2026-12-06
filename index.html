@@ -623,6 +623,8 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .workout-picker-tile{padding-top:16px;padding-bottom:16px}.workout-picker-tile .adhoc-ex-picker,.workout-picker-button{width:50%!important;min-height:44px;box-sizing:border-box;text-align:center;white-space:normal}
 
 .schedule-picker-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.schedule-picker-pair .sel{width:100%!important;min-height:44px;margin:0!important;box-sizing:border-box}.schedule-exercise.schedule-has-handle{position:relative;padding-left:34px!important}.schedule-drag-handle{left:0;touch-action:none}
+
+.schedule-custom-form{width:calc((100% - 10px)/2);margin-top:10px;display:flex;flex-direction:column;gap:8px}.schedule-custom-form>input,.schedule-custom-form>button{width:100%!important;min-height:44px;box-sizing:border-box;margin:0!important}.schedule-custom-form>label{width:100%;justify-content:space-between!important;box-sizing:border-box}.schedule-custom-form input[type=checkbox]{appearance:none;-webkit-appearance:none;width:19px;height:19px;min-width:19px;margin:0;border:1px solid currentColor;border-radius:4px;background:transparent;display:grid;place-content:center}.schedule-custom-form input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}.schedule-custom-form input[type=checkbox]:checked:after{content:'✓';color:#251603;font-weight:bold}.schedule-custom-form input[type=checkbox]:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -2320,7 +2322,7 @@ function viewPlan(){
       var gs=h('select',{});gs.appendChild(h('option',{value:'',text:'Muscle Group'}));Object.keys(LIB).filter(function(g){return g.toLowerCase()!=='cardio';}).forEach(function(g){gs.appendChild(h('option',{value:g,text:g}));});
       var gb=h('button',{class:'sel',type:'button',text:'Muscle Group',style:'border:1px solid #FAA944'});
       var remember=h('input',{type:'checkbox'}),rememberLabel=h('label',{style:'display:flex;align-items:center;justify-content:flex-start;gap:6px;font-size:13px'},[h('span',{text:'Add exercise to list?'}),remember]);
-      var customForm=h('div',{style:'display:none'},[h('div',{class:'schedule-picker-pair'},[cust,gb]),h('div',{class:'schedule-picker-pair',style:'margin-top:6px'},[rememberLabel]),customAdd]);
+      var customForm=h('div',{class:'schedule-custom-form',style:'display:none'},[cust,gb,rememberLabel,customAdd]);
       function validateCustom(){var ok=!!cust.value.trim()&&!!gs.value;remember.disabled=!ok;customAdd.disabled=!ok;rememberLabel.style.color=ok?'#fff':'#8794a5';if(!ok)remember.checked=false;return ok;}
       attachExerciseWheel(gs,gb,'Muscle Group',validateCustom);cust.addEventListener('input',validateCustom);validateCustom();
       if(manualDay){card.appendChild(pickers);card.appendChild(customForm);}else{var addTile=h('div',{class:'schedule-add-tile'},[pickers,customForm]);card.appendChild(addTile);}
