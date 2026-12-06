@@ -2709,7 +2709,20 @@ function openExerciseForm(name){
   var card=h('div',{class:'card'}),panels=h('div',{class:'mmap-views',style:'display:grid;grid-template-columns:1fr 1fr'});
   ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,heat);panels.appendChild(p);});
   card.appendChild(panels);card.appendChild(h('div',{class:'row',style:'justify-content:center;gap:20px'},[h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot medium'}),'Primary']),h('span',{style:'display:inline-flex;align-items:center;gap:7px'},[h('i',{class:'mmap-dot'}),'Secondary'])]));d.appendChild(card);
-  d.appendChild(h('div',{class:'card'},[h('h3',{text:'CORRECT FORM'}),h('p',{text:'Illustrations pending review.'})]));
+  var formCard=h('div',{class:'card'},[h('h3',{text:'CORRECT FORM'})]);
+  if(name.toLowerCase()==='bench press'){
+    function pose(lower,angle){
+      var barY=lower?111:39, handX=lower?119:106;
+      var body='<g stroke="#aab4c0" stroke-linejoin="round"><path d="M68 151 Q83 126 111 129 L166 139 Q183 137 198 146 L221 153 Q231 158 226 169 L211 205 L238 205 Q245 211 237 216 L201 216 Q194 215 197 205 L207 171 L167 163 L92 163 Z" fill="#8b96a4"/><ellipse cx="55" cy="147" rx="19" ry="15" fill="#b7bec7"/><path d="M43 137 L38 145 L43 149" fill="none"/><path d="M76 149 Q102 128 129 136 M91 154 Q119 145 145 151 M164 150 L203 159 M210 175 L202 202" fill="none" stroke="#d0d5db" stroke-width="2"/></g>';
+      var bench='<g fill="#52657a" stroke="#aab4c0" stroke-width="2"><rect x="35" y="164" width="167" height="10" rx="3"/><path d="M51 174 L46 214 H32 M182 174 L190 214 H204" fill="none" stroke-width="6"/></g>';
+      var arm=lower?'M96 143 Q103 158 119 153 L119 111':'M96 143 Q101 112 106 91 L106 39';
+      var arms='<path d="'+arm+'" fill="none" stroke="#596675" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="'+arm+'" fill="none" stroke="#b8c1ca" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>';
+      var bar=angle?'<g stroke="#c5cdd5" stroke-width="5"><path d="M'+(handX-34)+' '+(barY+13)+' L'+(handX+43)+' '+(barY-16)+'"/><ellipse cx="'+(handX-34)+'" cy="'+(barY+13)+'" rx="10" ry="20" fill="#354457"/><ellipse cx="'+(handX+43)+'" cy="'+(barY-16)+'" rx="10" ry="20" fill="#354457"/></g>':'<circle cx="'+handX+'" cy="'+barY+'" r="20" fill="#354457" stroke="#b8c1ca" stroke-width="2"/><circle cx="'+handX+'" cy="'+barY+'" r="5" fill="#b8c1ca"/>';
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 230" role="img" aria-label="'+(lower?'Lowered bar':'Extended arms')+'" style="width:100%;display:block"><g'+(angle?' transform="translate(10 0) skewX(-5)"':'')+'>'+bench+body+arms+bar+'</g></svg>';
+    }
+    [false,true].forEach(function(angle){var row=h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px'});[false,true].forEach(function(lower){var panel=h('div',{style:'min-width:0;text-align:center'});panel.innerHTML=pose(lower,angle);panel.appendChild(h('div',{class:'small',text:lower?'LOWERED':'START'}));row.appendChild(panel);});formCard.appendChild(h('div',{class:'small',style:'text-align:center',text:angle?'OBLIQUE VIEW':'SIDE VIEW'}));formCard.appendChild(row);});
+  }else formCard.appendChild(h('p',{text:'Illustrations pending review.'}));
+  d.appendChild(formCard);
   [['TECHNIQUE',guide[2]],['COMMON MISTAKES',guide[3]]].forEach(function(section){var c=h('div',{class:'card'});c.appendChild(h('h3',{text:section[0],style:'color:var(--acc);margin-top:0;padding-top:0'}));c.appendChild(h('ul',{style:'padding-left:22px'},section[1].map(function(t){return h('li',{text:t,style:'margin:8px 0'});})));d.appendChild(c);});
   d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
 }
