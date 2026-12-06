@@ -609,6 +609,12 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .clear-current-set{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
 .schedule-completed{position:relative}.schedule-completed>div{opacity:.42;filter:grayscale(1)}.schedule-completed>.schedule-more{opacity:.42}.schedule-completed-stamp{position:absolute;right:38px;top:50%;transform:translateY(-50%) rotate(-9deg);border:2px solid #c94b4b;border-radius:3px;color:#c94b4b;font:700 11px Alatsi,sans-serif;letter-spacing:.7px;padding:2px 5px;pointer-events:none;background:var(--card)}
 .save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
+
+#app .page-header-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);align-items:center;gap:5px;margin-bottom:14px;width:100%;flex:none}
+#app .page-header-row h1{font-size:clamp(18px,5.2vw,32px);margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
+#app .page-header-row .back,#app .page-header-row .history-edit{position:static;justify-self:start;max-width:100%;width:auto;white-space:nowrap;padding:6px 8px;font-size:clamp(11px,3.3vw,16px)}
+#app .page-header-row .back:last-child,#app .page-header-row .history-edit{justify-self:end}
+#app .page-header-action{display:flex;justify-content:center;margin:0 0 12px;flex:none}
 </style>
 </head>
 <body>
@@ -2707,6 +2713,24 @@ function render(){
     }
     if(tab==='home')homeLoginGlow=false;
     app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='manualPreview'?viewManualPreview():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
+    if(tab!=='home'){
+      var heading=app.querySelector('h1'), left=app.querySelector('.back');
+      if(heading&&left){
+        var oldNav=left.parentElement.classList.contains('schedule-nav-row')?left.parentElement:null;
+        var nav=oldNav||h('div',{class:'schedule-nav-row'});
+        if(!oldNav){left.replaceWith(nav);nav.appendChild(left);}
+        nav.classList.add('page-header-row');
+        var workout=nav.querySelector('.schedule-workout-link'), right=nav.querySelector('.back:not(:first-child)');
+        var historyEdit=app.querySelector('.history-edit');
+        if(historyEdit)right=historyEdit;
+        var headingParent=heading.parentElement;
+        nav.insertBefore(heading,left.nextSibling);
+        if(right)nav.appendChild(right);
+        else nav.appendChild(h('span',{class:'page-header-spacer','aria-hidden':'true'}));
+        if(workout){var action=h('div',{class:'page-header-action'},[workout]);nav.after(action);}
+        if(headingParent!==nav&&!headingParent.children.length&&headingParent!==app)headingParent.remove();
+      }
+    }
     if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   if(tab==='home')balanceHomeTitle();
