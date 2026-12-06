@@ -615,6 +615,10 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 #app .page-header-row .back,#app .page-header-row .history-edit{position:static;justify-self:start;max-width:100%;width:auto;white-space:nowrap;padding:6px 8px;font-size:clamp(11px,3.3vw,16px)}
 #app .page-header-row .back:last-child,#app .page-header-row .history-edit{justify-self:end}
 #app .page-header-action{display:flex;justify-content:center;margin:0 0 12px;flex:none}
+
+@keyframes schedule-build-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045);filter:brightness(1.2)}}
+.schedule-build-pulse{animation:schedule-build-pulse .55s ease-in-out 1}
+@media(prefers-reduced-motion:reduce){.schedule-build-pulse{animation:none}}
 </style>
 </head>
 <body>
@@ -2300,7 +2304,8 @@ function viewPlan(){
   root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
-  var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');}},[modeLabel]);
+  var buildPulseTimer=0;
+  var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');clearTimeout(buildPulseTimer);build.classList.remove('schedule-build-pulse');if(S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){buildPulseTimer=setTimeout(function(){if(build.isConnected&&S.settings.scheduleAuto&&!build.hidden){build.classList.add('schedule-build-pulse');}},1020);}}},[modeLabel]);
   var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingBuiltSignature=null;trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
   var weekly=h('button',{class:'training-action',text:'WEEKLY PREVIEW',onclick:function(){tab='manualPreview';render();window.scrollTo(0,0);}});
   actions.appendChild(modeSwitch);actions.appendChild(build);actions.appendChild(weekly);root.appendChild(actions);
