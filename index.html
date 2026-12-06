@@ -2597,10 +2597,10 @@ function muscleSvg(side,heat){
   for(var m in regs){
     var v=heat[m]||0;if(!(v>0))continue;
     var t=mmRamp(heat.__form?mmHeatColor(v===1?.5:0):cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
-    defs+='<clipPath id="mmC'+id+'"><path d="'+regs[m]+'"/></clipPath>'
+    defs+='<clipPath id="mmC'+id+'"><path d="'+regs[m]+'"/></clipPath>'+ (side==='back'&&m==='traps'?'<mask id="mmSpine'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="322" height="812"><rect width="322" height="812" fill="white"/><path d="M159 101 L159 285" stroke="black" stroke-width="7" stroke-linecap="round"/></mask>':'')
      +'<filter id="mmG'+id+'" color-interpolation-filters="sRGB"><feComponentTransfer>'
      +'<feFuncR type="table" tableValues="'+t[0]+'"/><feFuncG type="table" tableValues="'+t[1]+'"/><feFuncB type="table" tableValues="'+t[2]+'"/></feComponentTransfer></filter>';
-    layers+='<image '+(heat.__form?'opacity="0.5" ':'')+'data-muscle="'+m+'" href="'+img+'" width="322" height="812" clip-path="url(#mmC'+id+')" filter="url(#mmG'+id+')"/>';
+    layers+='<image '+(heat.__form?'opacity="0.5" ':'')+'data-muscle="'+m+'" href="'+img+'" width="322" height="812" clip-path="url(#mmC'+id+')" filter="url(#mmG'+id+')"'+(side==='back'&&m==='traps'?' mask="url(#mmSpine'+id+')"':'')+'/>';
   }
   return '<svg viewBox="0 0 322 812" role="img" aria-label="'+side+' anatomical muscle map"><defs>'+defs+'</defs>'
    +'<image href="'+img+'" width="322" height="812"/>'+layers+'</svg>';
