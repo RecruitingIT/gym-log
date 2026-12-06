@@ -526,8 +526,10 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 /* Consistent exercise titles and supporting copy. */
 .sub {font-family:'Alatsi',sans-serif;font-size:15px;line-height:1.4;}
 .ex-n {font-family:'Alatsi',sans-serif;font-weight:400;font-size:21px;line-height:1.3;}
-.ctr .workout-exercise .ex-h{flex-direction:row;justify-content:center;align-items:center;gap:2px}
-.form-info{appearance:none;background:transparent;border:0;color:#fff;font:italic bold 23px Georgia,serif;min-width:44px;min-height:44px;padding:0;flex-shrink:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.ctr .workout-exercise .ex-h{flex-direction:column;justify-content:center;align-items:center;gap:2px;padding-left:48px;padding-right:48px}
+.workout-exercise{position:relative}
+.workout-exercise>.form-info{position:absolute;bottom:2px;right:2px;z-index:2}
+.form-info{appearance:none;background:transparent;border:0;color:#fff;font:italic 18px Georgia,serif;min-width:44px;min-height:44px;padding:0;flex-shrink:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .schedule-exercise>.form-info{margin-left:auto}
 
 .login-pin::placeholder{font-size:16px;letter-spacing:0;}
@@ -1445,7 +1447,8 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.appendChild(dragHandle);attachWorkoutDrag(dragHandle,card,root,ses,key,ex);
     }
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
-    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')}),exerciseFormButton(ex.name,true)]));
+    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')})]));
+    var formLink=exerciseFormButton(ex.name,true);if(formLink)card.appendChild(formLink);
     var prescribed=day&&rnd===1&&(planFor(day).ex||[]).find(function(x){return x[0]===ex.name&&((implementedPlan()[day]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});});
     if(prescribed){ex.target=prescribed[2];ex.plannedSets=Number(prescribed[1]);if(!ex.done){var targetLabel=h('div',{class:'planned-exercise-target',text:ex.plannedSets+' sets × '+ex.target+(timed?(/sec/i.test(ex.target)?'':' sec'):' reps')});if(!ex.sets.length&&activeExercise(ses)!==ex){card.classList.add('compact-planned-exercise');targetLabel.style.cssText='position:absolute;bottom:12px;left:38px;margin:0;max-width:calc(50% - 24px);font-size:13px';card.querySelector('.ex-h').style.paddingTop='0';}card.appendChild(targetLabel);}}
     function openRemove(){
