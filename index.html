@@ -644,12 +644,13 @@ var FULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday'
 var EFF=[null,'Easy','Good','Hard','Grind','Fail'];
 var DEFAULT_PLAN={Mon:{title:'Rest day',ex:[]},Tue:{title:'Rest day',ex:[]},Wed:{title:'Rest day',ex:[]},Thu:{title:'Rest day',ex:[]},Fri:{title:'Rest day',ex:[]},Sat:{title:'Rest day',ex:[]},Sun:{title:'Rest day',ex:[]}};
 var LIB={
- 'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Machine chest press','Pec deck'],
- 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Shrugs'],
- 'Biceps':['Dumbbell curl','Hammer curl','Preacher curl'],
- 'Triceps':['Triceps pushdown','Overhead triceps extension'],
- 'Back':['Lat pulldown','Pull-ups','Rear delt fly','Upright row'],
- 'Legs':['Squat','Leg press','Quad extension','Leg curl','Calf extension'],
+ 'Chest':['Bench press','Incline barbell press','Dumbbell bench press','Incline dumbbell press','Machine chest press','Pec deck','Cable fly','Push-ups'],
+ 'Shoulders':['Seated dumbbell press','Barbell overhead press','Machine shoulder press','Lateral raise','Front raise','Shrugs','Face pull'],
+ 'Biceps':['Dumbbell curl','Hammer curl','Preacher curl','Cable curl'],
+ 'Triceps':['Triceps pushdown','Overhead triceps extension','Skullcrusher','Dips'],
+ 'Back':['Lat pulldown','Pull-ups','Rear delt fly','Upright row','Seated cable row','Dumbbell row','Deadlift'],
+ 'Legs':['Squat','Leg press','Quad extension','Leg curl','Calf extension','Romanian deadlift','Dumbbell lunge','Hip thrust'],
+ 'Forearms':['Wrist curl','Reverse wrist curl'],
  'Core':['Plank','Side plank','Cable crunch','Hanging leg raise','Russian twist','Ab wheel rollout'],
  'Cardio':['Treadmill','Rowing machine','Exercise bike','Stair climber']
 };
@@ -1133,7 +1134,7 @@ function lastFor(name,beforeKey,round){
     if(ex&&ex.sets&&ex.sets.some(function(s){return s.w||s.r}))return {date:keys[i],sets:ex.sets,unit:ses.unit||'kg'};}
   return null;
 }
-function optionalCoreWeight(name){return /^(hanging leg raise|russian twist|ab wheel rollout)$/i.test(name);}
+function optionalCoreWeight(name){return /^(hanging leg raise|russian twist|ab wheel rollout|push-ups|dips|pull-ups)$/i.test(name);}
 function fmtSet(s,from,name){if(/\bplank\b/i.test(name||''))return (s.r||'?')+' sec'+(s.e?' ('+EFF[s.e]+')':'');if(optionalCoreWeight(name)&&(!s.w||Number(s.w)===0))return (s.r||'?')+' reps'+(s.e?' ('+EFF[s.e]+')':'');var u=U();return (conv(s.w,from||'kg',u)||'?')+u+' × '+(s.r||'?')+(s.e?' ('+EFF[s.e]+')':'');}
 function suggest(last,tgt){
   if(!last)return '';
@@ -1876,11 +1877,11 @@ function viewLog(){
 var trainingBuiltSignature=null;
 var trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};
 var TRAIN_GROUPS={
- Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15']],
- Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12'],['Dumbbell shrug',2,'10-15']],
- Shoulders:[['Machine shoulder press',3,'8-12'],['Lateral raise',2,'12-15'],['Rear delt fly',2,'12-15']],
- Arms:[['Dumbbell curl',3,'10-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',2,'10-12'],['Overhead triceps extension',2,'10-12']],
- Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15']],
+ Chest:[['Bench press',3,'8-12'],['Machine chest press',3,'8-12'],['Pec deck',2,'12-15'],['Cable fly',2,'12-15'],['Push-ups',2,'10-15']],
+ Back:[['Lat pulldown',3,'8-12'],['Seated cable row',3,'8-12'],['Dumbbell row',2,'10-12'],['Shrugs',2,'10-15'],['Deadlift',3,'5-8']],
+ Shoulders:[['Machine shoulder press',3,'8-12'],['Lateral raise',2,'12-15'],['Rear delt fly',2,'12-15'],['Face pull',2,'12-15']],
+ Arms:[['Dumbbell curl',3,'10-12'],['Triceps pushdown',3,'10-12'],['Hammer curl',2,'10-12'],['Overhead triceps extension',2,'10-12'],['Cable curl',2,'10-12'],['Skullcrusher',2,'10-12'],['Dips',2,'8-12'],['Wrist curl',2,'12-15'],['Reverse wrist curl',2,'12-15']],
+ Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15'],['Romanian deadlift',3,'8-12'],['Dumbbell lunge',2,'8-12'],['Hip thrust',3,'8-12']],
  Core:[['Plank',2,'30-45 sec'],['Side plank',2,'30-45 sec'],['Cable crunch',2,'12-15'],['Hanging leg raise',2,'8-12'],['Russian twist',2,'12-15'],['Ab wheel rollout',2,'8-12']]
 };
 function workoutTiming(p,onChange){
@@ -2512,6 +2513,7 @@ function muscleTargets(name,group,explicit){
   var custom=(S.settings.customExercises||[]).find(function(e){return e.name===name;});if(custom&&custom.targets&&custom.targets.length)return Array.from(new Set(custom.targets));
   var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
   var core={'plank':['abs','obliques'],'side plank':['obliques','abs'],'cable crunch':['abs'],'hanging leg raise':['abs'],'russian twist':['obliques','abs'],'ab wheel rollout':['abs','lats']};if(core[n])return core[n];
+  var added={'cable fly':['chest'],'push-ups':['chest','triceps','shoulders'],'face pull':['rearDelts','upperBack','traps'],'seated cable row':['upperBack','lats','biceps'],'dumbbell row':['lats','upperBack','biceps'],'deadlift':['lowerBack','glutes','hamstrings','traps'],'cable curl':['biceps'],'skullcrusher':['triceps'],'dips':['triceps','chest','shoulders'],'romanian deadlift':['hamstrings','glutes','lowerBack'],'dumbbell lunge':['quads','glutes'],'hip thrust':['glutes','hamstrings'],'wrist curl':['forearms'],'reverse wrist curl':['forearms']};if(added[n])return added[n];
   function add(){for(var i=0;i<arguments.length;i++)if(a.indexOf(arguments[i])<0)a.push(arguments[i]);}
   if(g==='chest'||/bench press|chest press|pec deck|chest fly|cable fly|dumbbell fly|push.?up/.test(n))add('chest','triceps','shoulders');
   if(/upright row/.test(n))return ['traps','shoulders','biceps'];
