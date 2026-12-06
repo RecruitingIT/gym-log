@@ -616,8 +616,8 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 #app .page-header-row .back:last-child,#app .page-header-row .history-edit{justify-self:end}
 #app .page-header-action{display:flex;justify-content:center;margin:0 0 12px;flex:none}
 
-@keyframes schedule-build-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045);filter:brightness(1.2)}}
-.schedule-build-pulse{animation:schedule-build-pulse .55s ease-in-out 1}
+@keyframes schedule-build-pulse{0%,100%{transform:scale(1);filter:brightness(1);box-shadow:0 0 0 0 transparent}50%{transform:scale(1.085);filter:brightness(1.45);box-shadow:0 0 16px 3px rgba(250,169,68,.65)}}
+.schedule-build-pulse{animation:schedule-build-pulse .55s ease-in-out 2}
 @media(prefers-reduced-motion:reduce){.schedule-build-pulse{animation:none}}
 </style>
 </head>
