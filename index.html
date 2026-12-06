@@ -1659,7 +1659,7 @@ function addExtraCardio(ses,key){
 }
 function separateCardioTiles(root,ses,key,tk){
   var arr=cardiosOf(ses);
-  function sync(){ses.cardioDone=arr.length>0&&arr.every(function(c){return c.done;});ses.cardioStarted=arr.some(function(c){return !c.done;});if(!arr.length)ses.cardioChoice='no';saveSession(key);}
+  function sync(){ses.cardioDone=arr.length>0&&arr.every(function(c){return c.done;});ses.cardioStarted=arr.some(function(c){return !c.done;});if(!arr.length){ses.separateCardio=false;ses.cardioChoice='';ses.cardioRemoved=false;}saveSession(key);}
   arr.slice().sort(function(a,b){return Number(!!b.done)-Number(!!a.done);}).forEach(function(c){
     var tile;
     if(!c.type){
@@ -1827,6 +1827,7 @@ function viewLog(){
   var root=h('div',{class:'ctr adhoc-workout'});
   root.appendChild(h('h1',{class:'bigh',text:'WORKOUT TRACKER'}));
   root.appendChild(h('div',{class:'sub',text:'Ad-hoc workout · independent of your schedule'}));
+  if(ses.separateCardio&&!cardiosOf(ses).length){ses.separateCardio=false;ses.cardioChoice='';ses.cardioStarted=false;ses.cardioDone=false;ses.cardioRemoved=false;saveSession(key);}
   if(ses.separateCardio)separateCardioTiles(root,ses,key,tk);else root.appendChild(logCardioTile(ses,key,tk));
   ses.exercises.forEach(function(ex){exCard(root,ses,key,tk,u,null,ex);});focusActiveExercise(root,ses);
   var nextStart=Array.from(root.querySelectorAll('.exercise-ready .btn')).find(function(btn){return btn.textContent.trim().toLowerCase()==='start'&&!btn.disabled;});
