@@ -1131,7 +1131,7 @@ function cardioList(s){
 }
 function cardioText(s){return cardioList(s).map(function(c){
   var parts=[];if(c.min)parts.push(c.min+' min');if(c.dist)parts.push(dconv(c.dist,c.du||'km',D())+' '+D());
-  return (c.type||CARDIO[0])+(parts.length?' '+parts.join(' · '):'');}).join('; ');}
+  if(c.e)parts.push(EFF[c.e]);return cardioDisplayName(c.type||CARDIO[0])+(parts.length?' '+parts.join(' · '):'');}).join('; ');}
 function cardiosOf(ses){
   if(!ses.cardios){ses.cardios=[];if(ses.cardio)ses.cardios.push({type:ses.cardioType||CARDIO[0],min:ses.cardio});}
   return ses.cardios;
@@ -1258,7 +1258,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
         overlay.appendChild(h('div',{class:'card'},[h('h3',{text:unsubmitted?'Cancel or delete cardio?':'Remove cardio?'}),h('p',{text:unsubmitted?'Cancel Cardio resets the session. Delete Exercise removes it from this workout.':filled?'Recorded cardio for this workout will be deleted.':'Remove cardio from this workout?'}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap'},actions)]));
         overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
       }}));
-      if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.classList.add('exercise-ready');cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'CARDIO'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;if(Number(plannedMinutes)>0&&!ses.cardioPlanPrefilled){var total=Math.round(Number(plannedMinutes));var base=Math.floor(total/n),extra=total%n;arr.slice(0,n).forEach(function(c,i){if(!c.min&&!c.dist)c.min=String(base+(i<extra?1:0)||'');});ses.cardioPlanPrefilled=true;}saveSession(key);render();}}));return cc;}
+      if(!filled&&!ses.cardioStarted&&!ses.cardioDone){cc.classList.add('exercise-ready');cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:back&&n===1?cardioDisplayName(arr[0].type||CARDIO[0]):'CARDIO'})]));cc.appendChild(h('button',{class:'btn',text:'Start',onclick:function(){ses.cardioStarted=true;if(Number(plannedMinutes)>0&&!ses.cardioPlanPrefilled){var total=Math.round(Number(plannedMinutes));var base=Math.floor(total/n),extra=total%n;arr.slice(0,n).forEach(function(c,i){if(!c.min&&!c.dist)c.min=String(base+(i<extra?1:0)||'');});ses.cardioPlanPrefilled=true;}saveSession(key);render();}}));return cc;}
     }
     var cdone=!!ses.cardioDone&&filled>0;
     if(!cdone){cc.classList.add('active-cardio');cc.style.outline='2px solid var(--acc)';cc.style.outlineOffset='-2px';}
@@ -1276,16 +1276,16 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
     }
     if(cdone){
       cc.className='card done workout-exercise';var cardioRemove=cc.querySelector('.rmx');if(cardioRemove)cardioRemove.remove();
-      cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'CARDIO'})]));
+      cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:back&&n===1?cardioDisplayName(arr[0].type||CARDIO[0]):'CARDIO'})]));
       var dsum=h('div',{class:'dsum'});
       arr.slice(0,n).forEach(function(c){if(!(c.min||c.dist))return;
-        var parts=[];if(c.min)parts.push(c.min+' min');if(c.dist)parts.push(c.dist+' '+D());
+        var parts=[];if(c.min)parts.push(c.min+' min');if(c.dist)parts.push(c.dist+' '+D());if(c.e)parts.push(EFF[c.e]);
         dsum.appendChild(h('div',{text:(c.type||CARDIO[0])+': '+parts.join(' · ')}));
       });
       cc.appendChild(dsum);
       cc.appendChild(h('button',{class:'edit submitted-edit',text:'Edit',onclick:function(){ses.cardioDone=false;saveSession(key);render();}}));
     }else{
-    cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'CARDIO'})]));
+    cc.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:back&&n===1?cardioDisplayName(arr[0].type||CARDIO[0]):'CARDIO'})]));
     function previousCardio(type){
       var keys=activityHistoryKeys().reverse();
       for(var j=0;j<keys.length;j++){var match=cardioList(S.sessions[keys[j]]).filter(function(c){return cardioDisplayName(c.type||CARDIO[0])===cardioDisplayName(type);});if(match.length)return 'Last: '+cardioText({cardios:match});}
@@ -1298,13 +1298,22 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       var cardioTrigger=h('button',{class:'sel',type:'button',text:ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
       var previous=h('div',{class:'last',text:previousCardio(c.type||CARDIO[0])});
       attachExerciseWheel(ct,cardioTrigger,'Choose cardio',function(){c.type=ct.value;previous.textContent=previousCardio(c.type);saveSession(key);checkCardio();},null,true);
-      var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Minutes',value:c.min||''});
+      var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Time (min)',value:c.min||''});
       cm.addEventListener('input',function(){c.min=cm.value;saveSession(key);checkCardio();});
       var cd=h('input',{type:'number',inputmode:'decimal',step:'0.01',placeholder:'Distance ('+D()+')',value:c.dist||''});
       cd.addEventListener('input',function(){c.dist=cd.value;c.du=D();saveSession(key);checkCardio();});
+      var eb=h('button',{class:'eff'+(c.e?' e'+c.e:''),text:c.e?EFF[c.e]:'Effort',onclick:function(){
+        var rect=eb.getBoundingClientRect(),overlay=h('div',{class:'effort-anchor-overlay'}),spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
+        var gap=9,height=Math.min(Math.max(rect.height,44),Math.floor((window.innerHeight-16-4*gap)/5)),top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
+        spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
+        function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');}
+        function escape(e){if(e.key==='Escape')close();}
+        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,text:label,'aria-pressed':String(c.e===rating),onclick:function(){c.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();saveSession(key);checkCardio();}}));});
+        overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape);window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
+      }});
       cc.appendChild(previous);
-      cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));
-      cc.appendChild(h('div',{class:'crow2'},[cm,cd]));
+      if(!back||n>1)cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));
+      cc.appendChild(h('div',{class:'crow2',style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'},[cm,cd,eb]));
     });
     var sub=h('button',{class:'btn pri cardio-submit',style:'margin-top:10px;width:auto;padding:9px 14px',text:'Submit cardio',onclick:function(){
       if(!cardioComplete())return;
@@ -1312,11 +1321,10 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       if(arr.some(function(c){return c.min||c.dist;})){ses.cardioDone=true;ses.cardioSubmittedAt=Date.now();ses.cardioStarted=false;}
       saveSession(key);render();
     }});
-    function cardioComplete(){return arr.slice(0,n).every(function(c){return !!c.type&&Number(c.min)>0&&String(c.dist??'').trim()!==''&&Number(c.dist)>=0;});}
+    function cardioComplete(){return arr.slice(0,n).every(function(c){return !!c.type&&Number(c.min)>0&&String(c.dist??'').trim()!==''&&Number(c.dist)>=0&&Number(c.e)>=1&&Number(c.e)<=5;});}
     function checkCardio(){sub.disabled=!cardioComplete();}
     checkCardio();
     cc.appendChild(h('div',{class:'row',style:'justify-content:center'},[sub]));
-    if(back&&!filled)cc.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'edit',text:'Change answer',onclick:back})]));
     }
     return cc;
 }
