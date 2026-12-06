@@ -1341,7 +1341,8 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       if(n>1)cc.appendChild(h('div',{class:'clab',text:'Session '+(i+1)}));
       var ct=h('select',{class:'sel'});
       CARDIO.forEach(function(nm){var o=h('option',{value:nm,text:cardioDisplayName(nm)});if(nm===(c.type||CARDIO[0]))o.selected=true;ct.appendChild(o);});
-      var cardioTrigger=h('button',{class:'sel',type:'button',text:ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
+      var needsSelection=!back&&!c.typeSelected&&!c.dist&&!c.steps&&!c.e;
+      var cardioTrigger=h('button',{class:'sel',type:'button',text:needsSelection?'Select':ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
       var previous=h('div',{class:'last',text:previousCardio(c.type||CARDIO[0])});
       attachExerciseWheel(ct,cardioTrigger,'Cardio',function(){var wasStair=isStairCardio(c),wasRow=isRowCardio(c);c.type=ct.value;if(wasStair!==isStairCardio(c)||wasRow!==isRowCardio(c)){c.dist='';c.steps='';}c.typeSelected=true;previous.textContent=previousCardio(c.type);saveSession(key);render();},null,true);
       var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Time (min)',value:c.min||''});
@@ -1357,6 +1358,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
         EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,text:label,'aria-pressed':String(c.e===rating),onclick:function(){c.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();saveSession(key);checkCardio();}}));});
         overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape);window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
       }});
+      if(needsSelection){cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));return;}
       cc.appendChild(previous);
       if((!back&&!c.typeSelected)||n>1)cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));
       cc.appendChild(h('div',{class:'crow2',style:'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px'},[cm,cd,eb]));
@@ -1370,7 +1372,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
     function cardioComplete(){return arr.slice(0,n).every(function(c){return !!c.type&&Number(c.min)>0&&(isStairCardio(c)?String(c.steps??'').trim()!==''&&Number.isInteger(Number(c.steps))&&Number(c.steps)>=0:String(c.dist??'').trim()!==''&&Number(c.dist)>=0&&(!isRowCardio(c)||Number.isInteger(Number(c.dist))))&&Number(c.e)>=1&&Number(c.e)<=5;});}
     function checkCardio(){sub.disabled=!cardioComplete();}
     checkCardio();
-    cc.appendChild(h('div',{class:'row',style:'justify-content:center'},[sub]));
+    if(back||arr.slice(0,n).every(function(c){return c.typeSelected||c.dist||c.steps||c.e;}))cc.appendChild(h('div',{class:'row',style:'justify-content:center'},[sub]));
     }
     return cc;
 }
