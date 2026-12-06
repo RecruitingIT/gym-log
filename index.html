@@ -2409,7 +2409,10 @@ function activityHistoryKeys(){
 function viewHistory(){
   var root=h('div'), u=U();
   root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),h('button',{class:'btn history-edit',text:historyEditing?'Done':'Edit',onclick:function(){historyEditing=!historyEditing;render();}})]));
-  var keys=activityHistoryKeys().reverse();
+  function historyDate(k){var s=S.sessions[k];return String(s.date||k.slice(0,10)).slice(0,10);}
+  function historyTime(k){var s=S.sessions[k],m=k.match(/-completed-(\d+)$/);return m?Number(m[1]):Number(s.submittedAt)||Number(s.sessionSubmittedAt)||0;}
+  function historyLabel(k){var d=new Date(historyDate(k)+'T12:00:00');if(isNaN(d.getTime()))return historyDate(k);return d.toLocaleDateString('en-GB',{weekday:'long'})+' '+d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});}
+  var keys=activityHistoryKeys().sort(function(a,b){return historyDate(b).localeCompare(historyDate(a))||historyTime(b)-historyTime(a)||b.localeCompare(a);});
   var current=new Map();
   keys.forEach(function(k){
     var ses=S.sessions[k], session=new Map();
@@ -2455,7 +2458,7 @@ function viewHistory(){
   if(!keys.length)root.appendChild(h('div',{class:'small',text:'Nothing logged yet. Your sessions will show up here.'}));
   keys.forEach(function(k){
     var s=S.sessions[k], card=h('div',{class:'card'});
-    var hd=h('div',{class:'hist-h',onclick:function(){openHist[k]=!openHist[k];render();}},[h('div',{class:'ex-n',text:(s.date||k.slice(0,10))+' · '+(s.title||s.day)}),h('div',{class:'small',text:openHist[k]?'▲':'▼'})]);
+    var hd=h('div',{class:'hist-h',onclick:function(){openHist[k]=!openHist[k];render();}},[h('div',{class:'ex-n',text:historyLabel(k)}),h('div',{class:'small',text:openHist[k]?'▲':'▼'})]);
     card.appendChild(hd);
     if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s);}}));
     if(openHist[k]){
