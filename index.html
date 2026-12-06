@@ -1406,7 +1406,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         var ls=ex.sets.filter(function(x){return x.w||x.r}).pop();
         var i=ses.exercises.indexOf(ex);
         ses.exercises.splice(i+1,0,{name:ex.name,target:ex.target,round:rnd+1,sets:ls?[{w:ls.w,r:ls.r,e:0,ok:false}]:[]});
-        saveSession(key);render();}})]));
+        saveSession(key);render();scrollToNewExerciseRound(ex.name,rnd+1);}})]));
       root.appendChild(card);return;
     }
     card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit)}).join(' · '):'First time, nothing logged yet'}));
@@ -1581,6 +1581,15 @@ function exCard(root,ses,key,tk,u,day,ex){
     card.appendChild(h('div',{class:'row',style:'position:relative;justify-content:center;margin-top:10px'},[clearSetBtn,addBtn]));
     root.appendChild(card);
 }
+function scrollToNewExerciseRound(name,round){
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      var id=name+'#'+round;
+      var tile=Array.from(document.querySelectorAll('.workout-exercise[data-exercise-id]')).find(function(el){return el.dataset.exerciseId===id;});
+      if(tile)tile.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
+    });
+  });
+}
 function confirmExerciseRound(name,round,onYes,onNo){
   var ordinal=round===2?'second':round===3?'third':round===4?'fourth':round===5?'fifth':null;
   var message=ordinal?'Add a '+ordinal+' round of '+name+'?':'Add round '+round+' of '+name+'?';
@@ -1606,7 +1615,7 @@ function addExTile(ses,key,primary,autoExpand,hideHeading){
   function addSelected(){
     var nm=pk.get();if(!nm){amsg.textContent='Choose an exercise first.';return;}
     var round=ses.exercises.reduce(function(max,e){return e.name===nm?Math.max(max,e.round||1):max;},0)+1;
-    function add(){ses.exercises.push({name:nm,target:'8-12',round:round,sets:[]});ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});saveSession(key);render();}
+    function add(){ses.exercises.push({name:nm,target:'8-12',round:round,sets:[]});ses.removed=(ses.removed||[]).filter(function(x){return x!==nm});saveSession(key);render();scrollToNewExerciseRound(nm,round);}
     if(round>1){confirmExerciseRound(nm,round,add,function(){pk.sel.textContent='Choose an exercise…';});return;}add();
   }
   var customWrap=h('div',{},[pk.cust]);
