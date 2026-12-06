@@ -1667,7 +1667,7 @@ function separateCardioTiles(root,ses,key,tk){
       var ct=h('select',{});ct.appendChild(h('option',{value:'',text:'Cardio'}));CARDIO.forEach(function(n){ct.appendChild(h('option',{value:n,text:cardioDisplayName(n)}));});
       var trigger=h('button',{class:'sel adhoc-ex-picker',text:'Cardio',style:'width:50%;display:block;margin:0 auto;border:1px solid #FAA944'});
       attachExerciseWheel(ct,trigger,'Cardio',function(){c.type=ct.value;sync();render();});
-      tile.appendChild(trigger);tile.appendChild(h('button',{class:'edit',text:'Cancel',onclick:function(){arr.splice(arr.indexOf(c),1);sync();render();}}));
+      tile.appendChild(trigger);
     }else{
       var proxy={cardios:[c],cardioStarted:!c.done,cardioSubmittedAt:c.submittedAt||0};
       Object.defineProperty(proxy,'cardioDone',{get:function(){return !!c.done;},set:function(v){c.done=v;if(v)c.submittedAt=Date.now();sync();}});
