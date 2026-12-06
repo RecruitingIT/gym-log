@@ -1440,7 +1440,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.appendChild(dragHandle);attachWorkoutDrag(dragHandle,card,root,ses,key,ex);
     }
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
-    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')})]));
+    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')}),exerciseFormButton(ex.name,true)]));
     var prescribed=day&&rnd===1&&(planFor(day).ex||[]).find(function(x){return x[0]===ex.name&&((implementedPlan()[day]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});});
     if(prescribed){ex.target=prescribed[2];ex.plannedSets=Number(prescribed[1]);if(!ex.done){var targetLabel=h('div',{class:'planned-exercise-target',text:ex.plannedSets+' sets × '+ex.target+(timed?(/sec/i.test(ex.target)?'':' sec'):' reps')});if(!ex.sets.length&&activeExercise(ses)!==ex){card.classList.add('compact-planned-exercise');targetLabel.style.cssText='position:absolute;bottom:12px;left:38px;margin:0;max-width:calc(50% - 24px);font-size:13px';card.querySelector('.ex-h').style.paddingTop='0';}card.appendChild(targetLabel);}}
     function openRemove(){
@@ -2596,7 +2596,7 @@ function muscleSvg(side,heat){
   var defs='',layers='';
   for(var m in regs){
     var v=heat[m]||0;if(!(v>0))continue;
-    var t=mmRamp(cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
+    var t=mmRamp(heat.__form?(v===1?'#f58427':'#f7dc4f'):cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
     defs+='<clipPath id="mmC'+id+'"><path d="'+regs[m]+'"/></clipPath>'
      +'<filter id="mmG'+id+'" color-interpolation-filters="sRGB"><feComponentTransfer>'
      +'<feFuncR type="table" tableValues="'+t[0]+'"/><feFuncG type="table" tableValues="'+t[1]+'"/><feFuncB type="table" tableValues="'+t[2]+'"/></feComponentTransfer></filter>';
@@ -2690,6 +2690,23 @@ function buildCsv(){
   return rows.map(function(r){return r.map(csvEsc).join(',')}).join('\n');
 }
 function dl(name,text,type){var b=new Blob([text],{type:type});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);}
+var FORM_GUIDES={"bench press":[["chest"],["triceps","shoulders"],["Plant your feet and keep shoulder blades back.","Lower the bar towards mid-to-lower chest under control.","Press up and slightly back to above the shoulders; use safeties or a spotter."],["Bouncing the bar","Excessive elbow flare","Lifting hips off the bench"]],"incline dumbbell press":[["chest"],["shoulders","triceps"],["Set the bench to a modest incline (about 15–30 degrees).","Keep feet planted and wrists above elbows.","Lower dumbbells to a comfortable chest-level depth and press up."],["Excessive incline","Clashing dumbbells","Overarching the back"]],"pec deck":[["chest"],["shoulders"],["Adjust seat so handles are near chest height.","Keep back supported and elbows softly bent.","Bring arms together and return slowly within a comfortable range."],["Forcing a deep stretch","Shrugging","Using momentum"]],"lateral raise":[["shoulders"],["traps"],["Stand tall with elbows slightly bent.","Raise arms slightly forward of your sides to about shoulder height.","Lower slowly with neutral wrists."],["Swinging","Shrugging excessively","Forcing thumbs downward"]],"front raise":[["shoulders"],[],["Stand tall with a slight elbow bend.","Raise weights in front to about shoulder height.","Lower slowly without leaning back."],["Swinging","Overarching the back","Raising through pain"]],"shrugs":[["traps"],["forearms"],["Hold weights at your sides with arms straight.","Lift shoulders towards ears without rolling them.","Pause briefly and lower under control."],["Rolling shoulders","Bending elbows","Jutting head forward"]],"dumbbell curl":[["biceps"],["forearms"],["Keep upper arms close to your sides.","Curl with palms facing up and wrists neutral.","Lower slowly to comfortable extension."],["Swinging torso","Driving elbows forward","Bending wrists"]],"hammer curl":[["biceps","forearms"],[],["Hold dumbbells with palms facing each other.","Keep elbows near your sides and curl without rotating wrists.","Lower under control."],["Swinging","Flaring elbows","Shortening the range"]],"triceps pushdown":[["triceps"],[],["Stand with elbows close to your torso.","Extend elbows until arms are comfortably straight.","Return slowly without moving upper arms."],["Using body weight","Moving elbows forward","Snapping elbows into lockout"]],"lat pulldown":[["lats"],["upperBack","biceps"],["Secure thighs under pads and sit tall with a slight lean.","Pull elbows down towards your sides, bringing bar towards upper chest.","Return slowly to a comfortable overhead stretch."],["Pulling behind the neck","Swinging backwards","Jerking the bar"]]};
+function formGuide(name){return FORM_GUIDES[String(name).toLowerCase()];}
+function openExerciseForm(name){
+  var guide=formGuide(name);if(!guide)return;
+  var d=h('dialog',{style:'width:min(100%,560px);max-width:100%;height:100%;max-height:100%;margin:auto;padding:16px;background:var(--g1);color:var(--txt);border:1px solid var(--line);border-radius:14px;overflow:auto','aria-label':name+' form guide'});
+  var close=h('button',{class:'btn',text:'Back',onclick:function(){d.close();}});
+  d.appendChild(h('div',{class:'row',style:'align-items:center;gap:12px'},[close,h('h1',{text:name.toUpperCase(),style:'flex:1;text-align:center'})]));
+  var heat={__form:true};guide[0].forEach(function(m){heat[m]=1;});guide[1].forEach(function(m){heat[m]=.01;});
+  var card=h('div',{class:'card'}),panels=h('div',{class:'mmap-views',style:'display:grid;grid-template-columns:1fr 1fr'});
+  card.appendChild(h('h3',{text:'MUSCLES WORKED',style:'text-align:center'}));
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,heat);panels.appendChild(p);});
+  card.appendChild(panels);card.appendChild(h('div',{class:'row',style:'justify-content:center;gap:20px'},[h('span',{text:'● Primary',style:'color:#f58427'}),h('span',{text:'● Secondary',style:'color:#f7dc4f'})]));d.appendChild(card);
+  d.appendChild(h('div',{class:'card'},[h('h3',{text:'CORRECT FORM'}),h('p',{text:'Illustrations pending review.'})]));
+  [['TECHNIQUE',guide[2]],['COMMON MISTAKES',guide[3]]].forEach(function(section){var c=h('div',{class:'card'});c.appendChild(h('h3',{text:section[0],style:'color:var(--acc)'}));c.appendChild(h('ul',{style:'padding-left:22px'},section[1].map(function(t){return h('li',{text:t,style:'margin:8px 0'});})));d.appendChild(c);});
+  d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
+}
+function exerciseFormButton(name,compact){return formGuide(name)?h('button',{class:'btn',text:compact?'ⓘ':'FORM',style:'border-color:var(--acc);color:var(--txt);padding:5px 8px;flex-shrink:0','aria-label':'Form guide for '+name,onclick:function(e){e.stopPropagation();openExerciseForm(name);}}):null;}
 function viewExerciseLibrary(){
   var root=h('div',{class:'left'}),st=S.settings;
   root.appendChild(h('h1',{text:'Exercise List'}));
@@ -2711,7 +2728,7 @@ function viewExerciseLibrary(){
   Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g}));
     lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0,removed=(st.removedExercises||[]).indexOf(n)>=0;
       card.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin:8px 0'},[
-        h('span',{text:n,style:'flex:1;'+(removed?'opacity:.4;':'')}),h('button',{class:'btn favourite-star',text:'☆','aria-pressed':String(fav),style:removed?'visibility:hidden':('color:'+(fav?'#FAA944':'#fff')+';font-size:25px;line-height:1;background:transparent;'),'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
+        h('span',{text:n,style:'flex:1;min-width:0;overflow-wrap:anywhere;'+(removed?'opacity:.4;':'')}),removed?null:exerciseFormButton(n,false),h('button',{class:'btn favourite-star',text:'☆','aria-pressed':String(fav),style:removed?'visibility:hidden':('color:'+(fav?'#FAA944':'#fff')+';font-size:25px;line-height:1;background:transparent;'),'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
         removed&&(st.customExercises||[]).some(function(e){return e.name===n;})&&!Object.keys(LIB).some(function(g){return LIB[g].includes(n);})?h('button',{class:'btn',text:'DELETE',style:'background:#b91c1c;color:#fff;border-color:#ef4444',onclick:function(){if(!window.confirm('Permanently delete '+n+' from your exercise list?'))return;st.customExercises=(st.customExercises||[]).filter(function(e){return e.name!==n;});st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});saveSettings();render();}}):null,
         h('button',{class:'btn',text:removed?'Add':'Remove',onclick:function(){st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});if(!removed)st.removedExercises.push(n);saveSettings();render();}})
       ]));
