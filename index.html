@@ -2624,7 +2624,7 @@ function viewMuscleMap(){
       (function(){var next=h('button',{text:'›','aria-label':'Next day',onclick:function(){if(muscleDateKey<todayKey()){muscleDateKey=shiftKey(muscleDateKey,1);render();}}});next.disabled=selected>=todayKey();return next;})()
     ]));
   }else{
-    root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Previous 7 days ending '+fmt(selected):'Previous 14 days ending '+fmt(selected)}));
+
   }
   var keys=activityHistoryKeys();
   var counts={},sessionsByMuscle={},primaryByMuscle={},exerciseBreakdown=new Map();
