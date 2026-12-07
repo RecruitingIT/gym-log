@@ -1373,9 +1373,9 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
       var cardioTrigger=h('button',{class:'sel',type:'button',text:needsSelection?'Select':ct.options[ct.selectedIndex].textContent,'aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
       var previous=h('div',{class:'last',text:previousCardio(c.type||CARDIO[0])});
       attachExerciseWheel(ct,cardioTrigger,'Cardio',function(){var wasStair=isStairCardio(c),wasRow=isRowCardio(c);c.type=ct.value;if(wasStair!==isStairCardio(c)||wasRow!==isRowCardio(c)){c.dist='';c.steps='';}c.typeSelected=true;previous.textContent=previousCardio(c.type);saveSession(key);render();},null,true);
-      var cm=h('input',{type:'number',inputmode:'numeric',placeholder:'Time (min)',value:c.min||''});
+      var cm=h('input',{style:'border-color:#FAA944',type:'number',inputmode:'numeric',placeholder:'Time (min)',value:c.min||''});
       cm.addEventListener('input',function(){c.min=cm.value;saveSession(key);checkCardio();});
-      var stair=isStairCardio(c),rowing=isRowCardio(c);var cd=h('input',{type:'number',inputmode:stair||rowing?'numeric':'decimal',min:'0',step:stair||rowing?'1':'0.01',placeholder:stair?'Steps':'Distance ('+cardioUnit(c)+')',value:stair?(c.steps??''):(c.dist||'')});
+      var stair=isStairCardio(c),rowing=isRowCardio(c);var cd=h('input',{style:'border-color:#FAA944',type:'number',inputmode:stair||rowing?'numeric':'decimal',min:'0',step:stair||rowing?'1':'0.01',placeholder:stair?'Steps':'Distance ('+cardioUnit(c)+')',value:stair?(c.steps??''):(c.dist||'')});
       cd.addEventListener('input',function(){if(stair)c.steps=cd.value;else{c.dist=cd.value;c.du=cardioUnit(c);}saveSession(key);checkCardio();});
       var eb=h('button',{class:'eff'+(c.e?' e'+c.e:''),text:c.e?EFF[c.e]:'Effort',onclick:function(){
         var rect=eb.getBoundingClientRect(),overlay=h('div',{class:'effort-anchor-overlay'}),spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
