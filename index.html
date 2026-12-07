@@ -1522,7 +1522,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     var failureHint=h('div',{class:'hint',style:'color:#8eaa91',hidden:true});card.appendChild(failureHint);
     function updateFailureHint(){
       failureHint.hidden=true;failureHint.textContent='';
-      if(!last||timed)return;
+      // The next set is only confirmed when the user chooses Yes to 'Another set?'.
+      if(!last||timed||ex.awaitAnother)return;
       var index=ex.sets.findIndex(function(x){return x.ok===false;});
       if(index<0)return;
       var current=ex.sets[index],previous=last.sets[index];
