@@ -2634,15 +2634,15 @@ function viewMuscleMap(){
     root.appendChild(h('div',{class:'mmap-summary',text:mode==='week'?'Previous 7 days ending '+fmt(selected):'Previous 14 days ending '+fmt(selected)}));
   }
   var keys=activityHistoryKeys();
-  var counts={},sessionsByMuscle={},primaryByMuscle={};
+  var counts={},sessionsByMuscle={},primaryByMuscle={},exerciseBreakdown=new Map();
   function addScore(m,score,isPrimary,k){counts[m]=(counts[m]||0)+score;sessionsByMuscle[m]=sessionsByMuscle[m]||{};sessionsByMuscle[m][k]=true;if(isPrimary)primaryByMuscle[m]=(primaryByMuscle[m]||0)+score;}
   keys.forEach(function(k){
     var ses=S.sessions[k],dt=parseKey(ses.date||k.slice(0,10)),include=mode==='day'?keyOf(dt)===selected:mode==='week'?dt>=weekStart&&dt<=selectedDate:dt>=fortnightStart&&dt<=selectedDate;
     if(!include)return;
     (ses.exercises||[]).forEach(function(ex){
-      var sets=(ex.sets||[]).filter(function(x){return x.w||x.r;}).length;if(!sets)return;
+      var sets=(ex.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);}).length;if(!sets)return;
       var targets=muscleTargets(ex.name,muscleGroup(ex.name),ex.muscleTargets);
-      targets.forEach(function(m,i){addScore(m,sets*(i===0?1:.5),i===0,k);});
+      targets.forEach(function(m,i){addScore(m,sets*(i===0?1:.5),i===0,k);if(!exerciseBreakdown.has(m))exerciseBreakdown.set(m,new Map());var byExercise=exerciseBreakdown.get(m);byExercise.set(ex.name,(byExercise.get(ex.name)||0)+sets);});
     });
   });
   var any=Object.keys(counts).length>0;
@@ -2672,7 +2672,7 @@ function viewMuscleMap(){
     return root;
   }
   if(!ranked.length)card.appendChild(h('div',{class:'small',text:mode==='day'?'No completed sets logged for this day yet.':'No completed strength sets in this period yet.'}));
-  else ranked.forEach(function(x){var lv=level(x.key);card.appendChild(h('div',{class:'mmap-row'},[h('span',{text:x.name}),h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]));});
+  else ranked.forEach(function(x){var lv=level(x.key);var row=h('div',{class:'mmap-row'},[h('span',{text:x.name}),h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]);if(mode!=='week'){card.appendChild(row);return;}var entries=Array.from((exerciseBreakdown.get(x.key)||new Map()).entries()).sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0]);});var total=entries.reduce(function(n,e){return n+e[1];},0);var details=h('details',{class:'mmap-breakdown'});var summary=h('summary',{style:'list-style:none;cursor:pointer'});var arrow=h('span',{text:'⌄',style:'margin-left:8px'});row.appendChild(h('span',{style:'display:flex;align-items:center;gap:6px;margin-left:8px'},[h('span',{class:'small',text:total+' '+(total===1?'set':'sets')}),arrow]));summary.appendChild(row);details.appendChild(summary);entries.forEach(function(e){details.appendChild(h('div',{class:'small',style:'display:flex;justify-content:space-between;gap:12px;padding:7px 12px 7px 16px'},[h('span',{text:e[0]}),h('span',{text:e[1]+' '+(e[1]===1?'set':'sets'),style:'white-space:nowrap'})]));});details.addEventListener('toggle',function(){arrow.textContent=details.open?'⌃':'⌄';});card.appendChild(details);});
   root.appendChild(card);
   root.appendChild(h('div',{class:'mmap-note',text:'ⓘ  Colour scales with logged sets and how often you trained each muscle in this period'}));
   return root;
