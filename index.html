@@ -2598,7 +2598,7 @@ function muscleSvg(side,heat){
   var regs=MM_REG[side]||{}, cool=!!heat.__cool, img='muscle-'+side+'.png';
   var defs='',layers='';
   for(var m in regs){
-    var v=heat[m]||0;if(!(v>0))continue;
+    if(side==='front'&&['calves','traps','triceps','rearDelts','upperBack','lats','lowerBack','glutes','hamstrings'].includes(m))continue;var v=heat[m]||0;if(!(v>0))continue;
     var t=mmRamp(cool?'#3f8ff0':mmHeatColor(v)), id=side+m;
     defs+='<clipPath id="mmC'+id+'"><path d="'+regs[m]+'"/></clipPath>'+ (side==='back'&&m==='traps'?'<mask id="mmSpine'+id+'" maskUnits="userSpaceOnUse" x="0" y="0" width="322" height="812"><rect width="322" height="812" fill="white"/><path d="M159 101 L159 285" stroke="black" stroke-width="7" stroke-linecap="round"/></mask>':'')
      +'<filter id="mmG'+id+'" color-interpolation-filters="sRGB"><feComponentTransfer>'
