@@ -611,7 +611,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .implement-plan-dialog .card{padding-top:12px}.implement-plan-dialog .card h3{margin-top:0}
 .set.future-set .set-value,.set.future-set .eff{opacity:.45;cursor:default;outline:none;border-color:var(--line)}
 .planned-submit-ready .planned-exercise-target{margin-top:12px}
-.clear-current-set{position:absolute;right:0;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
+.clear-current-set{position:static;order:2;margin-left:12px;border:0;background:none;color:var(--mut);font:inherit;font-size:13px;padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
 .schedule-completed{position:relative}.schedule-completed>div{opacity:.42;filter:grayscale(1)}.schedule-completed>.schedule-more{opacity:.42}.schedule-completed-stamp{position:absolute;right:38px;top:50%;transform:translateY(-50%) rotate(-9deg);border:2px solid #c94b4b;border-radius:3px;color:#c94b4b;font:700 11px Alatsi,sans-serif;letter-spacing:.7px;padding:2px 5px;pointer-events:none;background:var(--card)}
 .save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
 
@@ -1548,8 +1548,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     function carryForwardKg(){if(timed)return;var previous=ex.sets.filter(function(x){return x.ok!==false&&String(x.w??'').trim()!=='';}).pop();var next=firstPending();if(previous&&next&&String(next.w??'').trim()==='')next.w=previous.w;}
     function historyWeight(){if(timed)return '';var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<String(ses.date||key.slice(0,10)).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||(Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0))||b.localeCompare(a);});for(var k of keys){var old=S.sessions[k],counts=new Map();(old.exercises||[]).filter(function(e){return e.name===ex.name;}).forEach(function(e){(e.sets||[]).forEach(function(s){if(s.ok===false||!(Number(s.r)>0)||String(s.w??'').trim()==='')return;var w=Number(s.w);if(Number.isFinite(w)&&(w>=0||assisted))counts.set(w,(counts.get(w)||0)+1);});});if(counts.size){var w=Array.from(counts.keys()).sort(function(a,b){return counts.get(b)-counts.get(a)||a-b;})[0];return String(conv(w,old.unit||'kg',u));}}return '';}
     function startSet(){if(!ex.sets.length){ses._justStarted=ex.name+'#'+rnd;}ex.active=true;
-      if(prescribed){if(pending()){var next=firstPending();if(!complete(next))return;next.ok=true;carryForwardKg();saveSession(key);startRest();render();return;}if(ex.sets.length>=ex.plannedSets){var last=ex.sets[ex.sets.length-1];ex.sets.push({w:timed?'':(last&&String(last.w??'').trim()!==''?last.w:''),r:'',e:0,ok:false});saveSession(key);render();return;}while(ex.sets.length<ex.plannedSets)ex.sets.push({w:ex.sets.length?'':historyWeight(),r:'',e:0,ok:false});saveSession(key);render();return;}
-      if(pending()){var next=firstPending();if(!complete(next))return;next.ok=true;carryForwardKg();saveSession(key);startRest();render();return;}
+      if(prescribed){if(pending()){var next=firstPending();if(!complete(next))return;autoAdvanceSet(next);return;}if(ex.sets.length>=ex.plannedSets){var last=ex.sets[ex.sets.length-1];ex.sets.push({w:timed?'':(last&&String(last.w??'').trim()!==''?last.w:''),r:'',e:0,ok:false});saveSession(key);render();return;}while(ex.sets.length<ex.plannedSets)ex.sets.push({w:ex.sets.length?'':historyWeight(),r:'',e:0,ok:false});saveSession(key);render();return;}
+      if(pending()){var next=firstPending();if(!complete(next))return;autoAdvanceSet(next);return;}
       var empty=ex.sets.filter(function(x){return x.ok===false&&!x.w&&!x.r})[0];
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw){var field=rw.querySelector('.set-value');if(field)field.focus();}return;}
       var prev=ex.sets[ex.sets.length-1];
@@ -1557,7 +1557,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var base={w:(!timed&&prev&&String(prev.w??'').trim()!==''?prev.w:(!timed&&prs&&String(prs.w??'').trim()!==''?prs.w:historyWeight())),r:'',e:0};
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     function autoAdvanceSet(s){
-      if(s.ok!==false||!complete(s))return false;
+      if(s.ok!==false||s!==firstPending()||!complete(s))return false;
       s.ok=true;
       var next=firstPending();
       if(!next&&(!prescribed||ex.sets.length<ex.plannedSets)){
@@ -1570,7 +1570,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       saveSession(key);startRest();render();
       return true;
     }
-    var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;x.w='';x.r='';x.e=0;saveSession(key);render();}});
+    var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear set '+(ex.sets.indexOf(x)+1)+'?'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();if(x!==firstPending()||x.ok!==false)return;x.w='';x.r='';x.e=0;saveSession(key);render();}}),h('button',{class:'btn',text:'No',onclick:close})])]));document.body.appendChild(overlay);}});
     function refreshBtns(){
       var current=firstPending();clearSetBtn.hidden=!(current&&(String(current.w??'').trim()!==''||String(current.r??'').trim()!==''||Number(current.e)>0));
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
