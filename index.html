@@ -1130,7 +1130,7 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 /* ---------- logic ---------- */
 function planFor(day){var p=S.plan&&S.plan[day];if(p)return p;return DEFAULT_PLAN[day]||{title:'Rest day',ex:[]};}
 function lastFor(name,beforeKey,round){
-  var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
+  var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<=String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
   for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var sets=(ses.exercises||[]).filter(function(e){return e.name===name;}).flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
   return null;
 }
