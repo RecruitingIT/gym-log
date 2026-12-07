@@ -645,6 +645,7 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .custom-muscle-row{position:relative;width:100%}.custom-muscle-row>.sel{width:100%!important;min-height:44px;margin:0!important;box-sizing:border-box}.custom-muscle-clear{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);border:0!important;background:none!important;color:var(--txt);font-size:12px;padding:6px!important;min-width:0!important;white-space:nowrap;box-shadow:none!important}.custom-muscle-clear[hidden]{display:none!important}
 .home-grid .ab{overflow:hidden;isolation:isolate}.home-grid .home-touch-ripple{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(135,184,235,.25) 0%,rgba(135,184,235,.18) 55%,rgba(135,184,235,0) 75%);transform:translate(-50%,-50%) scale(0);animation:homeTouchRipple 280ms ease-out forwards;z-index:0}.home-grid .ab>.aic,.home-grid .ab>.alb{position:relative;z-index:1}@keyframes homeTouchRipple{0%{transform:translate(-50%,-50%) scale(0);opacity:1}75%{opacity:.9}100%{transform:translate(-50%,-50%) scale(1.35);opacity:.35}}
 button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active:enabled{scale:none}button.app-press-feedback{animation:appPressFeedback 220ms ease-out}@keyframes appPressFeedback{0%{filter:brightness(1.23)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){button.app-press-feedback{animation:none}}
+.history-set-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 12px}.history-set-cell{min-width:0;padding:6px 4px;text-align:center;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.history-set-label{font-size:12px;color:var(--acc);margin-bottom:3px}
 </style>
 </head>
 <body>
@@ -2538,7 +2539,7 @@ function viewHistory(){
         if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600'}),h('div',{class:'small',text:parts.join(' - ')})]));
       });
-      var grouped=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(ss.length)grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss));});grouped.forEach(function(ss,name){card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:name,style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg',name)}).join(' · ')})]));});
+      var grouped=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(ss.length)grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss));});grouped.forEach(function(ss,name){card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:name,style:'font-weight:600'}),h('div',{class:'history-set-grid'},ss.map(function(x,i){return h('div',{class:'history-set-cell'},[h('div',{class:'history-set-label',text:'Set '+(i+1)}),h('div',{class:'small',text:fmtSet(x,s.unit||'kg',name)})]);}))]));});
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
     root.appendChild(card);
