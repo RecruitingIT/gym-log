@@ -1155,7 +1155,7 @@ function suggest(last,tgt){
   var w=Math.max.apply(null,sets.map(function(s){return parseFloat(conv(s.w,last.unit,u))}));
   if(allEasy&&allHit)return '↑ Last time felt easy and hit the top reps. Try '+(w+step)+u+'.';
   if(allEasy)return '↑ Felt easy last time. Try '+(w+step)+u+' or add reps.';
-  if(sets.some(function(s){return s.e>=5}))return '↓ Reached failure in at least one set last session. Consider holding or dropping a little.';
+  if(sets.some(function(s){return s.e>=5}))return '';
   return '';
 }
 function isRowCardio(c){return /^rowing(?: machine)?$/i.test(c.type||'');}
@@ -1494,6 +1494,9 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?'Last: '+last.sets.filter(function(s){return s.w||s.r}).map(function(s){return fmtSet(s,last.unit,ex.name)}).join(' · '):'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg&&ex.sets.length)card.appendChild(h('div',{class:'hint',text:sg}));
+    var failureHint=h('div',{class:'hint',style:'color:#8eaa91',hidden:true});card.appendChild(failureHint);
+    function updateFailureHint(){failureHint.hidden=true;failureHint.textContent='';var first=ex.sets[0];if(!last||timed||rnd!==1||!first||first.ok!==false||String(first.w??'').trim()==='')return;var matches=[];last.sets.forEach(function(s,i){if(Number(s.e)>=5&&String(s.w??'').trim()!==''&&Number(conv(s.w,last.unit,u))===Number(first.w)){var n=i+1,tail=n%100;matches.push(n+(tail>=11&&tail<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th')));}});if(matches.length){failureHint.textContent='Last time, '+matches.join(' and ')+' set'+(matches.length>1?'s':'')+' of '+first.w+weightUnit(ex.name,u)+' '+(matches.length>1?'were':'was')+' failure.';failureHint.hidden=false;}}
+    updateFailureHint();
 
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
     function complete(x){return (timed||optionalWeight||(String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0))&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
@@ -1583,7 +1586,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rowEl=h('div',{class:'set'},[nEl]);
       function updN(){var entered=s.ok!==false&&(s.w||s.r);rowEl.className='set'+(entered?' entered':'');if(rm){rm.style.visibility='visible';rm.textContent=entered?'⋮':'✕';rm.classList.toggle('entered-set-menu',!!entered);rm.style.display=entered||!prescribed?'':'none';}var locked=s.ok===false&&s!==firstPending();rowEl.classList.toggle('future-set',locked);kg.disabled=locked;rp.disabled=locked;if(eb)eb.disabled=locked;var pending=s.ok===false&&!locked;kg.classList.toggle('incomplete-field',pending&&!optionalWeight&&(String(s.w??'').trim()===''||!Number.isFinite(Number(s.w))||Number(s.w)<0));rp.classList.toggle('incomplete-field',pending&&!(Number(s.r)>0));if(eb)eb.classList.toggle('incomplete-field',pending&&!(Number(s.e)>0));}
       updN();
-      function choose(button,field,value){s[field]=String(value);button.textContent=field==='w'?(assisted&&value<0?'Assist '+Math.abs(value)+' '+u:assisted&&value===0?'Bodyweight':String(value)+' '+weightUnit(ex.name,u)):String(value)+' '+repUnit(ex.name);if(s.ok===false&&autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}
+      function choose(button,field,value){s[field]=String(value);button.textContent=field==='w'?(assisted&&value<0?'Assist '+Math.abs(value)+' '+u:assisted&&value===0?'Bodyweight':String(value)+' '+weightUnit(ex.name,u)):String(value)+' '+repUnit(ex.name);if(s.ok===false&&autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();updateFailureHint();}
       kg.addEventListener('click',function(){
         var rect=kg.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9)),initial=String(s.w??'')!==''?Number(s.w):20;
         var max=Math.max(u==='kg'?300:660,Math.ceil(initial+20)),minWeight=assisted?-(u==='kg'?150:330):0; if(assisted&&String(s.w??'')==='')initial=0;
