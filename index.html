@@ -1135,9 +1135,8 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 /* ---------- logic ---------- */
 function planFor(day){var p=S.plan&&S.plan[day];if(p)return p;return DEFAULT_PLAN[day]||{title:'Rest day',ex:[]};}
 function lastFor(name,beforeKey,round){
-  var keys=activityHistoryKeys().reverse();
-  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var list=(ses.exercises||[]).filter(function(e){return e.name===name});var ex=list.filter(function(e){return (e.round||1)===(round||1)})[0]||list[0];
-    if(ex&&ex.sets&&ex.sets.some(function(s){return s.w||s.r}))return {date:keys[i],sets:ex.sets,unit:ses.unit||'kg'};}
+  var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
+  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var sets=(ses.exercises||[]).filter(function(e){return e.name===name;}).flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
   return null;
 }
 function assistedExercise(name){return /^(pull-ups|dips)$/i.test(name);}
@@ -1156,7 +1155,7 @@ function suggest(last,tgt){
   var w=Math.max.apply(null,sets.map(function(s){return parseFloat(conv(s.w,last.unit,u))}));
   if(allEasy&&allHit)return '↑ Last time felt easy and hit the top reps. Try '+(w+step)+u+'.';
   if(allEasy)return '↑ Felt easy last time. Try '+(w+step)+u+' or add reps.';
-  if(sets.some(function(s){return s.e>=5}))return '↓ Hit failure last time. Consider holding or dropping a little.';
+  if(sets.some(function(s){return s.e>=5}))return '↓ Reached failure in at least one set last session. Consider holding or dropping a little.';
   return '';
 }
 function isRowCardio(c){return /^rowing(?: machine)?$/i.test(c.type||'');}
@@ -2482,10 +2481,7 @@ function viewHistory(){
         if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600'}),h('div',{class:'small',text:parts.join(' - ')})]));
       });
-      (s.exercises||[]).forEach(function(e){
-        var ss=(e.sets||[]).filter(function(x){return x.w||x.r});if(!ss.length)return;
-        card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:e.name+((e.round||1)>1?' (round '+e.round+')':''),style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg',e.name)}).join(' · ')})]));
-      });
+      var grouped=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(ss.length)grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss));});grouped.forEach(function(ss,name){card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:name,style:'font-weight:600'}),h('div',{class:'small',text:ss.map(function(x){return fmtSet(x,s.unit||'kg',name)}).join(' · ')})]));});
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
     root.appendChild(card);
