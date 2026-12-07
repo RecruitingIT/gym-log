@@ -2598,7 +2598,7 @@ function muscleSvg(side,heat){
     layers+='<image data-muscle="'+m+'" href="'+img+'" width="322" height="812" clip-path="url(#mmC'+id+')" filter="url(#mmG'+id+')"'+(side==='back'&&m==='traps'?' mask="url(#mmSpine'+id+')"':'')+'/>';
   }
   return '<svg viewBox="0 0 322 812" role="img" aria-label="'+side+' anatomical muscle map"><defs>'+defs+'</defs>'
-   +'<image href="'+img+'" width="322" height="812"/>'+layers+'</svg>';
+   +'<image href="'+img+'" width="322" height="812"/><g opacity="0.8">'+layers+'</g></svg>';
 }
 function viewMuscleMap(){
   var root=h('div'), mode=muscleMode||'day', now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
