@@ -1585,10 +1585,17 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     function autoAdvanceSet(s){
       if(s.ok!==false||s!==firstPending()||!complete(s))return false;
+      // Commit the completed values before moving to the next set.
       s.ok=true;
       var next=firstPending();
+      if(!next){
+        next={w:timed?'':s.w,r:s.r,e:0,ok:false};
+        ex.sets.push(next);
+      }else{
+        if(!timed&&String(next.w??'').trim()==='')next.w=s.w;
+        if(String(next.r??'').trim()==='')next.r=s.r;
+      }
       ex.awaitAnother=true;
-      if(next){if(!timed&&String(next.w??'').trim()==='')next.w=s.w;if(String(next.r??'').trim()==='')next.r=s.r;}
       saveSession(key);startRest();render();
       return true;
     }
