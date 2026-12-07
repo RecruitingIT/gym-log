@@ -1131,7 +1131,7 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 function planFor(day){var p=S.plan&&S.plan[day];if(p)return p;return DEFAULT_PLAN[day]||{title:'Rest day',ex:[]};}
 function lastFor(name,beforeKey,round){
   var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<=String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
-  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var sets=(ses.exercises||[]).filter(function(e){return e.name===name;}).flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
+  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var sets=(ses.exercises||[]).filter(function(e){return e.name===name&&(e.round||1)===(round||1);}).flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
   return null;
 }
 function assistedExercise(name){return /^(pull-ups|dips)$/i.test(name);}
@@ -1513,14 +1513,24 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(isLastRound)card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'btn',text:'+ Add another round',onclick:function(){
         var ls=ex.sets.filter(function(x){return x.w||x.r}).pop();
         var i=ses.exercises.indexOf(ex);
-        ses.exercises.splice(i+1,0,{name:ex.name,target:ex.target,round:rnd+1,sets:ls?[{w:ls.w,r:ls.r,e:0,ok:false}]:[]});
+        ses.exercises.splice(i+1,0,{name:ex.name,target:ex.target,round:rnd+1,sets:[]});
         saveSession(key);render();scrollToNewExerciseRound(ex.name,rnd+1);}})]));
       root.appendChild(card);return;
     }
     card.appendChild(h('div',{class:'last',style:ex.sets.length?'':'display:none',text:last?(function(){var counts=new Map();(last.sets||[]).forEach(function(set){if(set.ok===false||String(set.w??'').trim()===''||!(Number(set.r)>0))return;var w=Number(set.w),reps=Number(set.r);if(!Number.isFinite(w))return;var k=String(w),entry=counts.get(k)||{weight:w,count:0,reps:new Map()};entry.count++;entry.reps.set(reps,(entry.reps.get(reps)||0)+1);counts.set(k,entry);});if(!counts.size)return 'No previous completed sets';var best=Array.from(counts.values()).sort(function(a,b){return b.count-a.count||b.weight-a.weight;})[0];var reps=Array.from(best.reps.entries()).sort(function(a,b){return b[1]-a[1]||b[0]-a[0];})[0][0];return 'Previous: '+conv(best.weight,last.unit||'kg',u)+' '+weightUnit(ex.name,u)+' × '+reps+' '+repUnit(ex.name);})():'First time, nothing logged yet'}));
     var sg=suggest(last,ex.target);if(sg&&ex.sets.length)card.appendChild(h('div',{class:'hint',text:sg}));
     var failureHint=h('div',{class:'hint',style:'color:#8eaa91',hidden:true});card.appendChild(failureHint);
-    function updateFailureHint(){failureHint.hidden=true;failureHint.textContent='';var first=ex.sets[0];if(!last||timed||rnd!==1||!first||first.ok!==false||String(first.w??'').trim()==='')return;var earliest=-1;last.sets.forEach(function(s,i){if(earliest<0&&Number(s.e)>=5&&String(s.w??'').trim()!==''&&Number(conv(s.w,last.unit,u))===Number(first.w))earliest=i+1;});if(earliest>0){failureHint.textContent='Previous: '+first.w+' '+weightUnit(ex.name,u)+' reached failure on set '+earliest+'.';failureHint.hidden=false;}}
+    function updateFailureHint(){
+      failureHint.hidden=true;failureHint.textContent='';
+      if(!last||timed)return;
+      var index=ex.sets.findIndex(function(x){return x.ok===false;});
+      if(index<0)return;
+      var current=ex.sets[index],previous=last.sets[index];
+      if(!previous||Number(previous.e)<5||String(current.w??'').trim()===''||String(previous.w??'').trim()==='')return;
+      if(Math.abs(Number(conv(previous.w,last.unit,u))-Number(current.w))>0.001)return;
+      failureHint.textContent='Previous Round '+rnd+', Set '+(index+1)+': reached failure at '+current.w+' '+weightUnit(ex.name,u)+'.';
+      failureHint.hidden=false;
+    }
     updateFailureHint();
 
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
@@ -1573,7 +1583,11 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(target){var rect=target.getBoundingClientRect();panel.style.position='fixed';panel.style.top=Math.max(8,Math.min(rect.top+(rect.height-panel.offsetHeight)/2,window.innerHeight-panel.offsetHeight-8))+'px';}
     }
     function carryForwardKg(){if(timed)return;var previous=ex.sets.filter(function(x){return x.ok!==false&&String(x.w??'').trim()!=='';}).pop();var next=firstPending();if(previous&&next&&String(next.w??'').trim()==='')next.w=previous.w;}
-    function historyWeight(){if(timed)return '';var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<String(ses.date||key.slice(0,10)).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||(Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0))||b.localeCompare(a);});for(var k of keys){var old=S.sessions[k],counts=new Map();(old.exercises||[]).filter(function(e){return e.name===ex.name;}).forEach(function(e){(e.sets||[]).forEach(function(s){if(s.ok===false||!(Number(s.r)>0)||String(s.w??'').trim()==='')return;var w=Number(s.w);if(Number.isFinite(w)&&(w>=0||assisted))counts.set(w,(counts.get(w)||0)+1);});});if(counts.size){var w=Array.from(counts.keys()).sort(function(a,b){return counts.get(b)-counts.get(a)||a-b;})[0];return String(conv(w,old.unit||'kg',u));}}return '';}
+    function historyWeight(){
+      if(timed||!last||!last.sets.length)return '';
+      var first=last.sets[0];
+      return String(first.w??'').trim()===''?'':String(conv(first.w,last.unit,u));
+    }
     function startSet(){ex.awaitAnother=false;if(!ex.sets.length){ses._justStarted=ex.name+'#'+rnd;}ex.active=true;
       if(prescribed){if(pending()){var next=firstPending();if(!complete(next))return;autoAdvanceSet(next);return;}if(ex.sets.length>=ex.plannedSets){var last=ex.sets[ex.sets.length-1];ex.sets.push({w:timed?'':(last&&String(last.w??'').trim()!==''?last.w:''),r:last?last.r:'',e:0,ok:false});saveSession(key);render();return;}while(ex.sets.length<ex.plannedSets)ex.sets.push({w:ex.sets.length?'':historyWeight(),r:'',e:0,ok:false});saveSession(key);render();return;}
       if(pending()){var next=firstPending();if(!complete(next))return;autoAdvanceSet(next);return;}
@@ -1581,7 +1595,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(empty){var rw=card.querySelectorAll('.set')[ex.sets.indexOf(empty)];if(rw){var field=rw.querySelector('.set-value');if(field)field.focus();}return;}
       var prev=ex.sets[ex.sets.length-1];
       var pr=ses.exercises.filter(function(e){return e.name===ex.name&&(e.round||1)===rnd-1})[0], prs=pr&&pr.sets.filter(function(x){return x.w||x.r}).pop();
-      var base={w:(!timed&&prev&&String(prev.w??'').trim()!==''?prev.w:(!timed&&prs&&String(prs.w??'').trim()!==''?prs.w:historyWeight())),r:prev?prev.r:(prs?prs.r:''),e:0};
+      var base={w:(!timed&&prev&&String(prev.w??'').trim()!==''?prev.w:historyWeight()),r:prev?prev.r:(prs?prs.r:''),e:0};
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     function autoAdvanceSet(s){
       if(s.ok!==false||s!==firstPending()||!complete(s))return false;
@@ -1592,7 +1606,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         next={w:timed?'':s.w,r:s.r,e:0,ok:false};
         ex.sets.push(next);
       }else{
-        if(!timed&&String(next.w??'').trim()==='')next.w=s.w;
+        if(!timed)next.w=s.w;
         if(String(next.r??'').trim()==='')next.r=s.r;
       }
       ex.awaitAnother=true;
