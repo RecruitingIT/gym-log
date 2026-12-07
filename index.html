@@ -2659,7 +2659,7 @@ function viewMuscleMap(){
   ]));
   var names=[['chestUpper','Upper chest'],['chestMid','Mid chest'],['chestLower','Lower chest'],['chestInner','Inner chest (estimated)'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
   var ranked=names.map(function(x){return {key:x[0],name:x[1],score:heat[x[0]]||0,sessions:Object.keys(sessionsByMuscle[x[0]]||{}).length};}).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
-  var card=h('div',{class:'card mmap-card'},[h('h3',{text:muscleUnworked?'Muscles not worked':mode==='fortnight'?'Muscle groups trained':'Muscles worked'})]);
+  var card=h('div',{class:'card mmap-card'},[h('h3',{text:muscleUnworked?'Muscles not worked':'Muscles worked'})]);
   if(muscleUnworked){
     var rest=names.filter(function(x){return !(heat[x[0]]>0);});
     if(!rest.length)card.appendChild(h('div',{class:'small',text:'Every muscle group has been worked in this period.'}));
