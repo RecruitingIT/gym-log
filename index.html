@@ -1696,7 +1696,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
         var rect=rowEl.getBoundingClientRect();
         overlay.style.background='transparent';
-        var shade=h('div',{style:'position:absolute;pointer-events:none;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;box-shadow:0 0 0 200vmax #0009;'});
+        var shade=h('div',{style:'position:absolute;pointer-events:none;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;border-radius:12px;box-shadow:0 0 0 200vmax #0009,inset 0 0 7px 2px #0005;'});
         overlay.insertBefore(shade,overlay.firstChild);
         var panel=overlay.querySelector('.card');panel.style.position='relative';panel.style.zIndex='1';
         var ph=panel.offsetHeight;
