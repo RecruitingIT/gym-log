@@ -1587,6 +1587,23 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.dataset.submittedAt=ex.submittedAt||0;
       card.querySelector('.ex-n').textContent=ex.name.toUpperCase();
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
+      function editCompletedRound(roundEx){
+        roundEx.done=false;
+        roundEx.active=true;
+        saveSession(key);render();
+      }
+      card.appendChild(h('button',{class:'edit submitted-edit',text:'Edit','aria-label':'Edit '+ex.name,onclick:function(){
+        if(group.length===1){editCompletedRound(group[0]);return;}
+        var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Select round to edit'});
+        function close(){overlay.remove();document.removeEventListener('keydown',escape);}
+        function escape(e){if(e.key==='Escape')close();}
+        var choices=[h('h3',{text:'Edit '+ex.name+' — select round'})];
+        group.forEach(function(roundEx){choices.push(h('button',{class:'btn',text:'Round '+(roundEx.round||1),onclick:function(){close();editCompletedRound(roundEx);}}));});
+        choices.push(h('button',{class:'btn',text:'Cancel',onclick:close}));
+        overlay.appendChild(h('div',{class:'card',style:'display:flex;flex-direction:column;gap:8px'},choices));
+        overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
+        document.addEventListener('keydown',escape);document.body.appendChild(overlay);
+      }}));
       var summary=h('div',{class:'round-summary-grid'});
       summary.style.setProperty('--round-cols',String(Math.min(3,group.length)));
       group.forEach(function(roundEx){
