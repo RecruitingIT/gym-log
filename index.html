@@ -1351,6 +1351,7 @@ function exPicker(onPick,workout){
   exOptions(n);
   if(workout){Array.from(n.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});Array.from(n.options).forEach(function(o){if(CARDIO.some(function(x){return cardioDisplayName(x).toLowerCase()===o.textContent.toLowerCase();})||o.value.toLowerCase()==='cardio')o.remove();});}
   n.appendChild(h('option',{value:'__other',text:'Other (custom)'}));
+  if(workout)n.appendChild(h('option',{value:'__superset',text:'SUPERSET'}));
   var trigger=h('button',{class:'sel',type:'button',text:'Weights','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
   var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
   attachExerciseWheel(n,trigger,'Weights',function(){cust.style.display=n.value==='__other'?'block':'none';if(onPick&&n.value)onPick(n.value);},cust);
@@ -1360,7 +1361,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
   flashOnly=true;
   trigger.addEventListener('click',function(){
     var overlay=h('div',{class:'effort-anchor-overlay',role:'dialog','aria-modal':'true','aria-label':label});
-    var rect=trigger.getBoundingClientRect(),step=44,rows=Math.max(3,Math.min(11,2*Math.floor((Math.floor((window.innerHeight-24)/step)-1)/2)+1)),height=Math.min(rows*step,Math.max(step,n.querySelectorAll('option').length*step+(n.querySelectorAll('optgroup').length*step))),width=Math.min(270,trigger.classList.contains('registration-wheel-trigger')?Math.max(220,rect.width*1.5):trigger.classList.contains('adhoc-ex-picker')?Math.max(rect.width,rect.width*1.5):rect.width*0.82,window.innerWidth-24),pad=(height-step)/2;
+    var rect=trigger.getBoundingClientRect(),step=44,rows=Math.max(3,Math.min(11,2*Math.floor((Math.floor((window.innerHeight-24)/step)-1)/2)+1)),height=Math.min(rows*step,Math.max(step,n.querySelectorAll('option').length*step+(n.querySelectorAll('optgroup').length*step))),width=label==='Weights'||label==='Exercise'?window.innerWidth-16:Math.min(270,trigger.classList.contains('registration-wheel-trigger')?Math.max(220,rect.width*1.5):rect.width*0.82,window.innerWidth-24),pad=(height-step)/2;
     var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',style:'position:fixed;left:'+Math.max(8,Math.min(rect.left+(rect.width-width)/2,window.innerWidth-width-8))+'px;top:'+Math.max(8,Math.min(rect.top-height/2+rect.height/2,window.innerHeight-height-8))+'px;width:'+width+'px;height:'+height+'px;padding:0;overflow-y:auto;touch-action:pan-y;scroll-snap-type:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--acc);border-radius:12px;background:var(--cardA);box-sizing:border-box'});
     if(flashOnly){wheel.style.height=(Math.min(rows,Array.from(n.options).filter(function(o){return o.value&&!o.disabled||o.disabled&&o.textContent==='-----';}).length+n.querySelectorAll('optgroup').length)*step+2)+'px';wheel.style.padding='0';wheel.style.overflowX='hidden';wheel.style.scrollbarGutter='auto';}
     var entries=[],selected=null,lastHaptic=0,frame=0,choiceTimer=0;
@@ -2030,7 +2031,7 @@ function separateCardioTiles(root,ses,key,tk){
 function addExTile(ses,key,primary,autoExpand,hideHeading){
   var ac=h('div',{class:'card'});
   var heading=h('div',{class:'ex-n',text:'Add an exercise'});
-  var pk=exPicker(function(value){if(value==='__other'){customWrap.style.display='flex';pk.cust.style.display='block';pk.sel.style.marginLeft='0';btn.style.display='none';lockCardio(true);validateCustom();}else{lockCardio(false);addSelected();}},true), amsg=h('div',{class:'small',style:'margin-top:6px'});
+  var pk=exPicker(function(value){if(value==='__superset'){if(activeExercise(ses)||cardioIsActive(ses)||ses.superset)return;ses.superset={exercises:[]};saveSession(key);render();return;}if(value==='__other'){customWrap.style.display='flex';pk.cust.style.display='block';pk.sel.style.marginLeft='0';btn.style.display='none';lockCardio(true);validateCustom();}else{lockCardio(false);addSelected();}},true), amsg=h('div',{class:'small',style:'margin-top:6px'});
   var fields=h('div',{style:'margin-top:0'},[pk.sel]);
   var direct=!!hideHeading;
   var expanded=!!autoExpand||direct;
@@ -2131,17 +2132,11 @@ function viewToday(){
 
 
 /* ---------- Ad-hoc superset entry ---------- */
+function compactSupersetName(name){var full=exerciseDisplayName(name);if(full.length<=19)return full;return full.replace(/\b(Dumbbell|Barbell|Machine|Standing|Seated|Incline|Decline|Alternating|Single|Cable)\b/gi,function(w){return w.slice(0,3)+'.'}).replace(/\b(Extension|Pressdown)\b/gi,function(w){return w==='Extension'?'Ext.':'Pushdn.';});}
 function supersetActive(ses){return !!ses.superset;}
 function supersetTile(ses,key,u){
   var card=h('div',{class:'card superset-card'}), group=ses.superset;
-  if(!group){
-    var start=h('button',{class:'btn',text:'+ Superset',onclick:function(){
-      if(activeExercise(ses)||cardioIsActive(ses))return;
-      ses.superset={exercises:[]};saveSession(key);render();
-    }});
-    start.disabled=!!activeExercise(ses)||cardioIsActive(ses);
-    card.appendChild(start);return card;
-  }
+  if(!group)return null;
   var rows=group.exercises||[];group.exercises=rows;
   function save(){saveSession(key);}
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
@@ -2189,7 +2184,7 @@ function supersetTile(ses,key,u){
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
       var line=h('div',{class:'superset-row'});
-      line.appendChild(h('div',{class:'sel superset-pick',style:'text-align:center',text:exerciseDisplayName(row.name),title:row.name}));
+      line.appendChild(h('div',{class:'sel superset-pick',style:'text-align:center',text:compactSupersetName(row.name),title:row.name}));
       var load=h('input',{type:'number',inputmode:'decimal',step:'any',min:assistedExercise(row.name)?'-999':'0',placeholder:'Load','aria-label':row.name+' load'});
       load.value=row.weight||'';
       load.addEventListener('input',function(){row.weight=load.value;save();updateAvailability();});
@@ -2278,7 +2273,7 @@ function viewLog(){
   var canAdvance=!activeExercise(ses)&&!cardioPending&&!supersetActive(ses);
   if(canAdvance&&nextStart)nextStart.classList.add('adhoc-next-start');
   root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone),!ses.exercises.length&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'),true));
-  root.appendChild(supersetTile(ses,key,u));
+  if(ses.superset)root.appendChild(supersetTile(ses,key,u));
   var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
   saveDaily.disabled=!ses.exercises.length;
   var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
