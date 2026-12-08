@@ -1717,29 +1717,41 @@ function exCard(root,ses,key,tk,u,day,ex){
             var incoming=cols[cols.length-1],dest=incoming.getBoundingClientRect();
             var compactTop=source.top+30;
             var compactFrom={left:source.left,top:compactTop,width:source.width,height:dest.height};
-            var arriving=ghost(incoming,compactFrom);
-            arriving.style.visibility='visible';
-            arriving.style.opacity='0';
-            arriving.animate([
-              {left:source.left+'px',width:source.width+'px',opacity:0,offset:0},
-              {left:dest.left+'px',width:dest.width+'px',opacity:1,offset:1}
-            ],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
-            // The original submitted tile stays visible during compression, including
-            // its values; its input controls fade as the compact values take over.
+            // Preserve the visible value text; only the field chrome dissolves.
+            // Reuse the submitted tile's own DOM rather than crossfading to replacement text.
             var veil=submittedTile;
             veil.removeAttribute('id');
             veil.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
-            veil.style.cssText='position:fixed;pointer-events:none;z-index:1099;box-sizing:border-box;overflow:hidden;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+source.height+'px;opacity:1';
+            veil.style.cssText='position:fixed;pointer-events:none;z-index:1100;box-sizing:border-box;overflow:visible;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+source.height+'px;opacity:1';
             document.body.appendChild(veil);clones.push(veil);
+            var fieldButtons=Array.from(veil.querySelectorAll('.set-value'));
+            fieldButtons.forEach(function(button){
+              button.style.transition='border-color '+shiftDuration+'ms ease,background-color '+shiftDuration+'ms ease,box-shadow '+shiftDuration+'ms ease';
+              button.style.borderColor='transparent';
+              button.style.backgroundColor='transparent';
+              button.style.boxShadow='none';
+              button.style.color='inherit';
+            });
+            // Hide non-value controls while retaining the actual text nodes.
+            veil.querySelectorAll('.ex-h,.subbtn,.rmx,.n,.entered-set-menu').forEach(function(el){
+              el.style.transition='opacity '+shiftDuration+'ms ease';
+              el.style.opacity='0';
+            });
+            var valueRows=Array.from(veil.querySelectorAll('.set'));
+            valueRows.forEach(function(row,i){
+              var targetSet=incoming.querySelectorAll('.round-summary-set')[i];
+              if(!targetSet)return;
+              var to=targetSet.getBoundingClientRect(),from=row.getBoundingClientRect();
+              row.style.transformOrigin='top left';
+              row.animate([
+                {transform:'translate(0px,0px) scale(1)'},
+                {transform:'translate('+(dest.left+dest.width/2-(from.left+from.width/2))+'px,'+(compactTop+i*to.height-from.top)+'px) scale('+(Math.min(1,dest.width/from.width))+')'}
+              ],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
+            });
+            // Slide the same submitted values vertically into the destination.
             veil.animate([
-              {opacity:1,offset:0},
-              {opacity:.8,offset:.45},
-              {opacity:0,offset:1}
-            ],{duration:shiftDuration,easing:'ease-in-out',fill:'forwards'});
-            // Once condensed and horizontally aligned, glide straight upwards.
-            arriving.animate([
-              {transform:'translateY(0px)',opacity:1},
-              {transform:'translateY('+(dest.top-compactTop)+'px)',opacity:1}
+              {transform:'translateY(0px)'},
+              {transform:'translateY('+(dest.top-compactTop)+'px)'}
             ],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
             setTimeout(function(){cols.forEach(function(el){el.style.visibility='';});clones.forEach(function(el){el.remove();});},glideDelay+glideDuration+40);
           }
