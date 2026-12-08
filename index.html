@@ -258,7 +258,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 }
 .home-title,.gs-brand{font-family:'Gerion',sans-serif;font-weight:400}
 /* Match all page headings to the Session Tracker format. */
-#app h1{font-size:32px;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px;text-align:center}
+#app h1{color:var(--acc);font-size:34px;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px;text-align:center}
 .mmap-titlerow{flex-direction:column;align-items:stretch;gap:0}
 .mmap-titlerow .mmap-toggle{align-self:flex-end;margin-bottom:10px}
 /* Schedule navigation and bottom training action. */
@@ -623,7 +623,9 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
 
 #app .page-header-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);align-items:center;gap:5px;margin-bottom:14px;width:100%;flex:none}
-#app .page-header-row h1{font-size:clamp(18px,5.2vw,32px);margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
+#app .page-header-row h1{font-size:clamp(19px,5.6vw,34px);margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
+#app h1.plan-heading-size{font-size:32px}
+#app .page-header-row h1.plan-heading-size{font-size:clamp(18px,5.2vw,32px)}
 #app .page-header-row .back,#app .page-header-row .history-edit{position:static;justify-self:start;max-width:100%;width:auto;white-space:nowrap;padding:6px 8px;font-size:clamp(11px,3.3vw,16px)}
 #app .page-header-row .back:last-child,#app .page-header-row .history-edit{justify-self:end}
 #app .page-header-action{display:flex;justify-content:center;margin:0 0 12px;flex:none}
@@ -2030,7 +2032,7 @@ function buildTrainingPlan(d){
 function viewTrainingPlan(){
   var d=trainingDraft, root=h('div',{class:'training-plan-page'}), card=h('div',{class:'card'});
   function redraw(){render();}
-  root.appendChild(h('h1',{text:'Training Plan'}));
+  root.appendChild(h('h1',{class:'plan-heading-size',text:'Training Plan'}));
   d.mode='custom';
   {
     var dayButtons=h('div',{class:'seg training-weekdays'});
@@ -2138,7 +2140,7 @@ function projectedMuscleMap(plan){
 }
 function viewManualPreview(){
   var root=h('div',{class:'training-plan-preview-page'}),plan={},preview=h('div',{class:'card training-preview'});
-  root.appendChild(h('h1',{text:'Weekly Training Plan'}));
+  root.appendChild(h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'}));
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     var groups=Array.from(new Set(p.ex.map(function(x){return muscleGroup(x[0]);}).filter(function(g){return g&&g!=='Other'&&g!=='Custom';})));
@@ -2162,7 +2164,7 @@ function viewManualPreview(){
 function viewTrainingPreview(){
   var d=trainingDraft, root=h('div',{class:'training-plan-preview-page'});
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
-  root.appendChild(h('h1',{text:'Weekly Training Plan'}));
+  root.appendChild(h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'}));
   var plan=buildTrainingPlan(d), preview=h('div',{class:'card training-preview'});
   var desired=d.kind==='focus'?d.focus.slice():d.preset==='upper'?['Chest','Back','Shoulders','Arms']:d.preset==='lower'?['Legs','Core']:Object.keys(TRAIN_GROUPS);
   var covered=new Set();
