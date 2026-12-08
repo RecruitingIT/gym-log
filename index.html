@@ -1712,18 +1712,35 @@ function exCard(root,ses,key,tk,u,day,ex){
               moving.style.visibility='visible';
               moving.animate([{left:old.rect.left+'px',top:old.rect.top+'px',width:old.rect.width+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px'}],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
             });
-            // Next, the incoming data travels straight upwards in its destination column.
+            // While saved rounds shift, dissolve the input boxes and condense the new
+            // round into its final column width directly below its destination.
             var incoming=cols[cols.length-1],dest=incoming.getBoundingClientRect();
-            var from={left:dest.left,top:source.top+30,width:dest.width,height:dest.height};
-            var arriving=ghost(incoming,from);arriving.style.visibility='visible';arriving.style.opacity='0';
-            arriving.animate([{transform:'translateY(0px)',opacity:0},{transform:'translateY('+(dest.top-from.top)+'px)',opacity:1}],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
-            // The submitted tile fades and glides vertically, without diagonal movement.
+            var compactTop=source.top+30;
+            var compactFrom={left:source.left,top:compactTop,width:source.width,height:dest.height};
+            var arriving=ghost(incoming,compactFrom);
+            arriving.style.visibility='visible';
+            arriving.style.opacity='0';
+            arriving.animate([
+              {left:source.left+'px',width:source.width+'px',opacity:0,offset:0},
+              {left:dest.left+'px',width:dest.width+'px',opacity:1,offset:1}
+            ],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
+            // The original submitted tile stays visible during compression, including
+            // its values; its input controls fade as the compact values take over.
             var veil=submittedTile;
             veil.removeAttribute('id');
             veil.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
             veil.style.cssText='position:fixed;pointer-events:none;z-index:1099;box-sizing:border-box;overflow:hidden;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+source.height+'px;opacity:1';
             document.body.appendChild(veil);clones.push(veil);
-            veil.animate([{opacity:1,transform:'translateY(0px)',offset:0},{opacity:.95,transform:'translateY('+(dest.top-source.top)*.35+'px)',offset:.35},{opacity:.65,transform:'translateY('+(dest.top-source.top)*.7+'px)',offset:.7},{opacity:0,transform:'translateY('+(dest.top-source.top)+'px)',offset:1}],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
+            veil.animate([
+              {opacity:1,offset:0},
+              {opacity:.8,offset:.45},
+              {opacity:0,offset:1}
+            ],{duration:shiftDuration,easing:'ease-in-out',fill:'forwards'});
+            // Once condensed and horizontally aligned, glide straight upwards.
+            arriving.animate([
+              {transform:'translateY(0px)',opacity:1},
+              {transform:'translateY('+(dest.top-compactTop)+'px)',opacity:1}
+            ],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
             setTimeout(function(){cols.forEach(function(el){el.style.visibility='';});clones.forEach(function(el){el.remove();});},glideDelay+glideDuration+40);
           }
         }
