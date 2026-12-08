@@ -337,8 +337,12 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .rest{isolation:isolate;overflow:hidden;background:#b34700;height:clamp(105px,19vh,150px)}
 .rest::before{content:'';position:absolute;inset:0;background:#ff7a1a;transform:translate3d(calc((var(--rest-progress,1) - 1)*100%),0,0);will-change:transform;z-index:-1;pointer-events:none}
 .blue-snow .rest{background:linear-gradient(145deg,#294e7b,#142c4d)}.rest::before,.blue-snow .rest::before{background:linear-gradient(115deg,#b94e13 0%,#ed8228 38%,#faa944 68%,#ffd08a 100%);background-size:180% 100%;animation:restGradient 5s ease-in-out infinite alternate;box-shadow:inset -3px 0 9px #fff4,5px 0 18px #faa94480}.rest #restT,.rest #restL{text-shadow:0 2px 8px #142c4d99}.rest.rest-final #restT{animation:restPulse 1s ease-in-out infinite}@keyframes restGradient{from{background-position:0% 50%}to{background-position:100% 50%}}@keyframes restPulse{0%,100%{transform:scale(1)}35%{transform:scale(1.065);text-shadow:0 0 16px #ffce8b}}@media(prefers-reduced-motion:reduce){.rest::before,.rest.rest-final #restT{animation:none}}
-@keyframes restFinishedFlash{0%,100%{filter:brightness(1);opacity:1}25%,75%{filter:brightness(1.8);opacity:1}50%{filter:brightness(.65);opacity:.55}}
-.rest.rest-finished{animation:restFinishedFlash .72s ease-in-out 1}
+/* Completion burst radiates from the timer border without flashing its contents. */
+.rest-completion-glow{position:fixed;inset:0;z-index:19;pointer-events:none;opacity:0;background:radial-gradient(ellipse min(68vw,480px) min(48vh,360px) at var(--glow-x,50%) var(--glow-y,75%),rgba(255,172,54,.66) 0%,rgba(255,119,10,.38) 35%,rgba(255,115,0,.12) 68%,transparent 100%);animation:restGlowBurst .75s ease-out forwards}
+@keyframes restGlowBurst{0%{opacity:0;transform:scale(.45)}20%{opacity:1;transform:scale(.8)}55%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+.rest.rest-finished{border-color:#ffd28b;box-shadow:0 0 16px 7px #ffb13c,0 0 42px 18px #ff8500bb,0 0 90px 35px #ff760066;animation:restBorderBurst .75s ease-out forwards}
+@keyframes restBorderBurst{0%{box-shadow:0 0 0 0 #ff9d20}30%{box-shadow:0 0 22px 9px #ffbd59,0 0 55px 24px #ff8900cc,0 0 110px 45px #ff760088}100%{box-shadow:0 0 32px 12px #ff9d2000,0 0 100px 50px #ff760000}}
+@media(prefers-reduced-motion:reduce){.rest-completion-glow,.rest.rest-finished{animation:none}.rest-completion-glow{opacity:.35}}
 .rest #restT{font-size:clamp(44px,12vw,76px)}
 .rest.rest-top,.rest-change.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
 .rest-change{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;white-space:nowrap;outline:2px solid var(--acc);outline-offset:-2px;background:var(--acc);color:#251603}
@@ -811,10 +815,14 @@ function positionRest(){
   if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
   el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
 }
+var restGlowOverlay=document.createElement('div');
+restGlowOverlay.className='rest-completion-glow';
+restGlowOverlay.style.display='none';
+document.body.appendChild(restGlowOverlay);
 var restFinishTimeout=null;
-function stopRest(){clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
+function stopRest(){restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';}
 function startRest(){
-  clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
+  restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=+S.settings.restSecs;if(!secs)return;document.body.classList.add('rest-timer-visible');
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;
   var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';restChange.style.display='block';
@@ -827,6 +835,11 @@ function updRest(){
     cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;restEnd=0;
     document.getElementById('restT').textContent='0:00';
     document.getElementById('rest').style.setProperty('--rest-progress','0');
+    var restBox=document.getElementById('rest').getBoundingClientRect();
+    restGlowOverlay.style.setProperty('--glow-x',(restBox.left+restBox.width/2)+'px');
+    restGlowOverlay.style.setProperty('--glow-y',(restBox.top+restBox.height/2)+'px');
+    restGlowOverlay.style.display='block';
+    restGlowOverlay.style.animation='none';void restGlowOverlay.offsetWidth;restGlowOverlay.style.animation='';
     document.getElementById('rest').classList.add('rest-finished');
     playRestCompleteBeeps();
     try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
