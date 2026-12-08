@@ -2169,7 +2169,7 @@ function completedSupersetTile(exercises,u,ses,key){
   card.appendChild(table);
   var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER ROUND',onclick:function(){
     if(ses.superset||activeExercise(ses)||cardioIsActive(ses))return;
-    ses.superset={exercises:exercises.map(function(ex){return {name:ex.name,weight:'',reps:['','','']};}),addAnotherDecision:false};
+    ses.superset={exercises:exercises.map(function(ex){var prior=(ex.sets||[]).find(function(set){return set.ok!==false&&set.w!==undefined&&String(set.w).trim()!=='';});return {name:ex.name,weight:prior?String(prior.w):'',reps:['','','']};}),addAnotherDecision:false};
     saveSession(key);render();
   }});
   again.disabled=!!ses.superset||!!activeExercise(ses)||cardioIsActive(ses);
