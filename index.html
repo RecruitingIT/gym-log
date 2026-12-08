@@ -674,7 +674,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:mmap-toggle-bounce .38s ease-out}
 @keyframes mmap-toggle-bounce{0%{transform:scale(1)}55%{transform:scale(1.08)}78%{transform:scale(.97)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:none!important}}
-</style>
+.round-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:9px 0 4px}.round-summary-column{min-width:0;padding:0 5px;text-align:center}.round-summary-column+.round-summary-column{border-left:2px solid #f28b32}.round-summary-title{font-size:11px;color:#f28b32;font-weight:700}.round-summary-label{font-size:9px;opacity:.75;margin:4px 0}.round-summary-set{font-size:11px;white-space:nowrap;letter-spacing:-.2px;margin:5px 0}.round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1563,6 +1563,39 @@ function exCard(root,ses,key,tk,u,day,ex){
       overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);
     }
     if(ex.done&&confirmRm!==rid){
+      // Completed rounds share one compact summary per three rounds; active rounds keep their own tile.
+      var completedRounds=ses.exercises.filter(function(e){return e.name===ex.name&&e.done;}).sort(function(a,b){return (a.round||1)-(b.round||1);});
+      var groupStart=Math.floor((rnd-1)/3)*3+1;
+      var group=completedRounds.filter(function(e){return (e.round||1)>=groupStart&&(e.round||1)<groupStart+3;});
+      if(group.length&&group[0]!==ex)return;
+      card.className='card done workout-exercise grouped-rounds';
+      card.dataset.exerciseId=rid;
+      card.dataset.submittedAt=ex.submittedAt||0;
+      card.querySelector('.ex-n').textContent=ex.name.toUpperCase()+(groupStart>1?' CONTINUED':'');
+      var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
+      var summary=h('div',{class:'round-summary-grid'});
+      group.forEach(function(roundEx){
+        var col=h('div',{class:'round-summary-column'});
+        col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
+        col.appendChild(h('div',{class:'round-summary-label',text:timed?'SECONDS · EFFORT':'KG · REPS · EFFORT'}));
+        roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x,i){
+          col.appendChild(h('div',{class:'round-summary-set',text:(i+1)+'. '+(timed?x.r+'s':(x.w||'0')+' / '+x.r)+' / '+(x.e||'–')}));
+        });
+        summary.appendChild(col);
+      });
+      card.appendChild(summary);
+      var lastRound=ses.exercises.filter(function(e){return e.name===ex.name;}).sort(function(a,b){return (b.round||1)-(a.round||1);})[0];
+      if(lastRound&&lastRound.done&&group.some(function(e){return e===lastRound;})){
+        card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:6px'},[h('button',{class:'btn',text:'+ Add another round',onclick:function(){
+          var next=(lastRound.round||1)+1;
+          var i=ses.exercises.indexOf(lastRound);
+          ses.exercises.splice(i+1,0,{name:ex.name,target:lastRound.target,round:next,sets:[]});
+          saveSession(key);render();scrollToNewExerciseRound(ex.name,next);
+        }})]));
+      }
+      root.appendChild(card);return;
+    }
+    if(false){
       card.className='card done workout-exercise';
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var tgEl=card.querySelector('.tgt');if(tgEl)tgEl.remove();
@@ -1609,7 +1642,23 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     var submitBtn=h('button',{class:'subbtn',text:'Submit',onclick:function(){
       if(submitBtn.disabled)return;
-      function finish(){if(prescribed)ex.sets=ex.sets.filter(function(x){return x.ok!==false;});ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();}
+      function finish(){
+        if(prescribed)ex.sets=ex.sets.filter(function(x){return x.ok!==false;});
+        var merging=(ex.round||1)>1;
+        var source=merging?card.getBoundingClientRect():null;
+        ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();
+        if(merging&&source&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+          var groupStart=Math.floor(((ex.round||1)-1)/3)*3+1;
+          var target=Array.from(document.querySelectorAll('.grouped-rounds')).find(function(el){return el.dataset.exerciseId===ex.name+'#'+groupStart;});
+          if(target){
+            var dest=target.getBoundingClientRect(),ghost=document.createElement('div');
+            ghost.className='round-merge-ghost';ghost.textContent=ex.name.toUpperCase()+' · ROUND '+(ex.round||1);
+            ghost.style.cssText='position:fixed;z-index:1000;pointer-events:none;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+Math.min(source.height,110)+'px';
+            document.body.appendChild(ghost);
+            ghost.animate([{transform:'translate(0,0) scale(1)',opacity:.95},{transform:'translate('+(dest.left-source.left)+'px,'+(dest.top-source.top)+'px) scale(.65)',opacity:0}],{duration:500,easing:'cubic-bezier(.2,.7,.2,1)'}).onfinish=function(){ghost.remove();};
+          }
+        }
+      }
       if(prescribed){var count=ex.sets.filter(function(x){return x.ok!==false&&complete(x);}).length;if(count<ex.plannedSets){var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Your training plan suggests '+ex.plannedSets+' sets.'}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap'},[h('button',{class:'btn pri',text:'Submit anyway',onclick:function(){close();finish();}}),h('button',{class:'btn',text:'Go back',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);return;}finish();return;}
       if(ex.sets.filter(function(s){return s.ok!==false&&(s.w||s.r);}).length===1){confirmSingleSet(finish,startSet);return;}
       finish();
