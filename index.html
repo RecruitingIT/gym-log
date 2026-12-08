@@ -674,7 +674,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:mmap-toggle-bounce .38s ease-out}
 @keyframes mmap-toggle-bounce{0%{transform:scale(1)}55%{transform:scale(1.08)}78%{transform:scale(.97)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:none!important}}
-.round-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:9px 0 4px}.round-summary-column{min-width:0;padding:0 5px;text-align:center}.round-summary-column+.round-summary-column{border-left:2px solid #f28b32}.round-summary-title{font-size:11px;color:#f28b32;font-weight:700}.round-summary-label{font-size:9px;opacity:.75;margin:4px 0}.round-summary-set{font-size:11px;white-space:nowrap;letter-spacing:-.2px;margin:5px 0}.round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
+.round-summary-grid{display:grid;grid-template-columns:repeat(var(--round-cols,1),minmax(0,1fr));row-gap:14px;margin:12px 0 8px}.round-summary-column{min-width:0;padding:4px 7px;text-align:center}.round-summary-column:not(:nth-child(3n + 1)){border-left:2px solid #FAA944}.round-summary-grid[style*='--round-cols:2'] .round-summary-column:nth-child(odd),.round-summary-grid[style*='--round-cols:1'] .round-summary-column{border-left:0}.round-summary-title{font-size:14px;color:#FAA944;font-weight:700;margin-bottom:8px}.round-summary-set{font-size:clamp(12px,3.3vw,16px);line-height:1.45;overflow-wrap:anywhere;margin:7px 0;color:var(--txt)}.round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1588,12 +1588,13 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.querySelector('.ex-n').textContent=ex.name.toUpperCase();
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var summary=h('div',{class:'round-summary-grid'});
+      summary.style.setProperty('--round-cols',String(Math.min(3,group.length)));
       group.forEach(function(roundEx){
         var col=h('div',{class:'round-summary-column'});
-        col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
-        col.appendChild(h('div',{class:'round-summary-label',text:timed?'SECONDS · EFFORT':'KG · REPS · EFFORT'}));
-        roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x,i){
-          col.appendChild(h('div',{class:'round-summary-set',text:(i+1)+'. '+(timed?x.r+'s':(x.w||'0')+' / '+x.r)+' / '+(x.e||'–')}));
+        if(group.length>1)col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
+        roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x){
+          var detail=fmtSet(x,ses.unit||'kg',roundEx.name).replace(/ \\((Easy|Good|Hard|Grind|Fail)\\)$/,' – $1');
+          col.appendChild(h('div',{class:'round-summary-set',text:detail}));
         });
         summary.appendChild(col);
       });
