@@ -2320,8 +2320,8 @@ function viewLog(){
   if(cardioPending)root.classList.add('adhoc-cardio-pending');
   var canAdvance=!activeExercise(ses)&&!cardioPending&&!supersetActive(ses);
   if(canAdvance&&nextStart)nextStart.classList.add('adhoc-next-start');
-  root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone),!ses.exercises.length&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'),true));
   if(ses.superset)root.appendChild(supersetTile(ses,key,u));
+  root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone),!ses.exercises.length&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'),true));
   var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
   saveDaily.disabled=!ses.exercises.length;
   var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
