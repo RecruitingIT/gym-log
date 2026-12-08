@@ -168,7 +168,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-date-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px}
 .mmap-date-nav button{width:38px;height:38px;border:0;border-radius:50%;background:var(--cardA);color:var(--acc2);font-size:25px}
 .mmap-date-label{flex:1;text-align:center;border-radius:22px;background:var(--cardA);padding:10px 8px;font-size:16px}
-.mmap-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.muscle-map-page{overflow-anchor:none}.mmap-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
 .mmap-panel{min-width:0;text-align:center;background:transparent;border:0;border-radius:12px;padding:2px}
 .mmap-panel svg{display:block;width:100%;height:auto;max-height:440px;overflow:visible}
 .mmap-panel .small{margin-top:3px;font-size:14px;letter-spacing:.08em}
@@ -2733,7 +2733,7 @@ function muscleSvg(side,heat){
    +'<image href="'+img+'" width="322" height="812"/><g opacity="0.8">'+layers+'</g></svg>';
 }
 function viewMuscleMap(){
-  var root=h('div'), mode=muscleMode||'day', now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  var root=h('div',{class:'muscle-map-page'}), mode=muscleMode||'day', now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
   if(!muscleDateKey)muscleDateKey=todayKey();
   function parseKey(k){return new Date(k+'T12:00:00');}
   function keyOf(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -2793,24 +2793,16 @@ function viewMuscleMap(){
       }
       function finish(){
         if(!root.isConnected||tab!=='muscle')return;
-        window.scrollTo(0,0);
+        window.scrollTo({top:0,left:0,behavior:'instant'});
         muscleUnworked=nextUnworked;
         var fresh=viewMuscleMap();
         var oldPanels=root.querySelector('.mmap-views'),newPanels=fresh.querySelector('.mmap-views');
-        if(oldPanels&&newPanels){
-          var oldSvgs=oldPanels.querySelectorAll('svg'),newSvgs=newPanels.querySelectorAll('svg');
-          oldSvgs.forEach(function(svg,i){
-            var incoming=newSvgs[i];if(!incoming)return;
-            var defs=svg.querySelector('defs'),newDefs=incoming.querySelector('defs');
-            var layer=svg.querySelector('g'),newLayer=incoming.querySelector('g');
-            if(defs&&newDefs&&layer&&newLayer){defs.replaceWith(newDefs);layer.replaceWith(newLayer);}
-            else svg.replaceWith(incoming);
-          });
-        }
+        if(oldPanels&&newPanels)oldPanels.replaceWith(newPanels);
         ['.mmap-card','.mmap-note'].forEach(function(selector){
           var current=root.querySelector(selector),incoming=fresh.querySelector(selector);
           if(current&&incoming)current.replaceWith(incoming);
         });
+        window.scrollTo({top:0,left:0,behavior:'instant'});
         root.dataset.switching='no';
       }
       var startY=window.scrollY;
@@ -2820,7 +2812,7 @@ function viewMuscleMap(){
       function glide(now){
         if(!root.isConnected||tab!=='muscle')return;
         var t=Math.min(1,(now-start)/duration),ease=t*t*(3-2*t);
-        window.scrollTo(0,startY*(1-ease));
+        window.scrollTo({top:Math.max(0,startY*(1-ease)),left:0,behavior:'instant'});
         if(t<1)requestAnimationFrame(glide);
         else requestAnimationFrame(finish);
       }
