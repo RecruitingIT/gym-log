@@ -192,9 +192,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-row:last-child{border:0}
 .mmap-breakdown{border-bottom:1px solid var(--line)}
 .mmap-breakdown:last-child{border-bottom:0}
-.mmap-breakdown>summary>.mmap-row{border:0}
+.mmap-breakdown>summary>.mmap-row{border:0;box-sizing:border-box;min-height:36px;padding:8px 0;line-height:20px}
 .mmap-breakdown>summary::-webkit-details-marker{display:none}
-.mmap-level{min-width:82px;text-align:center;color:#160e09;font-size:15px;font-weight:700;padding:6px 10px;border-radius:18px}
+.mmap-level{box-sizing:border-box;min-width:58px;text-align:center;color:#160e09;font-size:11px;line-height:14px;font-weight:700;padding:2px 7px;border-radius:12px}
 .mmap-level.low{background:#f4d34e}.mmap-level.medium{background:#f47a2a;color:#fff}.mmap-level.high{background:#c92f3c;color:#fff}
 .mmap-note{font-size:15px;color:var(--mut);font-style:italic;margin:12px 4px}
 @media(max-width:360px){.mmap-views{gap:5px}.mmap-panel{padding:0}.mmap-panel .small{font-size:13px}.mmap-date-label{font-size:15px}}
