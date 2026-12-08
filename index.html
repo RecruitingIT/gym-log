@@ -1764,7 +1764,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
       if(ex.awaitAnother&&s.ok===false)return;
-      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?(assisted&&Number(s.w)<0?'Assist '+Math.abs(Number(s.w))+' '+u:assisted&&Number(s.w)===0?'Bodyweight':String(s.w)+' '+weightUnit(ex.name,u)):(assisted?'Bodyweight / load':optionalWeight?'Weight (optional)':/dumbbell|hammer curl/i.test(ex.name)?u+'/DB':u==='kg'?'KGs':'Lbs')});
+      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?(assisted&&Number(s.w)<0?'Assist '+Math.abs(Number(s.w))+' '+u:assisted&&Number(s.w)===0?'Bodyweight':String(s.w)+' '+weightUnit(ex.name,u)):(assisted?'Load':optionalWeight?'Weight (optional)':/dumbbell|hammer curl/i.test(ex.name)?u+'/DB':u==='kg'?'KGs':'Lbs')});
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' '+repUnit(ex.name):(repUnit(ex.name)==='sec'?'Seconds':repUnit(ex.name)==='reps'?'Reps':repUnit(ex.name))});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]),editingEnteredSet=false;
