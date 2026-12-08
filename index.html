@@ -689,6 +689,9 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column{border-left:0}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(2),.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3){position:relative}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(2)::before,.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3)::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:#FAA944;transform:translateX(-50%);pointer-events:none}
+/* Position dividers at the visual midpoints of the gaps between round values. */
+.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(2)::before{left:-7px}
+.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3)::before{left:12px}
 .round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
