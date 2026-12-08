@@ -903,11 +903,9 @@ var timers={};
 function flash(){var s=document.getElementById('saved');s.classList.add('show');setTimeout(function(){s.classList.remove('show')},900);}
 function saveSession(key){
   clearTimeout(timers[key]);
-  timers[key]=setTimeout(function(){
-    var s=S.sessions[key];lsSet('gl-s-'+key,JSON.stringify(s));
-    if(col){try{col.doc('s-'+key).set(s)}catch(e){}}
-    
-  },500);
+  var s=S.sessions[key];
+  if(s)lsSet('gl-s-'+key,JSON.stringify(s));
+  // Drafts stay on this device until the user submits the session.
 }
 function markCustom(d){if(d==='Wed'&&S.plan&&S.plan.Wed&&S.plan.Wed.title==='Arms')S.plan.Wed.title='Custom';}
 function scheduledRounds(p){var counts=new Map();return p.ex.filter(function(x){return x[3]!=='cardio';}).map(function(x){var n=(counts.get(x[0])||0)+1;counts.set(x[0],n);return {name:x[0],target:x[2],round:n,sets:[],muscleTargets:x[4]||null};});}
@@ -945,28 +943,62 @@ var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
 function localDoc(id){if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
-var deletingAccount=false, activeCloudWrites=new Set();
+var deletingAccount=false, activeCloudWrites=new Set(), cloudWriteChains={};
+function isCloudSession(data){return !!(data&&(data.sessionSubmitted||data.deleted));}
+function queueCloudDoc(id){
+  var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}
+}
 function cloudPush(id,data){
-  if(deletingAccount||!sb||!cloud.user||!data)return;
-  var uid=cloud.user.id;function current(){return cloud.user&&cloud.user.id===uid;}
-  function fail(){if(!current())return;var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
-  try{var write=sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
-    if(!current())return;if(r.error)fail();else{pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
-  },fail);activeCloudWrites.add(write);write.then(function(){activeCloudWrites.delete(write);},function(){activeCloudWrites.delete(write);});}catch(e){fail();}
+  if(deletingAccount||!data)return;
+  if(id.indexOf('s-')===0&&!isCloudSession(data))return;
+  queueCloudDoc(id);
+  if(!sb||!cloud.user)return;
+  var uid=cloud.user.id, snapshot=JSON.stringify(data);
+  function current(){return cloud.user&&cloud.user.id===uid;}
+  var previous=cloudWriteChains[id]||Promise.resolve();
+  var write=previous.catch(function(){}).then(async function(){
+    if(!current()||deletingAccount)return;
+    var latest=localDoc(id);
+    if(!latest||id.indexOf('s-')===0&&!isCloudSession(latest))return;
+    var payload=JSON.stringify(latest);
+    try{
+      var r=await sb.from('gl_docs').upsert({user_id:uid,doc_id:id,data:latest,updated_at:new Date().toISOString()});
+      if(!current())return;
+      if(r.error)throw r.error;
+      if(JSON.stringify(localDoc(id))===payload){
+        pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';
+      }
+    }catch(e){if(current()){queueCloudDoc(id);cloud.state='err';}}
+  });
+  cloudWriteChains[id]=write;
+  activeCloudWrites.add(write);
+  write.finally(function(){activeCloudWrites.delete(write);if(cloudWriteChains[id]===write)delete cloudWriteChains[id];});
 }
 function applyRemote(id,data){
   if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));if(data.implemented)lsSet('gl-implemented-plan',JSON.stringify(data.implemented));}
   else if(id==='settings'){mergeSettings(data);lsSet('gl-settings',JSON.stringify(S.settings));}
-  else if(id.indexOf('s-')===0){S.sessions[id.slice(2)]=data;lsSet('gl-s-'+id.slice(2),JSON.stringify(data));}
+  else if(id.indexOf('s-')===0&&isCloudSession(data)){
+    var key=id.slice(2),local=S.sessions[key];
+    // Never overwrite a local draft, including a draft made before this update.
+    if(local&&!isCloudSession(local))return;
+    S.sessions[key]=data;lsSet('gl-s-'+key,JSON.stringify(data));
+  }
 }
-function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
+function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(isCloudSession(S.sessions[k]))a.push('s-'+k);});return a;}
 async function cloudPull(){
   var uid=cloud.user&&cloud.user.id;if(deletingAccount||!uid)return false;
   var r=await sb.from('gl_docs').select('doc_id,data').eq('user_id',uid);
   if(deletingAccount||!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
-  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;var before=JSON.stringify(localDoc(d.doc_id));applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
+  (r.data||[]).forEach(function(d){
+    if(d.doc_id.indexOf('s-')===0&&!isCloudSession(d.data))return;
+    remote[d.doc_id]=1;
+    if(pend.indexOf(d.doc_id)>=0)return;
+    var before=JSON.stringify(localDoc(d.doc_id));
+    applyRemote(d.doc_id,d.data);
+    if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;
+  });
   localIds().forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
   return changed;
 }
@@ -2049,7 +2081,7 @@ function submitSessionButton(root,ses,key,day){
       clearTimeout(timers[key]);
       S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
       S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
-      if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
+      cloudPush('s-'+archiveKey,archived);
       stopRest();close();flash();render();window.scrollTo(0,0);
       if(!day){
         var savedOverlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Workout Saved'});
@@ -2674,7 +2706,7 @@ function viewPlan(){
           var s=S.sessions[k];if((s.date||k.slice(0,10))!==date||s.day!==day||isAdHoc(s)||s.sessionSubmitted||/-completed-/.test(k))return;
           clearTimeout(timers[k]);var fresh={source:'scheduled',day:day,date:date,title:'Rest day',unit:U(),exercises:[],cardios:[],note:''};
           S.sessions[k]=fresh;lsSet('gl-s-'+k,JSON.stringify(fresh));
-          var id='s-'+k,p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}if(col)col.doc(id).set(fresh);
+          var id='s-'+k,p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}/* Unsubmitted replacement remains local only. */
         });stopRest();
       }
       savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();
