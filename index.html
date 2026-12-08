@@ -1695,25 +1695,29 @@ function exCard(root,ses,key,tk,u,day,ex){
           var target=Array.from(document.querySelectorAll('.grouped-rounds')).find(function(el){return el.dataset.exerciseId.split('#')[0]===ex.name;});
           var cols=target?Array.from(target.querySelectorAll('.round-summary-column')):[];
           if(cols.length>previous.length){
-            var duration=750,clones=[];
+            var shiftDuration=340,glideDuration=540,glideDelay=shiftDuration,clones=[];
             cols.forEach(function(el){el.style.visibility='hidden';});
             function ghost(node,rect){
               var el=node.cloneNode(true);
               el.style.cssText='position:fixed;z-index:1100;pointer-events:none;box-sizing:border-box;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;margin:0;overflow:visible';
               document.body.appendChild(el);clones.push(el);return el;
             }
+            // First, shift the previously saved round data into its new column.
             previous.forEach(function(old,i){
               var dest=cols[i].getBoundingClientRect(),moving=ghost(old.node,old.rect);
-              moving.animate([{transform:'translate(0,0)'},{transform:'translate('+(dest.left-old.rect.left)+'px,'+(dest.top-old.rect.top)+'px)'}],{duration:duration,easing:'ease-in-out',fill:'forwards'});
+              moving.animate([{transform:'translate(0,0)'},{transform:'translate('+(dest.left-old.rect.left)+'px,'+(dest.top-old.rect.top)+'px)'}],{duration:shiftDuration,easing:'ease-in-out',fill:'forwards'});
             });
+            // Next, the incoming data travels straight upwards in its destination column.
             var incoming=cols[cols.length-1],dest=incoming.getBoundingClientRect();
-            var from={left:source.left,top:source.top+30,width:source.width,height:Math.max(60,source.height-60)};
-            var arriving=ghost(incoming,from);arriving.style.visibility='visible';
-            arriving.animate([{transform:'translate(0,0) scale(1)',opacity:.85},{transform:'translate('+(dest.left-from.left)+'px,'+(dest.top-from.top)+'px) scale('+(dest.width/from.width)+')',opacity:1}],{duration:duration,easing:'ease-in-out',fill:'forwards'});
-            var veil=document.createElement('div');veil.className='round-merge-ghost';veil.style.cssText='position:fixed;pointer-events:none;z-index:1099;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+source.height+'px;opacity:.35';
+            var from={left:dest.left,top:source.top+30,width:dest.width,height:dest.height};
+            var arriving=ghost(incoming,from);arriving.style.visibility='visible';arriving.style.opacity='0';
+            arriving.animate([{transform:'translateY(0px)',opacity:0},{transform:'translateY('+(dest.top-from.top)+'px)',opacity:1}],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
+            // The submitted tile fades and glides vertically, without diagonal movement.
+            var veil=document.createElement('div');veil.className='round-merge-ghost';
+            veil.style.cssText='position:fixed;pointer-events:none;z-index:1099;left:'+source.left+'px;top:'+source.top+'px;width:'+source.width+'px;height:'+source.height+'px;opacity:.35';
             document.body.appendChild(veil);clones.push(veil);
-            veil.animate([{opacity:.35,transform:'translateY(0)'},{opacity:0,transform:'translateY('+(dest.top-source.top)+'px)'}],{duration:duration,easing:'ease-in-out',fill:'forwards'});
-            setTimeout(function(){cols.forEach(function(el){el.style.visibility='';});clones.forEach(function(el){el.remove();});},duration+40);
+            veil.animate([{opacity:.35,transform:'translateY(0px)'},{opacity:0,transform:'translateY('+(dest.top-source.top)+'px)'}],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
+            setTimeout(function(){cols.forEach(function(el){el.style.visibility='';});clones.forEach(function(el){el.remove();});},glideDelay+glideDuration+40);
           }
         }
       }
