@@ -2272,7 +2272,7 @@ function supersetTile(ses,key,u){
           function index(){return Math.max(0,Math.min(count,Math.round(wheel.scrollTop/step)));}
           function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');if(wheel.children[j])wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j;}
           function snap(){var from=wheel.scrollTop,to=index()*step,start=performance.now();function settle(now){var t=Math.min(1,(now-start)/240);wheel.scrollTop=from+(to-from)*(1-Math.pow(1-t,2));if(t<1)frame=requestAnimationFrame(settle);}frame=requestAnimationFrame(settle);}
-          function choose(v){if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();updateAvailability();close();}
+          function choose(v){var wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();updateAvailability();close();if(kind==='reps'&&!wasComplete&&roundComplete(round))startRest();}
           for(var n=0;n<=count;n++){let v=min+n*inc;var opt=h('button',{class:'weight-wheel-option',text:String(v),onclick:function(){choose(v);}});opt.style.height=step+'px';wheel.appendChild(opt);}
           wheel.addEventListener('scroll',paint,{passive:true});
           wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
