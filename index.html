@@ -791,7 +791,7 @@ function playRestWarningBeeps(){
     if(!restAudioContext||restAudioContext.state!=='running')return;
     var ctx=restAudioContext,now=ctx.currentTime+0.02;
     [0,1,2].forEach(function(i){
-      playRestTone(ctx,now+i*0.22,0.15,740,1110);
+      playRestTone(ctx,now+i*0.15,0.10,740,1110);
     });
   }catch(e){}
 }
@@ -800,7 +800,7 @@ function playRestCompleteBeeps(){
     if(!restAudioContext||restAudioContext.state!=='running')return;
     var ctx=restAudioContext,now=ctx.currentTime+0.02;
     [0,1,2,3,4].forEach(function(i){
-      playRestTone(ctx,now+i*0.19,i===4?0.43:0.12,i===4?988:784,i===4?1480:1175);
+      playRestTone(ctx,now+i*0.13,i===4?0.32:0.085,i===4?988:784,i===4?1480:1175);
     });
   }catch(e){}
 }
