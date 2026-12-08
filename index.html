@@ -709,18 +709,18 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 /* Compact superset tracker */
 .superset-card{border-color:var(--acc);overflow:hidden}
 .superset-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;position:relative;padding-right:35px}.superset-heading .rmx{top:-7px;right:-7px}
-.superset-heading .ex-n{color:var(--acc)}
+.superset-heading .ex-n{color:#fff}
 .superset-table{display:flex;flex-direction:column;gap:8px}
 .superset-row{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(0,.8fr) repeat(3,minmax(0,.8fr));gap:5px;align-items:center}
-.superset-row .sel{min-width:0;padding:9px 3px;font-size:13px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:pointer}
+.superset-row .sel{min-width:0;padding:9px 3px;font-size:16px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:pointer}
 .superset-row input{min-width:0;padding:9px 2px;font-size:15px}
 .superset-row input:disabled{opacity:.36}
 .superset-pick{border-color:var(--acc)!important}
 .superset-col-head{color:var(--mut);font-size:11px;text-align:center}
 .superset-col-head:first-child{text-align:left}
-.superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
+.superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-question{grid-column:2/-1;display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;font-size:13px;white-space:nowrap}.superset-question button{padding:6px 10px;font-size:13px}.superset-row .superset-pick{font-size:16px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
 .superset-controls{display:flex;justify-content:center;gap:8px;margin-top:12px}
-@media(max-width:390px){.superset-row{gap:4px}.superset-row .sel{font-size:12px}.superset-row input{font-size:14px}}
+@media(max-width:390px){.superset-row{gap:4px}.superset-row .sel{font-size:16px}.superset-row input{font-size:14px}}
 
 </style>
 </head>
@@ -2155,6 +2155,7 @@ function supersetTile(ses,key,u){
   var card=h('div',{class:'card superset-card'}), group=ses.superset;
   if(!group)return null;
   var rows=group.exercises||[];group.exercises=rows;
+  if(rows.length>2&&group.addAnotherDecision===undefined)group.addAnotherDecision=true;
   function save(){saveSession(key);}
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
   function roundComplete(i){return rows.length>=2&&rows.every(function(x){return validWeight(x)&&x.reps&&Number.isInteger(Number(x.reps[i]))&&Number(x.reps[i])>0;});}
@@ -2177,8 +2178,8 @@ function supersetTile(ses,key,u){
     ses.superset=null;save();render();
   }
   card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Remove superset',onclick:cancel})]));
-  var table=h('div',{class:'superset-table'}),status=h('div',{class:'superset-status'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
-  card.appendChild(table);card.appendChild(status);card.appendChild(h('div',{class:'superset-controls'},[submit]));
+  var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
+  card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
     if(current)sel.value=current;
@@ -2194,11 +2195,11 @@ function supersetTile(ses,key,u){
     });
     var n=completed();submit.disabled=!n||!!activeExercise(ses)||cardioIsActive(ses);
     submit.textContent=n===3?'SUBMIT SUPERSET':'SUBMIT '+n+' ROUND'+(n===1?'':'S');
-    status.textContent=n?n+' of 3 rounds completed':'Complete every exercise in round 1 to unlock round 2';
+
   }
   function paint(){
     table.replaceChildren();
-    table.appendChild(h('div',{class:'superset-row'},[h('span',{class:'superset-col-head',text:'EXERCISE'}),h('span',{class:'superset-col-head',text:u.toUpperCase()}),h('span',{class:'superset-col-head',text:'R1'}),h('span',{class:'superset-col-head',text:'R2'}),h('span',{class:'superset-col-head',text:'R3'})]));
+
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
       var line=h('div',{class:'superset-row'});
@@ -2207,6 +2208,15 @@ function supersetTile(ses,key,u){
         if(rows.some(function(r,k){return k!==i&&r.name===name;})){paint();return;}
         row.name=name;row.weight='';row.reps=['','',''];save();paint();
       },row.name));
+      if(rows.length>=2&&group.addAnotherDecision===undefined){
+        if(i===1){var question=h('div',{class:'superset-question'});
+          question.appendChild(h('span',{text:'Add another?'}));
+          question.appendChild(h('button',{class:'btn',text:'No',onclick:function(){group.addAnotherDecision=false;save();paint();}}));
+          question.appendChild(h('button',{class:'btn',text:'Yes',onclick:function(){group.addAnotherDecision=true;save();paint();}}));
+          line.appendChild(question);
+        }
+        table.appendChild(line);return;
+      }
       var load=h('input',{type:'number',inputmode:'decimal',step:'any',min:assistedExercise(row.name)?'-999':'0',placeholder:'Load','aria-label':row.name+' load'});
       load.value=row.weight||'';
       load.addEventListener('input',function(){row.weight=load.value;save();updateAvailability();});
@@ -2219,11 +2229,13 @@ function supersetTile(ses,key,u){
       })(j);
       table.appendChild(line);
     });
-    if(rows.length<12){
+    if(rows.length<12&&(rows.length<2||group.addAnotherDecision===true)){
       var blank=h('div',{class:'superset-row'});
       blank.appendChild(exerciseWheel(function(name){
         if(rows.some(function(r){return r.name===name;}))return;
-        rows.push({name:name,weight:'',reps:['','','']});save();paint();
+        rows.push({name:name,weight:'',reps:['','','']});
+        if(rows.length===2)delete group.addAnotherDecision;
+        save();paint();
       }));
       table.appendChild(blank);
     }
