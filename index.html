@@ -2631,8 +2631,8 @@ function muscleTargets(name,group,explicit){
   if(Array.isArray(explicit)&&explicit.length)return Array.from(new Set(explicit));
   var custom=(S.settings.customExercises||[]).find(function(e){return e.name===name;});if(custom&&custom.targets&&custom.targets.length)return Array.from(new Set(custom.targets));
   var n=(name||'').toLowerCase(), g=(group||'').toLowerCase(), a=[];
-  if(/^(incline (barbell|bench|dumbbell) press)$/.test(n))return ['chestUpper','triceps','shoulders'];
-  if(/^(decline (bench|barbell|dumbbell) press)$/.test(n))return ['chestLower','triceps','shoulders'];
+  if(/^(incline (barbell|bench|dumbbell) press)$/.test(n))return ['chestUpper','chestMid','triceps','shoulders'];
+  if(/^(decline (bench|barbell|dumbbell) press)$/.test(n))return ['chestLower','chestMid','triceps','shoulders'];
   if(/^(bench press|dumbbell bench press|barbell bench press)$/.test(n))return ['chestMid','chestUpper','chestLower','triceps','shoulders'];
   var core={'plank':['abs','obliques'],'side plank':['obliques','abs'],'cable crunch':['abs'],'hanging leg raise':['abs'],'russian twist':['obliques','abs'],'ab wheel rollout':['abs','lats']};if(core[n])return core[n];
   if(/calf/.test(n))return ['calves'];if(/leg curl/.test(n))return ['hamstrings'];if(/lateral raise|front raise/.test(n))return ['shoulders'];if(/fly|pec deck/.test(n)&&g==='chest')return ['chest'];if(/chin-up|pull-up|lat pulldown/.test(n))return ['lats','biceps','upperBack'];if(/bent-over barbell row|t-bar row/.test(n))return ['upperBack','lats','biceps','rearDelts'];if(/sumo deadlift/.test(n))return ['glutes','quads','hamstrings','lowerBack'];if(/crunch/.test(n))return ['abs'];if(/wrist curl/.test(n))return ['forearms'];
