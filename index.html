@@ -2780,15 +2780,28 @@ function viewMuscleMap(){
   root.appendChild(panels);
   root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){
       if(root.dataset.switching==='yes')return;
-      var nextUnworked=!muscleUnworked,sw=root.querySelector('.mmap-mode-switch');
-      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){muscleUnworked=nextUnworked;render();window.scrollTo(0,0);return;}
-      if(window.scrollY<=8){muscleUnworked=nextUnworked;render();var nextSwitch=document.querySelector('.mmap-mode-switch');if(nextSwitch){nextSwitch.classList.add(nextUnworked?'bounce-off':'bounce-on');}return;}
       root.dataset.switching='yes';
-      if(sw){sw.classList.remove('bounce-on','bounce-off');void sw.offsetWidth;sw.classList.add(nextUnworked?'bounce-off':'bounce-on');}
-      var duration=600,startY=window.scrollY,start=performance.now();
-      function glide(now){if(!root.isConnected||tab!=='muscle')return;var t=Math.min(1,(now-start)/duration),ease=t*t*(3-2*t);window.scrollTo(0,startY*(1-ease));if(t<1)requestAnimationFrame(glide);}
+      var nextUnworked=!muscleUnworked;
+      var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function finish(){
+        if(!root.isConnected||tab!=='muscle')return;
+        window.scrollTo(0,0);
+        muscleUnworked=nextUnworked;
+        render();
+        var nextSwitch=document.querySelector('.mmap-mode-switch');
+        if(nextSwitch&&!reduced)nextSwitch.classList.add(nextUnworked?'bounce-off':'bounce-on');
+      }
+      var startY=window.scrollY;
+      if(reduced||startY<=1){finish();return;}
+      var duration=600,start=performance.now();
+      function glide(now){
+        if(!root.isConnected||tab!=='muscle')return;
+        var t=Math.min(1,(now-start)/duration),ease=t*t*(3-2*t);
+        window.scrollTo(0,startY*(1-ease));
+        if(t<1)requestAnimationFrame(glide);
+        else requestAnimationFrame(finish);
+      }
       requestAnimationFrame(glide);
-      setTimeout(function(){if(!root.isConnected||tab!=='muscle')return;muscleUnworked=nextUnworked;render();window.scrollTo(0,0);var nextSwitch=document.querySelector('.mmap-mode-switch');if(nextSwitch)nextSwitch.classList.add(nextUnworked?'bounce-off':'bounce-on');},duration+35);
     }},[h('span',{text:muscleUnworked?'Not worked':'Worked'})])]));
   var names=[['chestUpper','Upper chest'],['chestMid','Mid chest'],['chestLower','Lower chest'],['chestInner','Inner chest (estimated)'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
   var ranked=names.map(function(x){return {key:x[0],name:x[1],score:heat[x[0]]||0,sessions:Object.keys(sessionsByMuscle[x[0]]||{}).length};}).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
