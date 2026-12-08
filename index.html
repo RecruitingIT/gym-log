@@ -698,6 +698,13 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .grouped-rounds .round-summary-grid .round-summary-column{border-left:0!important}
 .grouped-rounds .round-summary-grid .round-summary-column::before{content:none!important;display:none!important}
 .grouped-rounds .round-summary-grid .round-summary-set{margin:2px 0;line-height:1.2}.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-set{margin:2px 0;line-height:1.2}
+/* Apply final round formatting to animation clones outside their grid parent. */
+.round-summary-column,.round-merge-column{border-left:0!important}
+.round-summary-column::before,.round-merge-column::before{content:none!important;display:none!important}
+.round-summary-set,.round-merge-column .round-summary-set{white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
+.round-merge-column{padding:4px 1px!important;text-align:center!important}
+.round-merge-column .round-summary-set{font-size:16px!important;line-height:1.2!important;margin:2px 0!important;letter-spacing:-.15px!important}
+.round-merge-column .round-summary-title{font-size:14px!important}
 .round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
@@ -1725,6 +1732,7 @@ function exCard(root,ses,key,tk,u,day,ex){
             function ghost(node,rect){
               var el=node.cloneNode(true);
               el.style.cssText='position:fixed;z-index:1100;pointer-events:none;box-sizing:border-box;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;margin:0;overflow:visible';
+              if(el.classList.contains('round-summary-column'))el.classList.add('round-merge-column');
               document.body.appendChild(el);clones.push(el);return el;
             }
             // First, shift the previously saved round data into its new column.
