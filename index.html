@@ -2137,15 +2137,33 @@ function supersetActive(ses){return !!ses.superset;}
 function completedSupersetTile(exercises,u,ses,key){
   var card=h('div',{class:'card superset-card workout-exercise superset-completed'});
   card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'SUPERSET'})]));
+  var editing=false;
+  var editButton=h('button',{class:'edit submitted-edit',text:'Edit','aria-label':'Edit completed superset',onclick:function(){editing=!editing;draw();}});
+  card.appendChild(editButton);
   var table=h('div',{class:'superset-table'});
-  exercises.forEach(function(ex){
-    var line=h('div',{class:'superset-row superset-completed-row'});
-    line.appendChild(h('div',{class:'superset-completed-name',text:compactSupersetName(ex.name),title:ex.name}));
-    var sets=(ex.sets||[]).filter(function(x){return x.ok!==false;});
-    line.appendChild(h('div',{class:'superset-value',text:sets.length?conv(sets[0].w,u,U()):'—'}));
-    for(var i=0;i<3;i++)line.appendChild(h('div',{class:'superset-value',text:sets[i]?String(sets[i].r):'—'}));
-    table.appendChild(line);
-  });
+  function draw(){
+    table.replaceChildren();editButton.textContent=editing?'Done':'Edit';
+    exercises.forEach(function(ex){
+      var line=h('div',{class:'superset-row superset-completed-row'});
+      line.appendChild(h('div',{class:'superset-completed-name',text:compactSupersetName(ex.name),title:ex.name}));
+      var sets=(ex.sets||[]).filter(function(x){return x.ok!==false;});
+      if(editing){
+        var load=h('input',{type:'number',inputmode:'decimal',step:'any',min:assistedExercise(ex.name)?'-999':'0','aria-label':ex.name+' load'});
+        load.value=sets.length?String(sets[0].w):'';
+        load.addEventListener('change',function(){if(load.value===''||!Number.isFinite(Number(load.value)))return;sets.forEach(function(set){set.w=load.value;});saveSession(key);});line.appendChild(load);
+        for(var j=0;j<3;j++)(function(i){
+          if(!sets[i]){line.appendChild(h('span',{class:'superset-value',text:'—'}));return;}
+          var inp=h('input',{type:'number',inputmode:'numeric',min:'1',step:'1','aria-label':ex.name+' round '+(i+1)+' reps'});inp.value=sets[i].r;
+          inp.addEventListener('change',function(){if(Number(inp.value)>0&&Number.isInteger(Number(inp.value))){sets[i].r=inp.value;saveSession(key);}});line.appendChild(inp);
+        })(j);
+      }else{
+        line.appendChild(h('div',{class:'superset-value',text:sets.length?conv(sets[0].w,u,U()):'—'}));
+        for(var i=0;i<3;i++)line.appendChild(h('div',{class:'superset-value',text:sets[i]?String(sets[i].r):'—'}));
+      }
+      table.appendChild(line);
+    });
+  }
+  draw();
   card.appendChild(table);
   card.appendChild(h('div',{class:'superset-status',text:'COMPLETED'}));
   var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER',onclick:function(){
