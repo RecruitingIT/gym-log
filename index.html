@@ -2795,13 +2795,27 @@ function viewMuscleMap(){
         if(!root.isConnected||tab!=='muscle')return;
         window.scrollTo(0,0);
         muscleUnworked=nextUnworked;
-        render();
-        var nextSwitch=document.querySelector('.mmap-mode-switch');
-        if(sw&&nextSwitch){nextSwitch.classList.remove('bounce-on','bounce-off');}
+        var fresh=viewMuscleMap();
+        var oldPanels=root.querySelector('.mmap-views'),newPanels=fresh.querySelector('.mmap-views');
+        if(oldPanels&&newPanels){
+          var oldSvgs=oldPanels.querySelectorAll('svg'),newSvgs=newPanels.querySelectorAll('svg');
+          oldSvgs.forEach(function(svg,i){
+            var incoming=newSvgs[i];if(!incoming)return;
+            var defs=svg.querySelector('defs'),newDefs=incoming.querySelector('defs');
+            var layer=svg.querySelector('g'),newLayer=incoming.querySelector('g');
+            if(defs&&newDefs&&layer&&newLayer){defs.replaceWith(newDefs);layer.replaceWith(newLayer);}
+            else svg.replaceWith(incoming);
+          });
+        }
+        ['.mmap-card','.mmap-note'].forEach(function(selector){
+          var current=root.querySelector(selector),incoming=fresh.querySelector(selector);
+          if(current&&incoming)current.replaceWith(incoming);
+        });
+        root.dataset.switching='no';
       }
       var startY=window.scrollY;
       if(reduced){finish();return;}
-      if(startY<=1){setTimeout(finish,400);return;}
+      if(startY<=1){finish();return;}
       var duration=600,start=performance.now();
       function glide(now){
         if(!root.isConnected||tab!=='muscle')return;
