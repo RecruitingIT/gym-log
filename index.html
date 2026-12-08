@@ -1593,7 +1593,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         var col=h('div',{class:'round-summary-column'});
         if(group.length>1)col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
         roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x){
-          var detail=fmtSet(x,ses.unit||'kg',roundEx.name).replace(/ \\((Easy|Good|Hard|Grind|Fail)\\)$/,' – $1');
+          var detail=fmtSet(x,ses.unit||'kg',roundEx.name).replace(/ \((Easy|Good|Hard|Grind|Fail)\)$/,' – $1');
           col.appendChild(h('div',{class:'round-summary-set',text:detail}));
         });
         summary.appendChild(col);
