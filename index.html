@@ -682,6 +682,9 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .grouped-rounds .round-summary-grid[style*='--round-cols:3'] .round-summary-column:first-child .round-summary-set{text-align:left;padding-left:0}
 .grouped-rounds .round-summary-grid[style*='--round-cols:3'] .round-summary-column:nth-child(3n) .round-summary-set{text-align:right;padding-right:0}
 .grouped-rounds .round-summary-grid[style*='--round-cols:3'] .round-summary-column:nth-child(3n + 2) .round-summary-set{text-align:center}
+/* Move outer round values into the unused side gutters without shrinking text. */
+.grouped-rounds .round-summary-grid[style*='--round-cols:3'] .round-summary-column:first-child .round-summary-set{transform:translateX(calc(-1 * clamp(16px,5vw,36px)));text-align:center}
+.grouped-rounds .round-summary-grid[style*='--round-cols:3'] .round-summary-column:nth-child(3n) .round-summary-set{transform:translateX(clamp(16px,5vw,36px));text-align:center}
 .round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
