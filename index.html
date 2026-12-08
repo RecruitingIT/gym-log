@@ -2186,11 +2186,10 @@ function supersetTile(ses,key,u){
     var trigger=h('button',{type:'button',class:'sel superset-pick',text:current?compactSupersetName(current):'Exercise',title:current||'Select exercise','aria-haspopup':'dialog','aria-expanded':'false'});
     attachExerciseWheel(sel,trigger,'Exercise',function(){if(sel.value&&sel.value!=='__other')onPick(sel.value);});
     if(onClear){
-      var holdTimer=null,held=false,clearButton=h('button',{type:'button',class:'superset-clear',text:'CLEAR','aria-label':'Clear '+current});
-      clearButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();onClear();});
-      trigger.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;held=false;clearTimeout(holdTimer);holdTimer=setTimeout(function(){held=true;trigger.classList.add('show-clear');trigger.textContent='';trigger.appendChild(clearButton);},550);});
+      var holdTimer=null,held=false;
+      trigger.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;held=false;clearTimeout(holdTimer);holdTimer=setTimeout(function(){held=true;trigger.classList.add('show-clear');trigger.textContent='CLEAR';trigger.setAttribute('aria-label','Clear '+current);},550);});
       ['pointerup','pointercancel','pointerleave'].forEach(function(evt){trigger.addEventListener(evt,function(){clearTimeout(holdTimer);});});
-      trigger.addEventListener('click',function(e){if(held||trigger.classList.contains('show-clear')){e.preventDefault();e.stopImmediatePropagation();}} ,true);
+      trigger.addEventListener('click',function(e){if(held||trigger.classList.contains('show-clear')){e.preventDefault();e.stopImmediatePropagation();onClear();}} ,true);
     }
     return trigger;
   }
