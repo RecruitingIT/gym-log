@@ -1579,13 +1579,13 @@ function exCard(root,ses,key,tk,u,day,ex){
     if(ex.done&&confirmRm!==rid){
       // Completed rounds share one compact summary per three rounds; active rounds keep their own tile.
       var completedRounds=ses.exercises.filter(function(e){return e.name===ex.name&&e.done;}).sort(function(a,b){return (a.round||1)-(b.round||1);});
-      var groupStart=Math.floor((rnd-1)/3)*3+1;
-      var group=completedRounds.filter(function(e){return (e.round||1)>=groupStart&&(e.round||1)<groupStart+3;});
+      var groupStart=completedRounds.length?(completedRounds[0].round||1):rnd;
+      var group=completedRounds;
       if(group.length&&group[0]!==ex)return;
       card.className='card done workout-exercise grouped-rounds';
       card.dataset.exerciseId=rid;
       card.dataset.submittedAt=ex.submittedAt||0;
-      card.querySelector('.ex-n').textContent=ex.name.toUpperCase()+(groupStart>1?' CONTINUED':'');
+      card.querySelector('.ex-n').textContent=ex.name.toUpperCase();
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       var summary=h('div',{class:'round-summary-grid'});
       group.forEach(function(roundEx){
@@ -1662,8 +1662,8 @@ function exCard(root,ses,key,tk,u,day,ex){
         var source=merging?card.getBoundingClientRect():null;
         ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();
         if(merging&&source&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-          var groupStart=Math.floor(((ex.round||1)-1)/3)*3+1;
-          var target=Array.from(document.querySelectorAll('.grouped-rounds')).find(function(el){return el.dataset.exerciseId===ex.name+'#'+groupStart;});
+          var firstCompleted=ses.exercises.filter(function(item){return item.name===ex.name&&item.done;}).sort(function(a,b){return (a.round||1)-(b.round||1);})[0];
+          var target=firstCompleted&&Array.from(document.querySelectorAll('.grouped-rounds')).find(function(el){return el.dataset.exerciseId===ex.name+'#'+(firstCompleted.round||1);});
           if(target){
             var dest=target.getBoundingClientRect(),ghost=document.createElement('div');
             ghost.className='round-merge-ghost';ghost.textContent=ex.name.toUpperCase()+' · ROUND '+(ex.round||1);
