@@ -2135,7 +2135,7 @@ function viewToday(){
 function compactSupersetName(name){var full=exerciseDisplayName(name);if(full.length<=19)return full;return full.replace(/\b(Dumbbell|Barbell|Machine|Standing|Seated|Incline|Decline|Alternating|Single|Cable)\b/gi,function(w){return w.slice(0,3)+'.'}).replace(/\b(Extension|Pressdown)\b/gi,function(w){return w==='Extension'?'Ext.':'Pushdn.';});}
 function supersetActive(ses){return !!ses.superset;}
 function completedSupersetTile(exercises,u,ses,key){
-  var card=h('div',{class:'card superset-card workout-exercise superset-completed'});
+  var card=h('div',{class:'card done superset-card workout-exercise superset-completed'});
   card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'SUPERSET'})]));
   var editing=false;
   var editButton=h('button',{class:'edit submitted-edit',text:'Edit','aria-label':'Edit completed superset',onclick:function(){editing=!editing;draw();}});
