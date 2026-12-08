@@ -1704,8 +1704,12 @@ function exCard(root,ses,key,tk,u,day,ex){
             }
             // First, shift the previously saved round data into its new column.
             previous.forEach(function(old,i){
-              var dest=cols[i].getBoundingClientRect(),moving=ghost(old.node,old.rect);
-              moving.animate([{transform:'translate(0,0)'},{transform:'translate('+(dest.left-old.rect.left)+'px,'+(dest.top-old.rect.top)+'px)'}],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
+              var dest=cols[i].getBoundingClientRect();
+              // Use the final column's content for both the second- and third-round merges.
+              // This prevents round one retaining its old full-width formatting during the transition.
+              var moving=ghost(cols[i],old.rect);
+              moving.style.visibility='visible';
+              moving.animate([{left:old.rect.left+'px',top:old.rect.top+'px',width:old.rect.width+'px'},{left:dest.left+'px',top:dest.top+'px',width:dest.width+'px'}],{duration:shiftDuration,easing:'cubic-bezier(.25,.1,.25,1)',fill:'forwards'});
             });
             // Next, the incoming data travels straight upwards in its destination column.
             var incoming=cols[cols.length-1],dest=incoming.getBoundingClientRect();
