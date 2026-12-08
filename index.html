@@ -2783,16 +2783,25 @@ function viewMuscleMap(){
       root.dataset.switching='yes';
       var nextUnworked=!muscleUnworked;
       var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var sw=root.querySelector('.mmap-mode-switch');
+      if(sw){
+        sw.classList.remove('bounce-on','bounce-off');
+        sw.classList.toggle('on',!nextUnworked);
+        sw.setAttribute('aria-checked',String(!nextUnworked));
+        sw.querySelector('span').textContent=nextUnworked?'Not worked':'Worked';
+        if(!reduced)sw.classList.add(nextUnworked?'bounce-off':'bounce-on');
+      }
       function finish(){
         if(!root.isConnected||tab!=='muscle')return;
         window.scrollTo(0,0);
         muscleUnworked=nextUnworked;
         render();
         var nextSwitch=document.querySelector('.mmap-mode-switch');
-        if(nextSwitch&&!reduced)nextSwitch.classList.add(nextUnworked?'bounce-off':'bounce-on');
+        if(sw&&nextSwitch){nextSwitch.classList.remove('bounce-on','bounce-off');}
       }
       var startY=window.scrollY;
-      if(reduced||startY<=1){finish();return;}
+      if(reduced){finish();return;}
+      if(startY<=1){setTimeout(finish,400);return;}
       var duration=600,start=performance.now();
       function glide(now){
         if(!root.isConnected||tab!=='muscle')return;
