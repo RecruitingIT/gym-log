@@ -718,7 +718,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .superset-pick{border-color:var(--acc)!important;position:relative}.superset-pick.show-clear{background:var(--panel);color:var(--acc)}.superset-clear{border:0;background:transparent;color:var(--acc);font:inherit;font-weight:700;width:100%;height:100%;cursor:pointer}
 .superset-col-head{color:var(--mut);font-size:11px;text-align:center}
 .superset-col-head:first-child{text-align:left}
-.superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-completed .superset-table{display:flex;flex-direction:column;gap:0}.superset-completed-row{padding:7px 0;min-height:30px;align-items:center}.superset-completed-row+.superset-completed-row{border-top:1px solid rgba(255,255,255,.09)}.superset-completed-name{min-width:0;color:var(--acc);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.superset-completed .superset-value{font-size:15px}.superset-add-another{font-size:13px}.superset-question{grid-column:2/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center;color:#fff;font-size:16px;white-space:nowrap}.superset-question span{grid-column:1/3;text-align:center;font-size:16px}.superset-question button{width:100%;min-width:0;box-sizing:border-box;padding:9px 2px;font-size:15px;text-align:center;border-radius:9px}.superset-question button.superset-yes{background:var(--acc);color:var(--bg);border-color:var(--acc)}.superset-row .superset-pick{font-size:16px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
+.superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-completed .superset-table{display:flex;flex-direction:column;gap:0}.superset-completed-row{padding:7px 0;min-height:30px;align-items:center}.superset-completed-row+.superset-completed-row{border-top:1px solid rgba(255,255,255,.09)}.superset-completed-name{min-width:0;color:var(--acc);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.superset-completed .superset-value{font-size:15px}.superset-completed>.ex-h{justify-content:center;text-align:center;padding-right:0}.superset-completed>.ex-h .ex-n{width:100%;text-align:center}.superset-completed .submitted-edit{position:absolute;top:8px;right:8px}.superset-add-another{font-size:16px}.superset-question{grid-column:2/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center;color:#fff;font-size:16px;white-space:nowrap}.superset-question span{grid-column:1/3;text-align:center;font-size:16px}.superset-question button{width:100%;min-width:0;box-sizing:border-box;padding:9px 2px;font-size:15px;text-align:center;border-radius:9px}.superset-question button.superset-yes{background:var(--acc);color:var(--bg);border-color:var(--acc)}.superset-row .superset-pick{font-size:16px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
 .superset-controls{display:flex;justify-content:center;gap:8px;margin-top:12px}
 @media(max-width:390px){.superset-row{gap:4px}.superset-row .sel{font-size:16px}.superset-row input{font-size:14px}}
 
@@ -2164,9 +2164,9 @@ function completedSupersetTile(exercises,u,ses,key){
     });
   }
   draw();
+  card.insertBefore(h('div',{class:'superset-row superset-completed-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]),table);
   card.appendChild(table);
-  card.appendChild(h('div',{class:'superset-status',text:'COMPLETED'}));
-  var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER',onclick:function(){
+  var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER ROUND',onclick:function(){
     if(ses.superset||activeExercise(ses)||cardioIsActive(ses))return;
     ses.superset={exercises:exercises.map(function(ex){return {name:ex.name,weight:'',reps:['','','']};}),addAnotherDecision:false};
     saveSession(key);render();
@@ -2231,6 +2231,7 @@ function supersetTile(ses,key,u){
   }
   function paint(){
     table.replaceChildren();
+    table.appendChild(h('div',{class:'superset-row superset-input-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
 
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
