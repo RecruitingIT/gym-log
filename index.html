@@ -694,6 +694,10 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3)::before{left:12px}
 /* Subtle, shorter separators centred vertically within the three-round data. */
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(2)::before,.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3)::before{top:18%;bottom:18%;background:rgba(250,169,68,.4)}
+/* Multi-round summaries: no vertical separators and tighter, even set-row spacing. */
+.grouped-rounds .round-summary-grid .round-summary-column{border-left:0!important}
+.grouped-rounds .round-summary-grid .round-summary-column::before{content:none!important;display:none!important}
+.grouped-rounds .round-summary-grid .round-summary-set{margin:5px 0;line-height:1.35}
 .round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}</style>
 </head>
 <body>
