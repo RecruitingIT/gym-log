@@ -715,7 +715,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .superset-row .sel{min-width:0;padding:9px 3px;font-size:16px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:pointer}
 .superset-row input{min-width:0;padding:9px 2px;font-size:15px}
 .superset-row input:disabled{opacity:.36}
-.superset-pick{border-color:var(--acc)!important}
+.superset-pick{border-color:var(--acc)!important;position:relative}.superset-pick.show-clear{background:var(--panel);color:var(--acc)}.superset-clear{border:0;background:transparent;color:var(--acc);font:inherit;font-weight:700;width:100%;height:100%;cursor:pointer}
 .superset-col-head{color:var(--mut);font-size:11px;text-align:center}
 .superset-col-head:first-child{text-align:left}
 .superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-question{grid-column:2/-1;display:flex;align-items:center;justify-content:center;gap:9px;color:#fff;font-size:13px;white-space:nowrap}.superset-question button{padding:6px 10px;font-size:13px}.superset-row .superset-pick{font-size:16px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
@@ -2155,7 +2155,7 @@ function supersetTile(ses,key,u){
   var card=h('div',{class:'card superset-card'}), group=ses.superset;
   if(!group)return null;
   var rows=group.exercises||[];group.exercises=rows;
-  if(rows.length>2&&group.addAnotherDecision===undefined)group.addAnotherDecision=true;
+  if(rows.length>=2&&group.pendingAnotherRow===undefined&&group.addAnotherDecision===undefined)group.pendingAnotherRow=rows.length-1;
   function save(){saveSession(key);}
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
   function roundComplete(i){return rows.length>=2&&rows.every(function(x){return validWeight(x)&&x.reps&&Number.isInteger(Number(x.reps[i]))&&Number(x.reps[i])>0;});}
@@ -2180,11 +2180,18 @@ function supersetTile(ses,key,u){
   card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Remove superset',onclick:cancel})]));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
   card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
-  function exerciseWheel(onPick,current){
+  function exerciseWheel(onPick,current,onClear){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
     if(current)sel.value=current;
     var trigger=h('button',{type:'button',class:'sel superset-pick',text:current?compactSupersetName(current):'Exercise',title:current||'Select exercise','aria-haspopup':'dialog','aria-expanded':'false'});
     attachExerciseWheel(sel,trigger,'Exercise',function(){if(sel.value&&sel.value!=='__other')onPick(sel.value);});
+    if(onClear){
+      var holdTimer=null,held=false,clearButton=h('button',{type:'button',class:'superset-clear',text:'CLEAR','aria-label':'Clear '+current});
+      clearButton.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();onClear();});
+      trigger.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&e.button!==0)return;held=false;clearTimeout(holdTimer);holdTimer=setTimeout(function(){held=true;trigger.classList.add('show-clear');trigger.textContent='';trigger.appendChild(clearButton);},550);});
+      ['pointerup','pointercancel','pointerleave'].forEach(function(evt){trigger.addEventListener(evt,function(){clearTimeout(holdTimer);});});
+      trigger.addEventListener('click',function(e){if(held||trigger.classList.contains('show-clear')){e.preventDefault();e.stopImmediatePropagation();}} ,true);
+    }
     return trigger;
   }
   function updateAvailability(){
@@ -2207,12 +2214,16 @@ function supersetTile(ses,key,u){
         if(name===row.name)return;
         if(rows.some(function(r,k){return k!==i&&r.name===name;})){paint();return;}
         row.name=name;row.weight='';row.reps=['','',''];save();paint();
-      },row.name));
-      if(rows.length>=2&&group.addAnotherDecision===undefined){
-        if(i===1){var question=h('div',{class:'superset-question'});
+      },row.name,function(){
+        rows.splice(i,1);
+        if(rows.length>=2){group.pendingAnotherRow=rows.length-1;}else{delete group.pendingAnotherRow;}
+        delete group.addAnotherDecision;save();paint();
+      }));
+      if(rows.length>=2&&group.pendingAnotherRow===i){
+        {var question=h('div',{class:'superset-question'});
           question.appendChild(h('span',{text:'Add another?'}));
-          question.appendChild(h('button',{class:'btn',text:'No',onclick:function(){group.addAnotherDecision=false;save();paint();}}));
-          question.appendChild(h('button',{class:'btn',text:'Yes',onclick:function(){group.addAnotherDecision=true;save();paint();}}));
+          question.appendChild(h('button',{class:'btn',text:'No',onclick:function(){delete group.pendingAnotherRow;group.addAnotherDecision=false;save();paint();}}));
+          question.appendChild(h('button',{class:'btn',text:'Yes',onclick:function(){delete group.pendingAnotherRow;group.addAnotherDecision=true;save();paint();}}));
           line.appendChild(question);
         }
         table.appendChild(line);return;
@@ -2229,12 +2240,12 @@ function supersetTile(ses,key,u){
       })(j);
       table.appendChild(line);
     });
-    if(rows.length<12&&(rows.length<2||group.addAnotherDecision===true)){
+    if(rows.length<12&&(rows.length<2||group.addAnotherDecision===true)&&group.pendingAnotherRow===undefined){
       var blank=h('div',{class:'superset-row'});
       blank.appendChild(exerciseWheel(function(name){
         if(rows.some(function(r){return r.name===name;}))return;
         rows.push({name:name,weight:'',reps:['','','']});
-        if(rows.length===2)delete group.addAnotherDecision;
+        if(rows.length>=2){group.pendingAnotherRow=rows.length-1;delete group.addAnotherDecision;}
         save();paint();
       }));
       table.appendChild(blank);
