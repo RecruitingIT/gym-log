@@ -667,6 +667,13 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 }
  .mmap-switch-below{justify-content:center;align-self:auto;margin:8px 0 2px;padding:3px 0}.training-recovery-switch.mmap-mode-switch{border:2px solid rgba(255,255,255,.38);box-shadow:inset 0 3px 7px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2)}.mmap-exercise-role{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap;font-size:12px;color:var(--mut)}
  .mmap-exercise-group-header .mmap-target-key{margin:0;font-size:11px;gap:8px}.mmap-target-exercise>.mmap-target-dot{flex:none}
+/* Consistent inset depth across all interactive toggle controls. */
+.training-recovery-switch,.schedule-mode-switch,.mmap-toggle{border:2px solid rgba(255,255,255,.38);box-shadow:inset 0 3px 7px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.2)}
+.training-recovery-switch.on,.schedule-mode-switch.on,.mmap-toggle.on{border-color:rgba(255,255,255,.38)}
+.mmap-toggle{position:relative;transition:transform .2s ease}
+.mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:mmap-toggle-bounce .38s ease-out}
+@keyframes mmap-toggle-bounce{0%{transform:scale(1)}55%{transform:scale(1.08)}78%{transform:scale(.97)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:none!important}}
 </style>
 </head>
 <body>
@@ -2165,7 +2172,7 @@ function projectedMuscleMap(plan){
   DAYS.forEach(function(day){(plan[day].ex||[]).forEach(function(ex){muscleTargets(ex[0],muscleGroup(ex[0]),ex[4]).forEach(function(target,i){(target==='chest'?['chestUpper','chestMid','chestLower','chestInner']:[target]).forEach(function(m){scores[m]=(scores[m]||0)+Number(ex[1])*(i===0?1:.5);(days[m]||(days[m]=new Set())).add(day);if(!exerciseBreakdown.has(m))exerciseBreakdown.set(m,new Map());var byExercise=exerciseBreakdown.get(m);byExercise.set(ex[0],(byExercise.get(ex[0])||0)+Number(ex[1]));});});});});
   Object.keys(scores).forEach(function(m){heat[m]=Math.min(1,(scores[m]+1.5*Math.max(0,days[m].size-1))/14);});
   var root=h('div',{class:'card projected-map'}), unworked=false, content=h('div');
-  var toggle=h('button',{class:'mmap-toggle',text:'Worked',onclick:function(){unworked=!unworked;draw();}});
+  var toggle=h('button',{class:'mmap-toggle',text:'Worked',onclick:function(){unworked=!unworked;draw();toggle.classList.remove('bounce-on','bounce-off');void toggle.offsetWidth;toggle.classList.add(unworked?'bounce-on':'bounce-off');}});
   root.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[h('h3',{text:'Projected Muscle Map'}),toggle]));
   root.appendChild(content);
   function draw(){
@@ -2238,7 +2245,7 @@ function viewTrainingPreview(){
   });
   if(d.days.length===7)preview.appendChild(h('div',{class:'training-recovery-row'},[
     h('span',{text:'Include Active Recovery days?'}),
-    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;var y=window.scrollY;render();window.scrollTo(0,y);var sw=document.querySelector('.training-recovery-switch');if(sw)sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}})
+    h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;var y=window.scrollY;render();window.scrollTo(0,y);var sw=document.querySelector('.training-recovery-switch');if(sw){sw.classList.remove('bounce-on','bounce-off');void sw.offsetWidth;sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}}})
   ]));
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
   map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
@@ -2771,7 +2778,7 @@ function viewMuscleMap(){
   var panels=h('div',{class:'mmap-views'});
   ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.appendChild(h('div',{class:'small',text:side==='front'?'FRONT':'BACK'}));panels.appendChild(p);});
   root.appendChild(panels);
-  root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){muscleUnworked=!muscleUnworked;render();}},[h('span',{text:muscleUnworked?'Not worked':'Worked'})])]));
+  root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){muscleUnworked=!muscleUnworked;render();var sw=document.querySelector('.mmap-mode-switch');if(sw){sw.classList.remove('bounce-on','bounce-off');void sw.offsetWidth;sw.classList.add(!muscleUnworked?'bounce-on':'bounce-off');}}},[h('span',{text:muscleUnworked?'Not worked':'Worked'})])]));
   var names=[['chestUpper','Upper chest'],['chestMid','Mid chest'],['chestLower','Lower chest'],['chestInner','Inner chest (estimated)'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
   var ranked=names.map(function(x){return {key:x[0],name:x[1],score:heat[x[0]]||0,sessions:Object.keys(sessionsByMuscle[x[0]]||{}).length};}).filter(function(x){return x.score>0;}).sort(function(a,b){return b.score-a.score;});
   var card=h('div',{class:'card mmap-card'},[h('h3',{text:muscleUnworked?'Muscles not worked':'Muscles worked'})]);
