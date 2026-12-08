@@ -1463,7 +1463,15 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
 }
 function activeExercise(ses){return ses.exercises.find(function(e){return !e.done&&e.active===true;})||ses.exercises.find(function(e){return !e.done&&e.active!==false&&e.sets.length>0;});}
 function orderSubmitted(root,ses){var cards=Array.from(root.children).filter(function(el){return el.classList.contains('workout-exercise');});var done=cards.filter(function(el){return el.classList.contains('done');}).sort(function(a,b){return Number(a.dataset.submittedAt||0)-Number(b.dataset.submittedAt||0);});if(cards.length){var anchor=document.createComment('exercise-order');root.insertBefore(anchor,cards[0]);cards.filter(function(el){return el.classList.contains('active-cardio')&&!el.classList.contains('done');}).forEach(function(el){root.insertBefore(el,anchor);});done.forEach(function(el){root.insertBefore(el,anchor);});anchor.remove();}}
-function focusActiveExercise(root,ses){orderSubmitted(root,ses);if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
+function focusActiveExercise(root,ses){orderSubmitted(root,ses);
+  // Keep each new, unsubmitted round immediately below its saved exercise summary.
+  ses.exercises.filter(function(ex){return !ex.done&&(ex.round||1)>1;}).forEach(function(ex){
+    var id=ex.name+'#'+(ex.round||1);
+    var tile=Array.from(root.querySelectorAll('.workout-exercise[data-exercise-id]')).find(function(el){return el.dataset.exerciseId===id;});
+    var saved=Array.from(root.querySelectorAll('.workout-exercise.grouped-rounds')).find(function(el){return el.dataset.exerciseId.split('#')[0]===ex.name;});
+    if(tile&&saved&&tile!==saved)root.insertBefore(tile,saved.nextSibling);
+  });
+  if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
 function attachWorkoutDrag(handle,card,root,ses,key,ex){
   var pointer=null,startY=0,startIndex=-1,previewIndex=-1,items=[],draggedHeight=0;
   function clearPreview(){
