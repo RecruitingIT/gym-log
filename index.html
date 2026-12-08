@@ -1724,7 +1724,14 @@ function exCard(root,ses,key,tk,u,day,ex){
       if(prescribed){var target=String(prescribed[2]).match(/\d+/);if(target)base.r=target[0];}base.ok=false;ex.sets.push(base);saveSession(key);render();}
     function autoAdvanceSet(s){
       if(s.ok!==false||s!==firstPending()||!complete(s))return false;
-      // Commit the completed values before moving to the next set.
+      // Preserve the effort on the exact set that triggered completion.
+      // A re-render/rest timer must never turn that completed row back into
+      // an unrated pending row.
+      var completedIndex=ex.sets.indexOf(s);
+      if(completedIndex<0)return false;
+      var completedEffort=Number(s.e);
+      if(!Number.isFinite(completedEffort)||completedEffort<=0)return false;
+      s.e=completedEffort;
       s.ok=true;
       var next=firstPending();
       if(!next){
@@ -1735,7 +1742,13 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(String(next.r??'').trim()==='')next.r=s.r;
       }
       ex.awaitAnother=true;
-      saveSession(key);startRest();render();
+      // Persist the completed set before the timer or DOM refresh can run.
+      // Keep the rating on the original row, never on the new pending row.
+      ex.sets[completedIndex].e=completedEffort;
+      ex.sets[completedIndex].ok=true;
+      saveSession(key);
+      startRest();
+      render();
       return true;
     }
     var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear set '+(ex.sets.indexOf(x)+1)+'?'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();if(x!==firstPending()||x.ok!==false)return;x.w='';x.r='';x.e=0;saveSession(key);render();}}),h('button',{class:'btn',text:'No',onclick:close})])]));document.body.appendChild(overlay);}});
