@@ -1879,7 +1879,17 @@ function scrollToNewExerciseRound(name,round){
     requestAnimationFrame(function(){
       var id=name+'#'+round;
       var tile=Array.from(document.querySelectorAll('.workout-exercise[data-exercise-id]')).find(function(el){return el.dataset.exerciseId===id;});
-      if(tile)tile.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'center'});
+      if(!tile)return;
+      var saved=Array.from(document.querySelectorAll('.workout-exercise.grouped-rounds')).find(function(el){return el.dataset.exerciseId.split('#')[0]===name;});
+      var anchor=saved||tile;
+      // Scroll only when the saved summary and newly added round do not fit in the visible viewport.
+      var top=anchor.getBoundingClientRect().top;
+      var bottom=tile.getBoundingClientRect().bottom;
+      var visibleTop=Math.max(0,parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0);
+      var visibleBottom=window.innerHeight;
+      if(top<visibleTop||bottom>visibleBottom){
+        anchor.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      }
     });
   });
 }
