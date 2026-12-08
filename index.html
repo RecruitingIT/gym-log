@@ -2182,6 +2182,8 @@ function supersetTile(ses,key,u){
   card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
+    Array.from(sel.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});
+    Array.from(sel.options).forEach(function(o){if(CARDIO.some(function(x){return cardioDisplayName(x).toLowerCase()===o.textContent.toLowerCase()||x.toLowerCase()===o.value.toLowerCase();})||o.value.toLowerCase()==='cardio')o.remove();});
     if(current)sel.value=current;
     var trigger=h('button',{type:'button',class:'sel superset-pick',text:current?compactSupersetName(current):'Exercise',title:current||'Select exercise','aria-haspopup':'dialog','aria-expanded':'false'});
     attachExerciseWheel(sel,trigger,'Exercise',function(){if(sel.value&&sel.value!=='__other')onPick(sel.value);});
