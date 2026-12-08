@@ -681,7 +681,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 /* Three rounds: full tile width, legible text, minimal gutter. */
 .grouped-rounds .round-summary-grid.round-cols-3{margin-left:-9px;margin-right:-9px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column{padding-left:1px;padding-right:1px;min-width:0}
-.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(12px,3.2vw,15px);letter-spacing:0;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(11px,2.9vw,14px);letter-spacing:-.15px;line-height:1.5;margin:8px 0;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:first-child .round-summary-set{position:relative;left:-8px;width:calc(100% + 8px);text-align:left}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(2) .round-summary-set{text-align:center}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column:nth-child(3) .round-summary-set{position:relative;right:-8px;width:calc(100% + 8px);text-align:right}
@@ -1630,7 +1630,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(group.length>1)col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
         roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x){
           var detail=fmtSet(x,ses.unit||'kg',roundEx.name).replace(/ \((Easy|Good|Hard|Grind|Fail)\)$/,' – $1');
-          if(group.length>=3)detail=detail.replace(/\s+reps\b/gi,'').replace(/\s+(kg|lb|lbs)\/DB\b/gi,'$1/DB').replace(/\s*×\s*/g,'×').replace(/\s*[–-]\s*/g,'–');
+          if(group.length>=3)detail=detail.replace(/\s+reps\b/gi,'').replace(/\s+(kg|lb|lbs)\/DB\b/gi,'$1/DB').replace(/\s*×\s*/g,' × ').replace(/\s*[–-]\s*/g,' – ');
           col.appendChild(h('div',{class:'round-summary-set',text:detail}));
         });
         summary.appendChild(col);
