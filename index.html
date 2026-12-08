@@ -2164,7 +2164,7 @@ function completedSupersetTile(exercises,u,ses,key){
     });
   }
   draw();
-  card.insertBefore(h('div',{class:'superset-row superset-completed-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]),table);
+  card.appendChild(h('div',{class:'superset-row superset-completed-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
   card.appendChild(table);
   var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER ROUND',onclick:function(){
     if(ses.superset||activeExercise(ses)||cardioIsActive(ses))return;
