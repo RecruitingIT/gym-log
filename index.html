@@ -883,6 +883,21 @@ html[data-text-size="extra-large"] .schedule-mode-switch span{white-space:normal
  html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:1fr}
 }
 
+/* Selection is an accent outline; navigation and enabled primary actions use a solid fill. */
+html[data-appearance] .sg.on,html.blue-snow .sg.on{background:var(--cardA);color:var(--txt);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:400}
+html[data-appearance] :is(.navigation-seg,.mmap-tabs)>.sg.on,html.blue-snow :is(.navigation-seg,.mmap-tabs)>.sg.on{background:var(--acc);color:var(--appearance-ink,var(--inp));border-color:var(--acc);box-shadow:none;font-weight:650}
+html[data-appearance] .btn.setting-choice.on,html.blue-snow .btn.setting-choice.on{background:var(--cardA);border-color:var(--acc);color:var(--txt);box-shadow:inset 0 0 0 1px var(--acc)}
+html[data-appearance] .training-start-row .training-start-select.start-day-selected{color:var(--txt)!important;border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+html[data-appearance] .reps-anchor-menu .selected{background:var(--inp);color:var(--txt);border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+html[data-appearance] .weight-wheel-option.selected{outline:2px solid var(--acc);outline-offset:-2px;color:var(--txt);background:var(--cardB)}
+html[data-appearance] .effort-spectrum [aria-pressed="true"]{outline:2px solid var(--acc);outline-offset:-3px}
+html[data-appearance] .tile.on{border-color:var(--acc)}
+html[data-appearance] :is(.training-recovery-switch.on,.schedule-mode-switch.on,.rest-mute-switch.on){background:var(--cardB);border-color:var(--acc);color:var(--txt)}
+html[data-appearance] :is(.training-recovery-switch.on,.schedule-mode-switch.on)::after,html[data-appearance] .rest-mute-switch.on .rest-mute-track::after{background:var(--acc)}
+html[data-appearance] .training-recovery-switch.mmap-mode-switch.on{background:var(--cardB);border-color:var(--acc);color:var(--txt)}
+html[data-appearance] .mmap-toggle:not(.on){background:var(--cardB);border-color:var(--acc);color:var(--txt)}
+html[data-appearance] .mmap-toggle.on{background:var(--cardB);border-color:var(--appearance-secondary,var(--line));color:var(--txt)}
+html[data-appearance] .btn.pri:not(:disabled),html[data-appearance] .subbtn.on:not(:disabled){background:var(--acc);border-color:var(--acc);color:var(--appearance-ink,var(--inp))}
 </style>
 </head>
 <body>
@@ -1174,7 +1189,7 @@ restChange.addEventListener('click',function(){
   var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Change rest timer duration'});
   function close(){overlay.remove();}
   var options=h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center;gap:8px'});
-  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn'+(+S.settings.restSecs===v?' pri':''),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
+  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn setting-choice'+(+S.settings.restSecs===v?' on':''),'aria-pressed':String(+S.settings.restSecs===v),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
   overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Change rest timer duration'}),h('p',{text:'Applies to this rest and future sets.'}),options,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 });
@@ -3836,7 +3851,7 @@ function viewMuscleMap(){
 }
 /* ---------- settings ---------- */
 
-function seg(opts,cur,fn){var r=h('div',{class:'seg'});opts.forEach(function(o){r.appendChild(h('button',{class:'sg'+(String(o[0])===String(cur)?' on':''),text:o[1],onclick:function(){fn(o[0]);}}));});return r;}
+function seg(opts,cur,fn,navigation){var r=h('div',{class:'seg'+(navigation?' navigation-seg':''),role:'group'});opts.forEach(function(o){var selected=String(o[0])===String(cur);r.appendChild(h('button',{class:'sg'+(selected?' on':''),'aria-pressed':String(selected),text:o[1],onclick:function(){fn(o[0]);}}));});return r;}
 function fld(label,ctrl,note){var f=h('div',{class:'fld'},[h('label',{text:label}),ctrl]);if(note)f.appendChild(h('div',{class:'note',text:note}));return f;}
 function eyeSelect(cur,fn){var s=h('select',{class:'sel'});EYES.forEach(function(e){var o=h('option',{value:e[0],text:e[1]});if(e[0]===cur)o.selected=true;s.appendChild(o);});s.addEventListener('change',function(){fn(s.value);});return s;}
 function csvEsc(v){v=v==null?'':String(v);if(/^[=+@]/.test(v))v="'"+v;return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
@@ -3886,7 +3901,7 @@ function viewSettings(){
   root.appendChild(h('h1',{text:'Settings'}));
   if(!['account','train','appearance','data'].includes(setTab))setTab='account';
   root.classList.add('settings-'+setTab);
-  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);}));
+  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);},true));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
     if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);
