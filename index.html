@@ -874,12 +874,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>
  html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(max-content,1.4fr) minmax(0,.75fr)}
  html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg:nth-child(n){grid-column:auto}
 }
-/* Give the Manual/Auto label room to wrap without overlapping the switch knob. */
-html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:minmax(0,56fr) minmax(0,44fr)}
-html[data-text-size="extra-large"] .schedule-mode-switch{height:58px;min-height:58px}
+/* Extra Large: a compact two-line switch leaves the wider action on one line. */
+html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:clamp(118px,37%,148px) minmax(0,1fr);gap:8px;container-type:inline-size}
+html[data-text-size="extra-large"] .schedule-mode-switch{height:58px;min-height:58px;font-size:clamp(15px,4.3vw,19px)}
 html[data-text-size="extra-large"] .schedule-mode-switch::after{top:calc(50% - 15px)}
 html[data-text-size="extra-large"] .schedule-mode-switch span{white-space:normal;overflow-wrap:normal;line-height:1.1}
-@media(max-width:340px){
+html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact) .training-action{font-size:clamp(15px,5vw,22px)!important;font-size:clamp(15px,5.6cqw,22px)!important;white-space:nowrap;padding-inline:4px;min-height:58px;letter-spacing:-.15px}
+@media(max-width:300px){
  html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:1fr}
 }
 
