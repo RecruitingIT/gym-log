@@ -3539,43 +3539,43 @@ function showGymSplash(){
     if(updateReloading)return;
     if(updatePending||!fontSettled){setTimeout(revealWhenReady,100);return;}
     loading.remove();if(failed)figure.style.display='none';
-    // Size the title before either word flies in; keep the same layout during the handoff.
+    // Use a fixed pixel-sized title throughout the fly-in and handoff.
+    // Measure the actual bundled typeface before choosing the opening size.
     var launchBrand=layer.querySelector('.gs-brand'),launchTarget=app.querySelector('.home-title');
-    if(launchTarget){
-      var launchStyle=getComputedStyle(launchTarget);
-      launchBrand.style.fontSize=launchStyle.fontSize;
-      launchBrand.style.lineHeight=launchStyle.lineHeight;
-    }
-    // Fit the actual laid-out word width, not the viewport-relative font size.
-    // Keep an identical transform list for both ends of the animation.
+    var launchStyle=launchTarget?getComputedStyle(launchTarget):null;
+    var homeSize=launchStyle?parseFloat(launchStyle.fontSize):0;
+    var lineRatio=launchStyle?parseFloat(launchStyle.lineHeight)/homeSize:0;
+    launchBrand.style.lineHeight=Number.isFinite(lineRatio)&&lineRatio>0?String(lineRatio):'.85';
+    launchBrand.style.fontSize='100px';
     launchBrand.style.transform='translate(-50%,-50%) translate3d(0px,0px,0px) scale(1)';
-    var launchWidth=launchBrand.getBoundingClientRect().width;
-    var launchScale=Math.min(1.12,layer.clientWidth*.84/Math.max(1,launchWidth));
-    launchBrand.style.transform='translate(-50%,-50%) translate3d(0px,0px,0px) scale('+launchScale+')';
+    var measuredWidth=launchBrand.offsetWidth;
+    var viewportWidth=Math.min(layer.clientWidth,window.visualViewport?window.visualViewport.width:layer.clientWidth);
+    var fitSize=100*viewportWidth*.74/Math.max(1,measuredWidth);
+    var openingSize=Math.max(1,Math.min(fitSize,homeSize>0?homeSize*1.35:viewportWidth*.24,136));
+    launchBrand.style.fontSize=openingSize+'px';
     layer.classList.remove('gs-waiting');
     setTimeout(function(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
     if(reduced||!target||!brand){finish();return;}
-    var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
-    var initialSize=parseFloat(getComputedStyle(brand).fontSize),finalSize=parseFloat(style.fontSize);
-    var finalScale=finalSize/initialSize;
+    var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect();
+    var finalSize=parseFloat(getComputedStyle(target).fontSize);
+    var finalScale=Math.min(1,Math.max(.01,finalSize/openingSize));
+    if(!Number.isFinite(finalScale))finalScale=1;
     var dx=to.left+to.width/2-from.left-from.width/2,dy=to.top+to.height/2-from.top-from.height/2;
-    // Never enlarge the launch title, even if the native viewport changed during startup.
-    var needsCrossfade=finalScale>launchScale;
-    if(needsCrossfade)finalScale=launchScale;
+    // Keep the identical transform list, with a scale that can never exceed 1.
     brand.style.willChange='transform';
     brand.style.transition='transform 1s cubic-bezier(.65,0,.35,1)';
     brand.style.transform='translate(-50%,-50%) translate3d('+dx+'px,'+dy+'px,0px) scale('+finalScale+')';
     setTimeout(function(){
       document.body.classList.add('gs-reveal');
       layer.style.background='transparent';layer.style.pointerEvents='none';
-      // Render may have replaced the home title during launch; use the live node.
+      // Blend to the live home title instead of abruptly swapping sizes.
       target=app.querySelector('.home-title');
-      if(needsCrossfade&&target){
-        target.style.visibility='visible';target.style.opacity='0';
-        target.style.transition='opacity .2s ease';brand.style.transition='opacity .2s ease';
+      if(target){
+        target.style.opacity='0';target.style.visibility='visible';
+        target.style.transition='opacity .24s ease';brand.style.transition='opacity .24s ease';
         requestAnimationFrame(function(){requestAnimationFrame(function(){target.style.opacity='1';brand.style.opacity='0';});});
-      }else{if(target)target.style.visibility='visible';brand.style.visibility='hidden';}
+      }else{brand.style.visibility='hidden';}
       setTimeout(function(){if(target){target.style.visibility='';target.style.opacity='';target.style.transition='';}finish();},600);
     },1080);
   },reduced?350:4700);
