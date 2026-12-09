@@ -4195,14 +4195,14 @@ function showScheduleWorkoutTip(button){
   if(tip.classList.contains('open')){closeScheduleWorkoutTip();return;}
   var todayPlan=planFor(todayDay()),empty=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);
   tip.querySelector('.schedule-workout-tip-message').textContent=empty
-    ?"Today's schedule is currently empty. Either build a schedule manually or by using the Plan Builder, or log an ad-hoc workout "
-    :"Today's workout is unavailable in Auto schedule mode. Finish building your training plan or switch to Manual schedule, or log an ad-hoc workout ";
+    ?"Today's schedule is currently empty. Either build a schedule manually or by using the Plan Builder, or log an ad-hoc session in "
+    :"Today's workout is unavailable in Auto schedule mode. Finish building your training plan or switch to Manual schedule, or log an ad-hoc session in ";
   tip.inert=false;tip.setAttribute('aria-hidden','false');button.setAttribute('aria-expanded','true');tip.classList.add('open');
 }
 function attachScheduleWorkoutTip(action,button){
   action.classList.add('schedule-workout-anchor');
   button.setAttribute('aria-controls','schedule-workout-tip');button.setAttribute('aria-expanded','false');
-  var link=h('a',{href:'#workout',text:'here',onclick:function(e){e.preventDefault();closeScheduleWorkoutTip();scheduleEditDay=null;scheduleAddOpen=false;tab='log';render();window.scrollTo(0,0);}});
+  var link=h('a',{href:'#workout',text:'WORKOUT',onclick:function(e){e.preventDefault();closeScheduleWorkoutTip();scheduleEditDay=null;scheduleAddOpen=false;tab='log';render();window.scrollTo(0,0);}});
   var copy=h('div',{class:'schedule-workout-tip-copy'},[h('span',{class:'schedule-workout-tip-message'}),link,'.']);
   var tip=h('div',{id:'schedule-workout-tip',class:'schedule-workout-tip',role:'region','aria-label':'About today’s workout','aria-hidden':'true'},[h('div',{class:'schedule-workout-tip-clip'},[copy])]);tip.inert=true;action.appendChild(tip);
 }
