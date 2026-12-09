@@ -826,16 +826,14 @@ html[data-appearance="pink"] .schedule-day .dot{background:#02010655}
 @media(max-width:350px){.appearance-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.appearance-choice:last-child{grid-column:1/-1}}
 .appearance-choice{background:var(--cardB);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:12px 8px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px}
 .appearance-choice[aria-pressed="true"]{border:2px solid var(--acc)}
-/* The outgoing viewport becomes a sheet hinged along the left edge. */
+/* One uninterrupted diagonal page peel, from the bottom-right to the top-left. */
 html.theme-page-turn::view-transition-group(root){animation:none}
 html.theme-page-turn::view-transition-image-pair(root){isolation:isolate}
 html.theme-page-turn::view-transition-new(root){animation:none;mix-blend-mode:normal;z-index:1}
-html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 740ms cubic-bezier(.35,.04,.25,1) both;transform-origin:left center;backface-visibility:hidden;mix-blend-mode:normal;z-index:2}
+html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 850ms cubic-bezier(.32,.02,.25,1) both;transform-origin:0 0;backface-visibility:hidden;mix-blend-mode:normal;z-index:2}
 @keyframes theme-page-peel{
-  0%{transform:perspective(1200px) rotateY(0deg);clip-path:polygon(0 0,100% 0,100% 50%,100% 100%,0 100%);filter:brightness(1)}
-  20%{transform:perspective(1200px) rotateY(-16deg);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);filter:brightness(.94) drop-shadow(8px 0 10px #0007)}
-  62%{transform:perspective(1200px) rotateY(-62deg);clip-path:polygon(0 0,98% 0,89% 50%,98% 100%,0 100%);filter:brightness(.68) drop-shadow(12px 0 12px #0009)}
-  100%{transform:perspective(1200px) rotateY(-90deg);clip-path:polygon(0 0,95% 0,85% 50%,95% 100%,0 100%);filter:brightness(.48)}
+  from{clip-path:polygon(0 0,200% 0,0 200%);transform:perspective(1800px) rotate3d(1,-1,0,0deg);filter:brightness(1)}
+  to{clip-path:polygon(0 0,0 0,0 0);transform:perspective(1800px) rotate3d(1,-1,0,14deg);filter:brightness(.78)}
 }
 @media(prefers-reduced-motion:reduce){html.theme-page-turn::view-transition-old(root){animation:none}}
 .appearance-section-title{font-size:20px;color:var(--acc);margin:0 0 12px}
@@ -968,19 +966,17 @@ function selectWebTheme(next){
       return;
     }catch(e){root.classList.remove('theme-page-turn');}
   }
-  // Older browsers cannot capture the whole old viewport; turn the content out, then reveal the new palette.
+  // Without viewport snapshots, use a single diagonal reveal instead of a two-stage flip.
   var page=document.getElementById('app');
-  if(!page||typeof page.animate!=='function'){try{apply();}finally{finish();}return;}
-  var out=page.animate([{transform:'perspective(1200px) rotateY(0deg)',opacity:1},{transform:'perspective(1200px) rotateY(-85deg)',opacity:.15}],{duration:360,easing:'cubic-bezier(.35,.04,.25,1)',fill:'forwards'});
-  out.finished.catch(function(){}).then(function(){
-    out.cancel();
-    try{
-      apply();
-      if(tab!=='settings'||setTab!=='appearance'){finish();return;}
-      var incoming=page.animate([{opacity:.45,transform:'perspective(1200px) rotateY(8deg)'},{opacity:1,transform:'perspective(1200px) rotateY(0deg)'}],{duration:260,easing:'ease-out'});
-      incoming.finished.then(finish,finish);
-    }catch(e){finish();}
-  });
+  try{
+    apply();
+    if(!page||typeof page.animate!=='function'){finish();return;}
+    var incoming=page.animate([
+      {clipPath:'polygon(100% 100%,100% 100%,100% 100%)'},
+      {clipPath:'polygon(100% -100%,100% 100%,-100% 100%)'}
+    ],{duration:850,easing:'cubic-bezier(.32,.02,.25,1)'});
+    incoming.finished.then(finish,finish);
+  }catch(e){finish();}
 }
 function applyScheme(){
   var electric=webAppearance.theme==='electric',pink=webAppearance.theme==='pink';
