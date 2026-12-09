@@ -738,7 +738,13 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .superset-scroll.superset-selecting .superset-row{grid-template-columns:var(--ss-name) minmax(0,1fr);width:100%}
 .superset-scroll.superset-selecting .superset-question{position:static;width:auto;grid-column:2}
 .superset-scroll .set-value{white-space:nowrap}
-.superset-scroll .set-value[data-ss-rep]{font-size:15px}
+.superset-card:not(.superset-completed) .superset-scroll .superset-row{--ss-rep:calc((100cqw - var(--ss-name) - var(--ss-cell) - 5 * var(--ss-gap)) / 3.5);grid-template-columns:var(--ss-name) var(--ss-cell) repeat(var(--ss-rounds,1),var(--ss-rep))}
+.superset-card:not(.superset-completed) .superset-scroll.superset-selecting .superset-row{grid-template-columns:var(--ss-name) minmax(0,1fr)}
+.superset-input-head .superset-col-head{font-size:14px;line-height:1.1}
+.superset-scroll .set-value[data-ss-rep]{font-size:15px;padding-inline:0;letter-spacing:-.25px}
+.superset-scroll .set-value.incomplete-field:not(:disabled){border-color:var(--acc)}
+.superset-card:not(.superset-completed) .superset-pick.superset-selected:not(.show-clear){border-color:var(--line)!important}
+.superset-question .btn:not(:disabled){border-color:var(--acc)}
 @media(max-width:390px){.superset-scroll .set-value[data-ss-rep]{font-size:14px}}
 @media(max-width:390px){.superset-scroll .superset-row{--ss-gap:4px}.superset-completed .superset-scroll .superset-row{--ss-gap:3px}}
 
@@ -2205,7 +2211,7 @@ function appendSupersetScrollRow(table,line){
 }
 function supersetScrollHeader(table,count,completedTile,u){
   var line=h('div',{class:'superset-row '+(completedTile?'superset-completed-head':'superset-input-head')},[h('div',{}),h('div',{class:'superset-col-head',text:completedTile?(u==='kg'?'KGs':'Lbs'):''})]);
-  for(var i=0;i<count;i++)line.appendChild(h('div',{class:'superset-col-head',text:'R'+(i+1)}));
+  for(var i=0;i<count;i++)line.appendChild(h('div',{class:'superset-col-head',text:String(i+1)}));
   appendSupersetScrollRow(table,line);
 }
 function restoreSupersetScroll(table,left,reveal){
@@ -2339,14 +2345,14 @@ function supersetTile(ses,key,u){
     ses.superset=null;if(restOnClose&&restOnClose.superset===group)stopRest();save();render();
   }
   card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
-  var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
+  var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT 0 SETS',onclick:commit});
   setupSupersetScroller(table);card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
     Array.from(sel.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});
     Array.from(sel.options).forEach(function(o){if(CARDIO.some(function(x){return cardioDisplayName(x).toLowerCase()===o.textContent.toLowerCase()||x.toLowerCase()===o.value.toLowerCase();})||o.value.toLowerCase()==='cardio')o.remove();});
     if(current)sel.value=current;
-    var trigger=h('button',{type:'button',class:'sel superset-pick',text:current?compactSupersetName(current):'Exercise',title:current||'Select exercise','aria-haspopup':'dialog','aria-expanded':'false'});
+    var trigger=h('button',{type:'button',class:'sel superset-pick'+(current?' superset-selected':''),text:current?compactSupersetName(current):'Exercise',title:current||'Select exercise','aria-haspopup':'dialog','aria-expanded':'false'});
     attachExerciseWheel(sel,trigger,'Exercise',function(){if(sel.value&&sel.value!=='__other')onPick(sel.value);});
     if(onClear){
       var holdTimer=null,held=false;
@@ -2357,18 +2363,23 @@ function supersetTile(ses,key,u){
     return trigger;
   }
   function updateAvailability(){
+    table.querySelectorAll('[data-ss-load]').forEach(function(el){
+      el.classList.toggle('incomplete-field',!validWeight(rows[Number(el.dataset.ssLoad)]));
+    });
     var cells=table.querySelectorAll('[data-ss-rep]');
     cells.forEach(function(el){
-      var idx=Number(el.dataset.ssRep);
-      el.disabled=!validWeight(rows[Number(el.dataset.ssRow)])||(idx>0&&!roundComplete(idx-1));
+      var idx=Number(el.dataset.ssRep),row=rows[Number(el.dataset.ssRow)];
+      el.disabled=!validWeight(row)||(idx>0&&!roundComplete(idx-1));
+      el.classList.toggle('incomplete-field',!el.disabled&&!(Number.isInteger(Number(row.reps[idx]))&&Number(row.reps[idx])>0));
     });
     var n=completed();submit.hidden=!selectionDone();submit.disabled=!selectionDone()||!n||!!activeExercise(ses)||cardioIsActive(ses);
-    submit.textContent=n>=3?'SUBMIT SUPERSET':'SUBMIT '+n+' ROUND'+(n===1?'':'S');
+    submit.textContent='SUBMIT '+n+' SET'+(n===1?'':'S');
 
   }
   function drawSuperset(reveal){
     var left=table.scrollLeft,columns=visibleRoundCount(),selecting=!selectionDone();
     table.replaceChildren();table.classList.toggle('superset-selecting',selecting);table.style.setProperty('--ss-rounds',String(Math.max(1,columns)));
+    if(!selecting)supersetScrollHeader(table,columns,false,u);
 
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
@@ -2394,7 +2405,7 @@ function supersetTile(ses,key,u){
       if(selecting){table.appendChild(line);return;}
       function supersetNumberButton(value,placeholder,kind,round){
         var btn=h('button',{type:'button',class:'set-value',text:String(value??'').trim()!==''?String(value):placeholder,'aria-label':row.name+' '+kind+(kind==='reps'?' round '+(round+1):'')});
-        if(kind==='reps'){btn.dataset.ssRow=i;btn.dataset.ssRep=round;}
+        if(kind==='reps'){btn.dataset.ssRow=i;btn.dataset.ssRep=round;}else btn.dataset.ssLoad=i;
         btn.addEventListener('click',function(){
           if(btn.disabled)return;
           var rect=btn.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9));
