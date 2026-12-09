@@ -709,6 +709,8 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .round-merge-column .round-summary-title{font-size:14px!important}
 .round-merge-ghost{background:#24497c;border:1px solid #f28b32;border-radius:12px;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;box-shadow:0 5px 20px #0005}
 /* Compact superset tracker */
+/* One scroll surface keeps round headings and every exercise's reps aligned. */
+
 .superset-card{border-color:var(--acc);overflow:hidden}
 .superset-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;position:relative;padding-right:35px}.superset-heading .rmx{top:-7px;right:-7px}
 .superset-heading .ex-n{color:#fff}
@@ -722,6 +724,19 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .superset-col-head:first-child{text-align:left}
 .superset-value{min-width:0;text-align:center;color:#fff;font-size:13px;white-space:nowrap}.superset-history{margin-top:5px}.superset-history-row{padding:6px 0;border-bottom:1px solid var(--line)}.superset-history-name{color:var(--acc);font-weight:600}.superset-history-row .small{color:#fff;margin-top:3px}.superset-completed .superset-table{display:flex;flex-direction:column;gap:0}.superset-completed .superset-row{grid-template-columns:minmax(0,2.55fr) repeat(4,minmax(0,.72fr));gap:3px;max-width:540px;width:100%;margin-left:auto;margin-right:auto}.superset-completed-row{padding:2px 0;min-height:0;align-items:center;line-height:1.25}.superset-completed-row+.superset-completed-row{border-top:0}.superset-completed-name{min-width:0;color:var(--acc);font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.superset-completed .superset-value{font-size:17px;line-height:1.25}.superset-completed-head{margin-top:2px;margin-bottom:3px}.superset-completed .superset-controls{margin-top:12px}.ctr .workout-exercise.done.superset-completed>.ex-h{justify-content:center;align-items:center;text-align:center;padding:0}.superset-completed>.ex-h .ex-n{width:100%;text-align:center}.superset-completed .superset-edit-actions{position:absolute;top:8px;right:8px;display:flex;align-items:center;gap:8px}.workout-exercise.done.superset-completed .superset-edit-actions .submitted-edit{position:static;top:auto;right:auto;margin:0;flex:0 0 auto}.workout-exercise.done.superset-completed .superset-edit-actions .superset-delete{position:static;top:auto;right:auto;margin:0;flex:0 0 auto;color:#f18b8b}.superset-completed .superset-delete[hidden]{display:none}.superset-add-another{font-size:16px}.superset-question{grid-column:2/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center;color:#fff;font-size:16px;white-space:nowrap}.superset-question span{grid-column:1/3;text-align:center;font-size:16px}.superset-question button{width:100%;min-width:0;box-sizing:border-box;padding:9px 2px;font-size:15px;text-align:center;border-radius:9px}.superset-question button.superset-yes{background:var(--acc);color:var(--bg);border-color:var(--acc)}.superset-row .superset-pick{font-size:16px}.superset-status{font-size:13px;color:var(--acc);text-align:center;margin-top:10px}
 .superset-controls{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.superset-table.superset-scroll{container-type:inline-size;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0;max-width:100%;isolation:isolate}
+.superset-scroll::-webkit-scrollbar{display:none}
+.superset-scroll .superset-row{--ss-gap:5px;--ss-name:calc((100cqw - 4 * var(--ss-gap)) * .4336283);--ss-cell:calc((100cqw - 4 * var(--ss-gap)) * .1415929);display:grid;grid-template-columns:var(--ss-name) var(--ss-cell) repeat(var(--ss-rounds,3),var(--ss-cell));gap:var(--ss-gap);width:max-content;min-width:100%;max-width:none;margin-left:0;margin-right:0}
+.superset-completed .superset-scroll .superset-row{--ss-gap:3px;--ss-name:calc((100cqw - 4 * var(--ss-gap)) * .4696133);--ss-cell:calc((100cqw - 4 * var(--ss-gap)) * .1325967)}
+.superset-fixed{position:sticky;left:0;z-index:2;grid-column:1/3;display:grid;grid-template-columns:var(--ss-name) var(--ss-cell);gap:var(--ss-gap);align-items:center;align-self:stretch;min-width:0}
+.superset-fixed>*{min-width:0}
+.superset-fixed-name{grid-column:1/2;grid-template-columns:var(--ss-name)}
+.superset-scroll .superset-question{position:sticky;left:calc(var(--ss-name) + var(--ss-gap));z-index:2;width:calc(100cqw - var(--ss-name) - var(--ss-gap));grid-column:2/-1}
+.superset-scrolled .superset-fixed,.superset-scrolled .superset-question{background:var(--cardA)}
+.superset-scrolled .superset-fixed:after{content:'';position:absolute;left:100%;top:0;bottom:0;width:10px;pointer-events:none;background:linear-gradient(to right,var(--cardA),transparent)}
+.superset-scroll .set-value:disabled{opacity:.45;cursor:default}
+@media(max-width:390px){.superset-scroll .superset-row{--ss-gap:4px}.superset-completed .superset-scroll .superset-row{--ss-gap:3px}}
+
 @media(max-width:390px){.superset-row{gap:4px}.superset-row .sel{font-size:16px}.superset-row input{font-size:14px}}
 
 
@@ -2151,6 +2166,48 @@ function viewToday(){
 
 
 /* ---------- Ad-hoc superset entry ---------- */
+function setupSupersetScroller(table){
+  table.classList.add('superset-scroll');
+  function sync(){table.classList.toggle('superset-scrolled',table.scrollLeft>1);}
+  table.addEventListener('scroll',sync,{passive:true});
+  var drag=null,suppressClick=false;
+  table.addEventListener('pointerdown',function(e){
+    suppressClick=false;
+    if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('.superset-fixed,.superset-question')||table.scrollWidth<=table.clientWidth)return;
+    drag={id:e.pointerId,x:e.clientX,left:table.scrollLeft,moved:false};
+  });
+  table.addEventListener('pointermove',function(e){
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag.moved&&Math.abs(e.clientX-drag.x)<6)return;
+    if(!drag.moved){drag.moved=true;table.setPointerCapture(e.pointerId);}
+    e.preventDefault();table.scrollLeft=drag.left+drag.x-e.clientX;
+  });
+  function end(e){if(drag&&drag.id===e.pointerId){suppressClick=drag.moved;drag=null;}}
+  table.addEventListener('pointerup',end);table.addEventListener('pointercancel',end);
+  table.addEventListener('pointerleave',function(){if(drag&&!drag.moved)drag=null;});
+  table.addEventListener('click',function(e){if(suppressClick){suppressClick=false;e.preventDefault();e.stopImmediatePropagation();}},true);
+}
+function appendSupersetScrollRow(table,line){
+  var first=line.firstElementChild,second=first&&first.nextElementSibling;
+  if(first){
+    var question=second&&second.classList.contains('superset-question');
+    var fixed=h('div',{class:'superset-fixed'+(question?' superset-fixed-name':'')});
+    line.insertBefore(fixed,first);fixed.appendChild(first);
+    if(!question)fixed.appendChild(second||h('div',{}));
+  }
+  table.appendChild(line);
+}
+function supersetScrollHeader(table,count,completedTile,u){
+  var line=h('div',{class:'superset-row '+(completedTile?'superset-completed-head':'superset-input-head')},[h('div',{}),h('div',{class:'superset-col-head',text:completedTile?(u==='kg'?'KGs':'Lbs'):''})]);
+  for(var i=0;i<count;i++)line.appendChild(h('div',{class:'superset-col-head',text:'R'+(i+1)}));
+  appendSupersetScrollRow(table,line);
+}
+function restoreSupersetScroll(table,left,reveal){
+  table.scrollLeft=left;
+  if(reveal)requestAnimationFrame(function(){if(table.isConnected)table.scrollTo({left:table.scrollWidth-table.clientWidth,behavior:'smooth'});});
+  table.classList.toggle('superset-scrolled',table.scrollLeft>1);
+}
+
 function compactSupersetName(name){var full=exerciseDisplayName(name);if(full.length<=19)return full;return full.replace(/\b(Dumbbell|Barbell|Machine|Standing|Seated|Incline|Decline|Alternating|Single|Cable)\b/gi,function(w){return w.slice(0,3)+'.'}).replace(/\b(Extension|Pressdown)\b/gi,function(w){return w==='Extension'?'Ext.':'Pushdn.';});}
 function supersetActive(ses){return !!ses.superset;}
 function completedSupersetTile(exercises,u,ses,key){
@@ -2181,9 +2238,11 @@ function completedSupersetTile(exercises,u,ses,key){
   deleteButton.hidden=true;
   var editButton=h('button',{class:'edit submitted-edit',text:'Edit','aria-label':'Edit completed superset',onclick:function(){editing=!editing;draw();}});
   actions.appendChild(deleteButton);actions.appendChild(editButton);card.appendChild(actions);
-  var table=h('div',{class:'superset-table'});
+  var table=h('div',{class:'superset-table'});setupSupersetScroller(table);
+  var roundCount=Math.max(3,...exercises.map(function(ex){return (ex.sets||[]).filter(function(x){return x.ok!==false;}).length;}));
   function draw(){
-    table.replaceChildren();editButton.textContent=editing?'Done':'Edit';deleteButton.hidden=!editing;
+    var left=table.scrollLeft;table.replaceChildren();table.style.setProperty('--ss-rounds',String(roundCount));editButton.textContent=editing?'Done':'Edit';deleteButton.hidden=!editing;
+    supersetScrollHeader(table,roundCount,true,U());
     exercises.forEach(function(ex){
       var line=h('div',{class:'superset-row superset-completed-row'});
       line.appendChild(h('div',{class:'superset-completed-name',text:compactSupersetName(ex.name),title:ex.name}));
@@ -2192,21 +2251,20 @@ function completedSupersetTile(exercises,u,ses,key){
         var load=h('input',{type:'number',inputmode:'decimal',step:'any',min:assistedExercise(ex.name)?'-999':'0','aria-label':ex.name+' load'});
         load.value=sets.length?String(sets[0].w):'';
         load.addEventListener('change',function(){if(load.value===''||!Number.isFinite(Number(load.value)))return;sets.forEach(function(set){set.w=load.value;});saveSession(key);});line.appendChild(load);
-        for(var j=0;j<3;j++)(function(i){
+        for(var j=0;j<roundCount;j++)(function(i){
           if(!sets[i]){line.appendChild(h('span',{class:'superset-value',text:'—'}));return;}
           var inp=h('input',{type:'number',inputmode:'numeric',min:'1',step:'1','aria-label':ex.name+' round '+(i+1)+' reps'});inp.value=sets[i].r;
           inp.addEventListener('change',function(){if(Number(inp.value)>0&&Number.isInteger(Number(inp.value))){sets[i].r=inp.value;saveSession(key);}});line.appendChild(inp);
         })(j);
       }else{
         line.appendChild(h('div',{class:'superset-value',text:sets.length?conv(sets[0].w,u,U()):'—'}));
-        for(var i=0;i<3;i++)line.appendChild(h('div',{class:'superset-value',text:sets[i]?String(sets[i].r):'—'}));
+        for(var i=0;i<roundCount;i++)line.appendChild(h('div',{class:'superset-value',text:sets[i]?String(sets[i].r):'—'}));
       }
-      table.appendChild(line);
+      appendSupersetScrollRow(table,line);
     });
+    restoreSupersetScroll(table,left,false);
   }
-  draw();
-  card.appendChild(h('div',{class:'superset-row superset-completed-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
-  card.appendChild(table);
+  card.appendChild(table);draw();
   var again=h('button',{class:'btn superset-add-another',text:'+ ADD ANOTHER ROUND',onclick:function(){
     if(ses.superset||activeExercise(ses)||cardioIsActive(ses))return;
     ses.superset={exercises:exercises.map(function(ex){var prior=(ex.sets||[]).find(function(set){return set.ok!==false&&set.w!==undefined&&String(set.w).trim()!=='';});return {name:ex.name,weight:prior?String(prior.w):'',reps:['','','']};}),addAnotherDecision:false};
@@ -2230,7 +2288,8 @@ function supersetTile(ses,key,u){
   }
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
   function roundComplete(i){return rows.length>=2&&rows.every(function(x){return validWeight(x)&&x.reps&&Number.isInteger(Number(x.reps[i]))&&Number(x.reps[i])>0;});}
-  function completed(){var n=0;while(n<3&&roundComplete(n))n++;return n;}
+  function completed(){var n=0;while(roundComplete(n))n++;return n;}
+  function visibleRoundCount(){return Math.max(3,completed()+1,...rows.map(function(x){var reps=x.reps||[];for(var i=reps.length-1;i>=0;i--)if(String(reps[i]??'').trim()!=='')return i+1;return 0;}));}
   function cancel(){
     if(!rows.some(function(x){return !!x.name;})){ses.superset=null;save();render();return;}
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel superset?'});
@@ -2250,7 +2309,7 @@ function supersetTile(ses,key,u){
   }
   card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
-  card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
+  setupSupersetScroller(table);card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
     Array.from(sel.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});
@@ -2273,12 +2332,13 @@ function supersetTile(ses,key,u){
       el.disabled=!validWeight(rows[Number(el.dataset.ssRow)])||(idx>0&&!roundComplete(idx-1));
     });
     var n=completed();submit.disabled=!n||!!activeExercise(ses)||cardioIsActive(ses);
-    submit.textContent=n===3?'SUBMIT SUPERSET':'SUBMIT '+n+' ROUND'+(n===1?'':'S');
+    submit.textContent=n>=3?'SUBMIT SUPERSET':'SUBMIT '+n+' ROUND'+(n===1?'':'S');
 
   }
-  function paint(){
-    table.replaceChildren();
-    table.appendChild(h('div',{class:'superset-row superset-input-head'},[h('div',{}),h('div',{}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
+  function paint(reveal){
+    var left=table.scrollLeft,columns=visibleRoundCount();
+    table.replaceChildren();table.style.setProperty('--ss-rounds',String(columns));
+    supersetScrollHeader(table,columns,false,u);
 
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
@@ -2299,7 +2359,7 @@ function supersetTile(ses,key,u){
           question.appendChild(h('button',{class:'btn superset-yes',text:'Yes',onclick:function(){delete group.pendingAnotherRow;group.addAnotherDecision=true;save();paint();}}));
           line.appendChild(question);
         }
-        table.appendChild(line);return;
+        appendSupersetScrollRow(table,line);return;
       }
       function supersetNumberButton(value,placeholder,kind,round){
         var btn=h('button',{type:'button',class:'set-value',text:String(value??'').trim()!==''?String(value):placeholder,'aria-label':row.name+' '+kind+(kind==='reps'?' round '+(round+1):'')});
@@ -2318,7 +2378,7 @@ function supersetTile(ses,key,u){
           function index(){return Math.max(0,Math.min(count,Math.round(wheel.scrollTop/step)));}
           function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');if(wheel.children[j])wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j;}
           function snap(){var from=wheel.scrollTop,to=index()*step,start=performance.now();function settle(now){var t=Math.min(1,(now-start)/240);wheel.scrollTop=from+(to-from)*(1-Math.pow(1-t,2));if(t<1)frame=requestAnimationFrame(settle);}frame=requestAnimationFrame(settle);}
-          function choose(v){var wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();updateAvailability();close();if(kind==='reps'&&!wasComplete&&roundComplete(round))startRest();}
+          function choose(v){var before=visibleRoundCount(),wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();close();if(visibleRoundCount()>before)paint(true);else updateAvailability();if(kind==='reps'&&!wasComplete&&roundComplete(round))startRest();}
           for(var n=0;n<=count;n++){let v=min+n*inc;var opt=h('button',{class:'weight-wheel-option',text:String(v),onclick:function(){choose(v);}});opt.style.height=step+'px';wheel.appendChild(opt);}
           wheel.addEventListener('scroll',paint,{passive:true});
           wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
@@ -2331,8 +2391,8 @@ function supersetTile(ses,key,u){
         return btn;
       }
       line.appendChild(supersetNumberButton(row.weight,u==='kg'?'KG':'Lbs','load',0));
-      for(var j=0;j<3;j++)line.appendChild(supersetNumberButton(row.reps[j],'—','reps',j));
-      table.appendChild(line);
+      for(var j=0;j<columns;j++)line.appendChild(supersetNumberButton(row.reps[j],'—','reps',j));
+      appendSupersetScrollRow(table,line);
     });
     if(rows.length<12&&(rows.length<2||group.addAnotherDecision===true)&&group.pendingAnotherRow===undefined){
       var blank=h('div',{class:'superset-row'});
@@ -2342,11 +2402,11 @@ function supersetTile(ses,key,u){
         if(rows.length>=2){group.pendingAnotherRow=rows.length-1;delete group.addAnotherDecision;}
         save();paint();
       }));
-      table.appendChild(blank);
+      appendSupersetScrollRow(table,blank);
     }
-    updateAvailability();
+    updateAvailability();restoreSupersetScroll(table,left,!!reveal);
   }
-  paint();return card;
+  paint(completed()>=3);return card;
 }
 
 /* ---------- Log a Session (standalone tracker for today) ---------- */
