@@ -818,10 +818,8 @@ html[data-appearance="pink"] .schedule-day .dot{background:#02010655}
 
 .appearance-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 @media(max-width:350px){.appearance-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.appearance-choice:last-child{grid-column:1/-1}}
-.appearance-choice{background:var(--cardB);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:12px 8px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.appearance-choice{background:var(--cardB);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:12px 8px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px}
 .appearance-choice[aria-pressed="true"]{border:2px solid var(--acc)}
-.appearance-swatches{display:flex;gap:5px;justify-content:center}
-.appearance-swatches i{width:clamp(15px,5vw,22px);height:clamp(15px,5vw,22px);border-radius:50%;border:1px solid #ffffff55}
 .appearance-section-title{font-size:20px;color:var(--acc);margin:0 0 12px}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -3819,10 +3817,8 @@ function viewSettings(){
   }else if(setTab==='appearance'){
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
-    [['classic','Classic',['#24497C','#FAA944','#DCE6F1']],['electric','Electric',['#3F066D','#C3F53A','#F4F2F6']],['pink','Hot Pink',['#020106','#FF2E8A','#F2EFEA']]].forEach(function(option){
-      var swatches=h('span',{class:'appearance-swatches','aria-hidden':'true'});
-      option[2].forEach(function(colour){swatches.appendChild(h('i',{style:'background:'+colour}));});
-      choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){webAppearance.theme=option[0];saveWebAppearance();}},[swatches,h('span',{text:option[1]})]));
+    [['classic','Classic'],['electric','Electric'],['pink','Hot Pink']].forEach(function(option){
+      choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){webAppearance.theme=option[0];saveWebAppearance();}},[h('span',{text:option[1]})]));
     });
     card.appendChild(choices);root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
