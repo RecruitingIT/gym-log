@@ -1903,7 +1903,20 @@ function exCard(root,ses,key,tk,u,day,ex){
               {transform:'translateY(0px)',opacity:1},
               {transform:'translateY('+(dest.top-compactTop)+'px)',opacity:1}
             ],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
-            setTimeout(function(){cols.forEach(function(el){el.style.visibility='';});clones.forEach(function(el){el.remove();});},glideDelay+glideDuration+40);
+            setTimeout(function(){
+              cols.forEach(function(el){el.style.visibility='';});
+              clones.forEach(function(el){el.remove();});
+              // Once round two has landed, acknowledge both columns left to right.
+              if(rnd===2&&cols.length===2&&cols.every(function(el){return el.isConnected;})&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+                cols.forEach(function(el,i){
+                  el.animate([
+                    {transform:'scale(1)',filter:'brightness(1)'},
+                    {transform:'scale(1.045)',filter:'brightness(1.22)',offset:0.45},
+                    {transform:'scale(1)',filter:'brightness(1)'}
+                  ],{duration:220,delay:i*235,easing:'ease-in-out'});
+                });
+              }
+            },glideDelay+glideDuration+40);
           }
         }
       }
