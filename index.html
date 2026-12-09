@@ -796,8 +796,6 @@ html[data-appearance="electric"] body::before{background:linear-gradient(165deg,
 html[data-appearance="electric"] .home-title{color:var(--txt)}
 html[data-appearance="electric"] .home-title>div:first-child{color:var(--acc)}
 /* Soft electric halo for the lime wordmark and main page headings. */
-html[data-appearance="electric"] .home-title>div:first-child,html[data-appearance="electric"] .gs-gym,html[data-appearance="electric"] .registration-welcome .welcome-brand>div:first-child,html[data-appearance="electric"] #app h1{text-shadow:0 0 0.065em rgba(195,245,58,.22),0 0 0.19em rgba(195,245,58,.13),0 0 0.36em rgba(195,245,58,.07)}
-html[data-appearance="electric"] .home-title>div:first-child,html[data-appearance="electric"] .gs-gym,html[data-appearance="electric"] .registration-welcome .welcome-brand>div:first-child{text-shadow:0 0 0.065em rgba(195,245,58,.32),0 0 0.19em rgba(195,245,58,.21),0 0 0.36em rgba(195,245,58,.11)}
 html[data-appearance="electric"] .home-grid .c1,html[data-appearance="electric"] .home-grid .c2,html[data-appearance="electric"] .home-grid .c3{background:linear-gradient(135deg,var(--cardA),var(--cardB))}
 html[data-appearance="electric"] .home-grid .wide,html[data-appearance="electric"] .btn.pri,html[data-appearance="electric"] .sg.on,html[data-appearance="electric"] .subbtn.on,html[data-appearance="electric"] .dayban,html[data-appearance="electric"] .cog{background:var(--acc);color:var(--g1);border-color:var(--acc)}
 html[data-appearance="electric"] .dtxt .df,html[data-appearance="electric"] .dtxt .dd,html[data-appearance="electric"] .btn.pri .alb{color:var(--g1)}
@@ -810,8 +808,6 @@ html[data-appearance="pink"]{--appearance-accent:#FF2E8A;--appearance-accent-dar
 html[data-appearance="pink"] body::before{background:linear-gradient(165deg,var(--g0),var(--g1))}
 html[data-appearance="pink"] .home-title{color:var(--txt)}
 html[data-appearance="pink"] .home-title>div:first-child{color:var(--acc)}
-html[data-appearance="pink"] .home-title>div:first-child,html[data-appearance="pink"] .gs-gym,html[data-appearance="pink"] .registration-welcome .welcome-brand>div:first-child,html[data-appearance="pink"] #app h1{text-shadow:0 0 0.065em rgba(255,46,138,.22),0 0 0.19em rgba(255,46,138,.13),0 0 0.36em rgba(255,46,138,.07)}
-html[data-appearance="pink"] .home-title>div:first-child,html[data-appearance="pink"] .gs-gym,html[data-appearance="pink"] .registration-welcome .welcome-brand>div:first-child{text-shadow:0 0 0.065em rgba(255,46,138,.32),0 0 0.19em rgba(255,46,138,.21),0 0 0.36em rgba(255,46,138,.11)}
 html[data-appearance="pink"] .home-grid .c1,html[data-appearance="pink"] .home-grid .c2,html[data-appearance="pink"] .home-grid .c3{background:linear-gradient(135deg,var(--cardA),var(--cardB))}
 html[data-appearance="pink"] .home-grid .wide,html[data-appearance="pink"] .btn.pri,html[data-appearance="pink"] .sg.on,html[data-appearance="pink"] .subbtn.on,html[data-appearance="pink"] .dayban,html[data-appearance="pink"] .cog{background:var(--acc);color:var(--g1);border-color:var(--acc)}
 html[data-appearance="pink"] .dtxt .df,html[data-appearance="pink"] .dtxt .dd,html[data-appearance="pink"] .btn.pri .alb{color:var(--g1)}
@@ -902,9 +898,13 @@ html[data-appearance] .training-recovery-switch.mmap-mode-switch.on{background:v
 html[data-appearance] .mmap-toggle:not(.on){background:var(--cardB);border-color:var(--acc);color:var(--txt)}
 html[data-appearance] .mmap-toggle.on{background:var(--cardB);border-color:var(--appearance-secondary,var(--line));color:var(--txt)}
 html[data-appearance] .btn.pri:not(:disabled),html[data-appearance] .subbtn.on:not(:disabled){background:var(--acc);border-color:var(--acc);color:var(--appearance-ink,var(--inp))}
-/* Theme-matched header glow and accessible heading sizing. */
-html[data-appearance] #app h1{ text-shadow:0 0 .09em color-mix(in srgb,var(--acc) 40%,transparent),0 0 .26em color-mix(in srgb,var(--acc) 24%,transparent),0 0 .45em color-mix(in srgb,var(--acc) 10%,transparent); }
-html[data-appearance] #app :is(h2,h3){text-shadow:0 0 .2em color-mix(in srgb,currentColor 18%,transparent);}
+/* One consistent, visible glow across Classic, Electric and Hot Pink. */
+:root{--heading-glow-rgb:250,169,68}
+html[data-appearance="electric"]{--heading-glow-rgb:195,245,58}
+html[data-appearance="pink"]{--heading-glow-rgb:255,46,138}
+#app h1,#app h2,#app h3{ text-shadow:0 0 .09em rgba(var(--heading-glow-rgb),.65),0 0 .26em rgba(var(--heading-glow-rgb),.38),0 0 .45em rgba(var(--heading-glow-rgb),.18); }
+/* Match the GYM wordmark at home, during loading and on the welcome screen. */
+.home-title>div:first-child,.gs-gym,.welcome-brand>div:first-child{ text-shadow:0 0 .055em rgba(var(--heading-glow-rgb),.58),0 0 .14em rgba(var(--heading-glow-rgb),.34),0 0 .25em rgba(var(--heading-glow-rgb),.16); }
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
 </style>
 </head>
