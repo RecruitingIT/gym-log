@@ -724,15 +724,15 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 /* One scroll surface keeps round headings and every exercise's reps aligned. */
 
 .superset-card{border-color:var(--acc);overflow:hidden}
-.superset-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;position:relative;padding-right:35px}.superset-heading .rmx{top:-7px;right:-7px}
-.superset-heading .ex-n{color:#fff}
-.superset-template-menu{display:flex;align-items:center;justify-content:flex-end;margin-left:auto;flex:0 0 auto;height:28px;overflow:hidden;border:1px solid var(--line);border-radius:7px;background:var(--inp)}
+.card>.ex-h.superset-heading{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;margin-bottom:9px;position:relative;padding:0 35px 0 0}.superset-heading .rmx{top:-7px;right:-7px}
+.superset-heading .ex-n{color:#fff;flex:1;min-width:0;text-align:center}
+.superset-template-menu{display:flex;align-items:center;justify-content:flex-start;margin-left:0;flex:0 0 auto;height:28px;overflow:hidden;border:1px solid var(--line);border-radius:7px;background:var(--inp)}
 .superset-template-options{display:flex;align-items:center;max-width:0;opacity:0;overflow:hidden;visibility:hidden;transition:max-width .22s ease,opacity .18s ease,visibility .22s}
 .superset-template-menu.open .superset-template-options{max-width:120px;opacity:1;visibility:visible}
 .superset-template-menu button{font:inherit;font-size:calc(13px + var(--text-increase, 0px));color:var(--acc);background:transparent;border:0;padding:0 9px;height:26px;white-space:nowrap;cursor:pointer}
 .superset-template-menu .superset-template-toggle{width:28px;padding:0;display:grid;place-content:center;gap:3px;color:var(--mut)}
 .superset-template-toggle span{display:block;width:13px;height:1px;background:currentColor;border-radius:1px}
-.superset-template-menu.open .superset-template-toggle{border-left:1px solid var(--line)}
+.superset-template-menu.open .superset-template-toggle{border-right:1px solid var(--line)}
 .superset-template-menu button[aria-disabled="true"]{color:var(--mut);opacity:.48}
 .superset-template-choice{width:100%;text-align:left;white-space:normal;margin-bottom:8px}
 .superset-template-choice .small{display:block;margin-top:4px;font-weight:normal;color:var(--mut);white-space:normal}
@@ -2543,10 +2543,10 @@ function supersetTile(ses,key,u){
   var templateToggle=h('button',{type:'button',class:'superset-template-toggle','aria-label':'Superset menu','aria-expanded':'false',onclick:function(){setTemplateMenu(!templateMenu.classList.contains('open'));}},[h('span',{}),h('span',{}),h('span',{})]);
   function updateTemplateMenu(){templateLoad.setAttribute('aria-disabled',String(!templates().length));templateSave.setAttribute('aria-disabled',String(selectedNames().length<2));}
   function setTemplateMenu(open){updateTemplateMenu();templateMenu.classList.toggle('open',open);templateToggle.setAttribute('aria-expanded',String(open));templateOptions.setAttribute('aria-hidden',String(!open));templateLoad.tabIndex=templateSave.tabIndex=open?0:-1;}
-  templateOptions.append(templateLoad,templateSave);templateMenu.append(templateOptions,templateToggle);
+  templateOptions.append(templateLoad,templateSave);templateMenu.append(templateToggle,templateOptions);
   templateMenu.addEventListener('keydown',function(e){if(e.key==='Escape'){setTemplateMenu(false);templateToggle.focus();}});
   card.addEventListener('click',function(e){if(!templateMenu.contains(e.target))setTemplateMenu(false);});
-  card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),templateMenu,h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
+  card.appendChild(h('div',{class:'ex-h superset-heading'},[templateMenu,h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT 0 SETS',onclick:commit});
   setupSupersetScroller(table);card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
