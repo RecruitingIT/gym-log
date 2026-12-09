@@ -7,6 +7,8 @@
 <script src="supabase.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#24497C">
+<meta name="color-scheme" content="dark">
+<script>try{var bootTheme=JSON.parse(localStorage.getItem("gym-web-appearance")||"null")?.theme;var bootColors={classic:"#24497C",electric:"#3F066D",pink:"#020106"};if(Object.prototype.hasOwnProperty.call(bootColors,bootTheme))document.querySelector('meta[name="theme-color"]').content=bootColors[bootTheme];}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +24,9 @@ html,body{touch-action:pan-x pan-y}
 
 button:active:enabled{filter:brightness(1.12)}
 @media(prefers-reduced-motion:reduce){button:active:enabled{scale:none}}
-html{background:var(--g0)}
+html{background:var(--g0);color-scheme:dark}
+/* Paint the system gesture inset where Android supports edge-to-edge web content. */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:var(--g1);pointer-events:none;z-index:40}
 html,body{margin:0;min-height:100%;color:var(--txt);font:calc(16px + var(--text-increase, 0px))/1.4 Alatsi,sans-serif}
 body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,var(--g0) 0%,var(--g1) 55%,var(--acc) 140%)}
 #app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
@@ -822,6 +826,18 @@ html[data-appearance="pink"] .schedule-day .dot{background:#02010655}
 @media(max-width:350px){.appearance-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.appearance-choice:last-child{grid-column:1/-1}}
 .appearance-choice{background:var(--cardB);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:12px 8px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px}
 .appearance-choice[aria-pressed="true"]{border:2px solid var(--acc)}
+/* The outgoing viewport becomes a sheet hinged along the left edge. */
+html.theme-page-turn::view-transition-group(root){animation:none}
+html.theme-page-turn::view-transition-image-pair(root){isolation:isolate}
+html.theme-page-turn::view-transition-new(root){animation:none;mix-blend-mode:normal;z-index:1}
+html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 740ms cubic-bezier(.35,.04,.25,1) both;transform-origin:left center;backface-visibility:hidden;mix-blend-mode:normal;z-index:2}
+@keyframes theme-page-peel{
+  0%{transform:perspective(1200px) rotateY(0deg);clip-path:polygon(0 0,100% 0,100% 50%,100% 100%,0 100%);filter:brightness(1)}
+  20%{transform:perspective(1200px) rotateY(-16deg);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%);filter:brightness(.94) drop-shadow(8px 0 10px #0007)}
+  62%{transform:perspective(1200px) rotateY(-62deg);clip-path:polygon(0 0,98% 0,89% 50%,98% 100%,0 100%);filter:brightness(.68) drop-shadow(12px 0 12px #0009)}
+  100%{transform:perspective(1200px) rotateY(-90deg);clip-path:polygon(0 0,95% 0,85% 50%,95% 100%,0 100%);filter:brightness(.48)}
+}
+@media(prefers-reduced-motion:reduce){html.theme-page-turn::view-transition-old(root){animation:none}}
 .appearance-section-title{font-size:20px;color:var(--acc);margin:0 0 12px}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -935,6 +951,37 @@ function rgba(x,a){return 'rgba('+hex2rgb(x).join(',')+','+a+')';}
 var webAppearance={theme:'classic',textSize:'standard'};
 try{var storedAppearance=JSON.parse(localStorage.getItem('gym-web-appearance')||'null');if(storedAppearance){if(['electric','pink'].includes(storedAppearance.theme))webAppearance.theme=storedAppearance.theme;if(['large','extra-large'].includes(storedAppearance.textSize))webAppearance.textSize=storedAppearance.textSize;}}catch(e){}
 function saveWebAppearance(){try{localStorage.setItem('gym-web-appearance',JSON.stringify(webAppearance));}catch(e){}applyScheme();render();}
+var themeTurnInProgress=false;
+function selectWebTheme(next){
+  if(next===webAppearance.theme||themeTurnInProgress||!['classic','electric','pink'].includes(next))return;
+  var root=document.documentElement;
+  var apply=function(){webAppearance.theme=next;saveWebAppearance();};
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){apply();return;}
+  themeTurnInProgress=true;
+  function finish(){root.classList.remove('theme-page-turn');themeTurnInProgress=false;}
+  if(typeof document.startViewTransition==='function'){
+    root.classList.add('theme-page-turn');
+    try{
+      var turn=document.startViewTransition(apply);
+      turn.ready.catch(function(){});
+      turn.finished.then(finish,function(){if(webAppearance.theme!==next)apply();finish();});
+      return;
+    }catch(e){root.classList.remove('theme-page-turn');}
+  }
+  // Older browsers cannot capture the whole old viewport; turn the content out, then reveal the new palette.
+  var page=document.getElementById('app');
+  if(!page||typeof page.animate!=='function'){try{apply();}finally{finish();}return;}
+  var out=page.animate([{transform:'perspective(1200px) rotateY(0deg)',opacity:1},{transform:'perspective(1200px) rotateY(-85deg)',opacity:.15}],{duration:360,easing:'cubic-bezier(.35,.04,.25,1)',fill:'forwards'});
+  out.finished.catch(function(){}).then(function(){
+    out.cancel();
+    try{
+      apply();
+      if(tab!=='settings'||setTab!=='appearance'){finish();return;}
+      var incoming=page.animate([{opacity:.45,transform:'perspective(1200px) rotateY(8deg)'},{opacity:1,transform:'perspective(1200px) rotateY(0deg)'}],{duration:260,easing:'ease-out'});
+      incoming.finished.then(finish,finish);
+    }catch(e){finish();}
+  });
+}
 function applyScheme(){
   var electric=webAppearance.theme==='electric',pink=webAppearance.theme==='pink';
   var c=electric?{g0:'#3F066D',g1:'#260441',acc:'#C3F53A',accD:'#C3F53A'}:pink?{g0:'#020106',g1:'#120D15',acc:'#FF2E8A',accD:'#FF2E8A'}:SCHEMES.coffee;
@@ -3868,7 +3915,7 @@ function viewSettings(){
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
     [['classic','Classic'],['electric','Electric'],['pink','Hot Pink']].forEach(function(option){
-      choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){webAppearance.theme=option[0];saveWebAppearance();}},[h('span',{text:option[1]})]));
+      choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){selectWebTheme(option[0]);}},[h('span',{text:option[1]})]));
     });
     card.appendChild(choices);root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
