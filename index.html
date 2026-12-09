@@ -4193,10 +4193,10 @@ function closeScheduleWorkoutTip(){
 function showScheduleWorkoutTip(button){
   var tip=app.querySelector('.schedule-workout-tip');if(!tip)return;
   if(tip.classList.contains('open')){closeScheduleWorkoutTip();return;}
-  var todayPlan=planFor(todayDay()),empty=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);
+  var day=todayDay(),dayName=FULL[day],todayPlan=planFor(day),empty=!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0);
   tip.querySelector('.schedule-workout-tip-message').textContent=empty
-    ?"Today's schedule is currently empty. Either build a schedule manually or by using the Plan Builder, or log an ad-hoc session in "
-    :"Today's workout is unavailable in Auto schedule mode. Finish building your training plan or switch to Manual schedule, or log an ad-hoc session in ";
+    ?dayName+"'s schedule is currently empty. Either build a schedule manually or by using the Plan Builder, or log an ad-hoc session in "
+    :dayName+"'s workout is unavailable in Auto schedule mode. Finish building your training plan or switch to Manual schedule, or log an ad-hoc session in ";
   tip.inert=false;tip.setAttribute('aria-hidden','false');button.setAttribute('aria-expanded','true');tip.classList.add('open');
 }
 function attachScheduleWorkoutTip(action,button){
