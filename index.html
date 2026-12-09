@@ -3635,51 +3635,47 @@ function mmRamp(hex){
 /* Female muscle map: separate schematic anatomy, same muscle IDs and heat values. */
 function muscleFigurePreference(){var p=lsGet('gl-muscle-figure');return ['male','female'].includes(p)?p:'auto';}
 function selectedMuscleFigure(){var p=muscleFigurePreference();return p==='auto'?(String(cloud.user?.user_metadata?.gym_log_profile?.gender||'').trim().toLowerCase()==='female'?'female':'male'):p;}
+/* Female artwork uses its own traced regions rather than the male coordinates. */
+var MM_FEMALE_REG={
+front:{
+traps:'M305 361 Q308 374 281 386 L273 396 Q290 395 313 400 L321 393 L321 373 Z M342 361 Q340 374 365 386 L376 396 Q359 395 336 400 L328 393 L328 373 Z',
+shoulders:'M274 396 Q249 393 243 425 Q240 440 245 449 Q256 427 273 418 Q283 408 284 401 Z M371 396 Q395 392 404 425 Q409 440 402 450 Q391 429 374 418 Q363 408 366 401 Z',
+triceps:'M245 448 Q239 460 239 477 L242 489 Q247 477 252 455 L258 440 Z M402 448 Q409 462 410 479 L407 489 Q402 479 396 456 L391 441 Z',
+biceps:'M269 429 Q257 441 252 464 Q247 482 247 491 Q251 501 261 495 Q272 478 278 454 Q277 438 269 429 Z M379 429 Q391 442 396 465 Q401 483 401 492 Q397 501 387 495 Q375 478 369 454 Q371 438 379 429 Z',
+forearms:'M244 491 Q233 502 225 529 L209 579 L217 583 Q233 548 248 519 Q258 504 259 496 Q251 503 244 491 Z M406 491 Q420 503 425 529 L441 578 L433 583 Q417 549 402 520 Q391 505 390 497 Q398 504 406 491 Z',
+chestUpper:'M279 418 Q293 405 305 409 L314 410 L314 423 Q296 419 279 423 L274 424 Z M370 418 Q356 405 344 409 L334 410 L334 423 Q352 419 370 423 L375 424 Z',
+chestMid:'M274 424 Q294 420 314 424 L314 441 Q296 444 279 439 Q274 435 274 424 Z M375 424 Q355 420 334 424 L334 441 Q352 444 369 439 Q375 435 375 424 Z',
+chestLower:'M279 439 Q296 444 314 441 L314 451 Q300 464 286 458 Q280 455 279 439 Z M369 439 Q352 444 334 441 L334 451 Q348 464 362 458 Q368 455 369 439 Z',
+chestInner:'M314 410 L320 413 L321 435 Q321 447 314 451 Z M334 410 L328 413 L327 435 Q327 447 334 451 Z',
+abs:'M302 459 Q314 453 321 462 L321 579 Q309 565 302 549 Q299 531 300 515 Q297 498 300 480 Z M346 459 Q334 453 327 462 L327 579 Q339 565 346 549 Q349 531 348 515 Q351 498 348 480 Z',
+obliques:'M279 461 Q289 465 298 463 Q292 482 298 503 L298 545 Q288 542 274 534 Q284 515 282 498 Q275 479 279 461 Z M369 461 Q359 465 350 463 Q356 482 350 503 L350 545 Q360 542 374 534 Q364 515 366 498 Q373 479 369 461 Z',
+quads:'M275 540 Q261 560 253 607 Q251 644 263 670 L279 692 Q288 696 297 685 Q310 657 315 629 Q317 601 310 581 Q289 550 275 540 Z M373 540 Q387 560 395 607 Q397 644 385 670 L369 692 Q360 696 351 685 Q338 657 333 629 Q331 601 338 581 Q359 550 373 540 Z',
+calves:'M270 732 Q260 750 260 770 Q260 786 265 799 Q270 788 272 770 Q274 746 270 732 Z M377 732 Q387 750 387 770 Q387 786 382 799 Q377 788 375 770 Q373 746 377 732 Z'
+},
+back:{
+traps:'M687 356 Q688 374 668 385 L651 395 Q674 400 685 414 L703 479 L704 365 Z M720 356 Q719 374 739 385 L756 395 Q733 400 722 414 L705 479 L706 365 Z',
+rearDelts:'M649 397 Q631 398 628 419 Q626 432 631 441 L647 425 Q655 419 666 412 Q660 403 649 397 Z M758 397 Q776 398 779 419 Q781 432 776 441 L760 425 Q752 419 741 412 Q747 403 758 397 Z',
+upperBack:'M667 413 Q655 418 649 426 Q650 438 665 447 Q676 454 682 446 L680 426 Z M740 413 Q752 418 758 426 Q757 438 742 447 Q731 454 725 446 L727 426 Z',
+lats:'M651 437 Q661 450 675 451 L684 448 Q694 465 702 481 L685 508 Q670 504 668 484 Q659 463 651 437 Z M756 437 Q746 450 732 451 L723 448 Q713 465 705 481 L722 508 Q737 504 739 484 Q748 463 756 437 Z',
+lowerBack:'M684 488 Q692 482 701 479 L703 549 Q691 534 681 530 L660 527 Q668 514 669 500 Z M723 488 Q715 482 706 479 L704 549 Q716 534 726 530 L747 527 Q739 514 738 500 Z',
+triceps:'M645 433 Q635 439 628 455 Q623 477 626 491 Q628 499 634 494 Q648 481 653 455 Q655 439 645 433 Z M762 433 Q772 439 779 455 Q784 477 781 491 Q779 499 773 494 Q759 481 754 455 Q752 439 762 433 Z',
+forearms:'M623 491 Q608 507 604 536 L593 578 L602 586 Q622 550 636 519 Q642 503 634 497 Q627 501 623 491 Z M784 491 Q799 507 803 536 L814 578 L805 586 Q785 550 771 519 Q765 503 773 497 Q780 501 784 491 Z',
+glutes:'M660 531 Q640 544 636 577 Q632 600 646 607 Q670 617 688 608 Q702 602 702 580 L702 551 Q686 531 660 531 Z M747 531 Q767 544 771 577 Q775 600 761 607 Q737 617 719 608 Q705 602 705 580 L705 551 Q721 531 747 531 Z',
+hamstrings:'M642 608 Q634 630 644 661 Q653 692 662 715 Q672 724 685 715 Q696 679 700 650 L698 609 Q670 625 642 608 Z M765 608 Q773 630 763 661 Q754 692 745 715 Q735 724 722 715 Q711 679 707 650 L709 609 Q737 625 765 608 Z',
+calves:'M658 727 Q649 747 643 768 Q640 791 649 800 Q663 806 669 783 Q675 797 687 801 Q698 794 694 771 L681 734 Q674 744 670 761 Q666 742 658 727 Z M749 727 Q758 747 764 768 Q767 791 758 800 Q744 806 738 783 Q732 797 720 801 Q709 794 713 771 L726 734 Q733 744 737 761 Q741 742 749 727 Z'
+}};
 function femaleMuscleSvg(side,heat){
-  var front=side==='front', uid='female-mm-'+side+'-'+(++femaleMuscleSvg.serial);
-  var neutral='#888b90', edge='#45484e', output='';
-  function path(d,fill,extra){return '<path d="'+d+'" fill="'+fill+'" stroke="'+edge+'" stroke-width="1.5" stroke-linejoin="round" '+(extra||'')+'/>';}
-  function pair(d,fill,extra){return path(d,fill,extra)+'<g transform="translate(322 0) scale(-1 1)">'+path(d,fill,extra)+'</g>';}
-  function muscle(k,d,bilateral){var v=heat[k];if(v===undefined&&/^chest/.test(k))v=heat.chest;var c=v>0?(heat.__cool?'#3f8ff0':mmHeatColor(v)):neutral;var id=uid+'-'+k;var stops='<stop offset="0" stop-color="'+mmMix(c,'#282a30',.38)+'"/><stop offset=".44" stop-color="'+c+'"/><stop offset=".72" stop-color="'+mmMix(c,'#eeeeee',.25)+'"/><stop offset="1" stop-color="'+mmMix(c,'#303137',.25)+'"/>';output+='<defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2=".4">'+stops+'</linearGradient></defs><g data-muscle="'+k+'">'+(bilateral?pair(d,'url(#'+id+')'):path(d,'url(#'+id+')'))+'</g>';}
-  var torso='M142 107 Q143 127 134 139 Q111 149 91 153 Q73 159 68 179 Q63 202 59 231 L48 274 Q37 290 33 320 L22 377 Q15 394 15 413 L18 435 Q21 441 25 435 L29 417 L32 446 Q35 451 39 445 L43 418 Q50 409 50 392 L61 342 Q72 317 75 293 Q88 267 99 229 Q107 252 115 280 Q119 304 111 326 Q96 353 91 381 Q83 416 87 463 Q90 502 101 543 Q105 566 101 588 Q89 621 91 654 L102 715 Q108 749 102 765 L89 781 Q80 790 93 795 L123 795 Q136 791 135 780 L132 751 Q129 730 138 692 Q147 658 144 626 Q142 602 136 587 Q140 567 147 545 Q157 503 161 450 Q165 503 175 545 Q182 567 186 587 Q180 602 178 626 Q175 658 184 692 Q193 730 190 751 L187 780 Q186 791 199 795 L229 795 Q242 790 233 781 L220 765 Q214 749 220 715 L231 654 Q233 621 221 588 Q217 566 221 543 Q232 502 235 463 Q239 416 231 381 Q226 353 211 326 Q203 304 207 280 Q215 252 223 229 Q234 267 247 293 Q250 317 261 342 L272 392 Q272 409 279 418 L283 445 Q287 451 290 446 L293 417 L297 435 Q301 441 304 435 L307 413 Q307 394 300 377 L289 320 Q285 290 274 274 L263 231 Q259 202 254 179 Q249 159 231 153 Q211 149 188 139 Q179 127 180 107 Z';
-  output+=path(torso,'url(#'+uid+'-base)');
-  output+=path('M132 59 Q133 30 161 26 Q189 30 190 59 L188 81 Q184 101 175 112 Q161 125 147 112 Q138 101 134 81 Z','url(#'+uid+'-base)');
-  if(front){
-    output+=path('M131 62 Q127 35 145 25 Q163 14 181 27 Q196 37 191 65 Q183 45 174 44 Q152 58 134 63 Z','#55585e');
-    output+='<path d="M143 76 L151 75 M171 75 L179 76 M161 79 L158 91 L164 92 M153 102 Q161 105 169 102" fill="none" stroke="#55585e" stroke-width="1.6" stroke-linecap="round"/>';
-    muscle('traps','M142 128 L137 140 Q120 148 104 155 L132 165 L151 154 Z',true);
-    muscle('shoulders','M105 155 Q83 150 73 173 Q64 193 68 212 Q81 199 99 194 Q102 179 118 164 Z',true);
-    muscle('triceps','M68 215 Q60 237 57 259 L60 276 L67 259 L76 223 Z',true);
-    muscle('biceps','M99 198 Q83 202 73 218 Q65 238 65 263 Q68 277 78 279 Q93 251 99 226 Z',true);
-    muscle('forearms','M58 278 Q42 293 38 321 L25 379 L42 384 L57 337 Q72 311 74 287 Q65 280 58 278 Z',true);
-    muscle('chestUpper','M154 162 Q133 159 119 166 Q108 174 103 187 Q126 182 147 188 L154 181 Z',true);
-    muscle('chestMid','M103 187 Q126 182 147 188 L147 208 Q123 220 107 208 Q101 200 103 187 Z',true);
-    muscle('chestLower','M107 208 Q123 220 147 208 L147 221 Q126 230 115 222 Z',true);
-    muscle('chestInner','M154 162 L159 162 L159 213 Q155 220 147 221 L147 188 L154 181 Z',true);
-    muscle('obliques','M109 218 Q119 229 135 232 L137 286 Q132 316 143 342 L123 354 Q111 344 116 321 Q126 292 109 246 Z',true);
-    muscle('abs','M140 231 Q150 230 159 235 L159 370 Q151 371 145 354 Q136 324 139 302 Q145 281 140 262 Z',true);
-    output+='<path d="M140 257 Q161 263 182 257 M140 282 Q161 288 182 282 M139 307 Q161 313 183 307 M161 235 L161 370" fill="none" stroke="#51545b" stroke-width="1.5" opacity=".75"/>';
-    muscle('quads','M113 346 Q101 362 96 386 Q88 420 93 460 Q98 508 109 539 Q117 549 130 541 Q145 505 151 456 Q151 407 137 379 Z',true);
-    output+='<path d="M117 372 Q102 430 114 486 L119 527 M205 372 Q220 430 208 486 L203 527" fill="none" stroke="#53565d" stroke-width="2" opacity=".72"/>';
-    muscle('calves','M104 590 Q94 611 95 643 L103 681 Q102 634 114 605 Z',true);
-  }else{
-    output+=path('M132 62 Q125 40 141 27 Q160 14 181 27 Q198 40 190 68 L182 91 Q173 106 161 106 Q147 106 139 91 Z','#55585e');
-    output+=path('M153 28 Q146 15 160 12 Q175 15 170 28 Z','#4b4e54');
-    muscle('traps','M143 119 Q137 140 117 151 L102 158 L130 178 L161 271 L192 178 L220 158 L205 151 Q185 140 179 119 L161 134 Z',false);
-    output+='<path d="M161 135 L161 270" fill="none" stroke="#45484e" stroke-width="3"/>';
-    muscle('rearDelts','M102 159 Q80 153 72 175 Q64 193 69 212 L101 188 L126 174 Z',true);
-    muscle('upperBack','M125 178 L102 189 L83 203 Q87 224 106 232 Q123 231 137 218 Z',true);
-    muscle('lats','M83 206 Q91 236 106 236 Q125 235 139 220 L157 273 Q149 294 129 315 Q117 292 109 272 Q97 247 83 206 Z',true);
-    muscle('lowerBack','M158 274 Q149 297 129 315 Q124 334 115 344 Q138 344 151 367 L161 383 L171 367 Q184 344 207 344 Q198 334 193 315 Q173 297 164 274 Z',false);
-    muscle('triceps','M72 214 Q61 232 57 257 Q56 275 65 283 Q76 284 82 268 Q94 245 99 201 Z',true);
-    muscle('forearms','M57 284 Q41 296 37 323 L25 379 L43 384 L57 340 Q70 313 74 289 Z',true);
-    muscle('glutes','M115 344 Q101 350 96 373 Q89 398 96 422 Q104 444 128 443 Q149 441 158 423 L158 386 Q148 360 134 350 Z',true);
-    muscle('hamstrings','M96 426 Q91 455 100 500 Q106 529 109 557 L113 574 L131 574 Q138 547 146 511 Q153 478 153 442 Q142 447 128 447 Q108 445 96 426 Z',true);
-    output+='<path d="M121 452 Q112 502 121 557 M201 452 Q210 502 201 557" fill="none" stroke="#51545b" stroke-width="2" opacity=".75"/>';
-    muscle('calves','M104 589 Q93 607 94 634 Q95 659 106 681 Q115 675 120 659 Q128 674 138 673 Q144 648 140 622 Q137 600 127 590 Q121 595 118 607 Q112 595 104 589 Z',true);
+  var regs=MM_FEMALE_REG[side]||{},uid='female-mm-'+side+'-'+(++femaleMuscleSvg.serial),front=side==='front',viewX=front?195:574,imgX=front?195:314;
+  var source='<image href="muscle-female-art.svg" x="'+imgX+'" y="278" width="520" height="632"/>';
+  var defs='<clipPath id="'+uid+'-frame"><rect x="'+viewX+'" y="278" width="258" height="632"/></clipPath>',layers='';
+  for(var k in regs){
+    var v=heat[k];if(v===undefined&&/^chest/.test(k))v=heat.chest;
+    if(!(v>0))continue;
+    var id=uid+'-'+k,t=mmRamp(heat.__cool?'#3f8ff0':mmHeatColor(v));
+    defs+='<clipPath id="'+id+'-clip"><path d="'+regs[k]+'"/></clipPath><filter id="'+id+'-heat" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="'+t[0]+'"/><feFuncG type="table" tableValues="'+t[1]+'"/><feFuncB type="table" tableValues="'+t[2]+'"/></feComponentTransfer></filter>';
+    layers+='<g data-muscle="'+k+'" clip-path="url(#'+id+'-clip)" filter="url(#'+id+'-heat)">'+source+'</g>';
   }
-  output+='<path d="M107 554 Q119 548 132 553 M190 553 Q203 548 215 554 M110 706 L119 753 M212 706 L203 753 M24 398 L30 413 M298 398 L292 413" fill="none" stroke="#55585e" stroke-width="1.5" stroke-linecap="round"/>';
-  return '<svg viewBox="0 0 322 812" role="img" aria-label="'+side+' female anatomical muscle map"><defs><linearGradient id="'+uid+'-base"><stop offset="0" stop-color="#66696e"/><stop offset=".48" stop-color="#a3a6aa"/><stop offset="1" stop-color="#6a6d72"/></linearGradient></defs>'+output+'</svg>';
+  return '<svg viewBox="'+viewX+' 278 258 632" role="img" aria-label="'+side+' female anatomical muscle map"><defs>'+defs+'</defs><g clip-path="url(#'+uid+'-frame)">'+source+'<g opacity=".8">'+layers+'</g></g></svg>';
 }
 femaleMuscleSvg.serial=0;
 
