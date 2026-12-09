@@ -721,6 +721,17 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .superset-card{border-color:var(--acc);overflow:hidden}
 .superset-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;position:relative;padding-right:35px}.superset-heading .rmx{top:-7px;right:-7px}
 .superset-heading .ex-n{color:#fff}
+.superset-template-menu{display:flex;align-items:center;justify-content:flex-end;margin-left:auto;flex:0 0 auto;height:28px;overflow:hidden;border:1px solid var(--line);border-radius:7px;background:var(--inp)}
+.superset-template-options{display:flex;align-items:center;max-width:0;opacity:0;overflow:hidden;visibility:hidden;transition:max-width .22s ease,opacity .18s ease,visibility .22s}
+.superset-template-menu.open .superset-template-options{max-width:120px;opacity:1;visibility:visible}
+.superset-template-menu button{font:inherit;font-size:13px;color:var(--acc);background:transparent;border:0;padding:0 9px;height:26px;white-space:nowrap;cursor:pointer}
+.superset-template-menu .superset-template-toggle{width:28px;padding:0;display:grid;place-content:center;gap:3px;color:var(--mut)}
+.superset-template-toggle span{display:block;width:13px;height:1px;background:currentColor;border-radius:1px}
+.superset-template-menu.open .superset-template-toggle{border-left:1px solid var(--line)}
+.superset-template-menu button[aria-disabled="true"]{color:var(--mut);opacity:.48}
+.superset-template-choice{width:100%;text-align:left;white-space:normal;margin-bottom:8px}
+.superset-template-choice .small{display:block;margin-top:4px;font-weight:normal;color:var(--mut);white-space:normal}
+@media(prefers-reduced-motion:reduce){.superset-template-options{transition:none}}
 .superset-table{display:flex;flex-direction:column;gap:8px}
 .superset-row{display:grid;grid-template-columns:minmax(0,2.45fr) minmax(0,.8fr) repeat(3,minmax(0,.8fr));gap:5px;align-items:center}
 .superset-row .sel{min-width:0;padding:9px 3px;font-size:16px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;cursor:pointer}
@@ -2372,7 +2383,76 @@ function supersetTile(ses,key,u){
     });
     ses.superset=null;if(restOnClose&&restOnClose.superset===group)stopRest();save();render();
   }
-  card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
+  function templates(){
+    return (Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]).filter(function(t){
+      return t&&typeof t.name==='string'&&Array.isArray(t.exercises)&&t.exercises.length>=2&&t.exercises.length<=12&&t.exercises.every(function(n){return typeof n==='string'&&n.trim();})&&new Set(t.exercises).size===t.exercises.length;
+    });
+  }
+  function selectedNames(){return rows.filter(function(x){return !!x.name;}).map(function(x){return x.name;});}
+  function templateMessage(message){
+    savedPlanDialog('Superset',function(panel,close){
+      panel.appendChild(h('p',{text:message}));
+      panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'OK',onclick:close})]));
+    });
+  }
+  function saveTemplate(){
+    var names=selectedNames();
+    if(names.length<2){templateMessage('Select at least two exercises to save a superset.');return;}
+    var nameInput=h('input',{type:'text',placeholder:'Superset name',maxlength:'80'});
+    savedPlanDialog('Save superset',function(panel,close){
+      panel.appendChild(fld('Superset name',nameInput));
+      names.forEach(function(n){panel.appendChild(h('div',{class:'pe',text:exerciseDisplayName(n)}));});
+      var error=h('p',{class:'small',style:'color:var(--acc)',text:''});
+      panel.appendChild(error);
+      var confirm=h('button',{class:'btn pri',text:'Save',onclick:function(){
+        var name=nameInput.value.trim();if(!name||ses.superset!==group)return;
+        var list=templates().slice();
+        if(list.some(function(t){return t.name.toLowerCase()===name.toLowerCase();})){error.textContent='A superset with this name already exists. Choose another name.';return;}
+        list.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name,exercises:names.slice()});
+        S.settings.savedSupersets=list;lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();close();updateTemplateMenu();
+      }});
+      function check(){confirm.disabled=!nameInput.value.trim();error.textContent='';}
+      nameInput.addEventListener('input',check);check();
+      panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[confirm,h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    });
+  }
+  function loadTemplate(){
+    var list=templates();
+    if(!list.length){templateMessage('There are currently no saved supersets to load.');return;}
+    function apply(item){
+      if(ses.superset!==group)return;
+      var available=h('select',{});exOptions(available);
+      var valid=new Set(Array.from(available.options).map(function(o){return o.value;}));
+      if(item.exercises.some(function(n){return !valid.has(n);})){templateMessage('One or more exercises in this saved superset are no longer available.');return;}
+      if(restOnClose&&restOnClose.superset===group){restOnClose=null;stopRest();}
+      rows.splice(0,rows.length,...item.exercises.map(function(name){return {name:name,weight:previousLoad(name),reps:[]};}));
+      delete group.pendingAnotherRow;delete group.waitingForRound;group.addAnotherDecision=false;group.openRounds=1;
+      table.scrollLeft=0;save();drawSuperset();
+    }
+    savedPlanDialog('Load superset',function(panel,close){
+      list.forEach(function(item){
+        panel.appendChild(h('button',{type:'button',class:'btn superset-template-choice',onclick:function(){
+          close();
+          if(!selectedNames().length){apply(item);return;}
+          savedPlanDialog('Replace current superset?',function(confirm,done){
+            confirm.appendChild(h('p',{text:'Loading this superset will replace the current exercises and any entered sets.'}));
+            confirm.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){done();apply(item);}}),h('button',{class:'btn',text:'No',onclick:done})]));
+          });
+        }},[h('span',{text:item.name}),h('span',{class:'small',text:item.exercises.map(exerciseDisplayName).join(' · ')})]));
+      });
+      panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    });
+  }
+  var templateMenu=h('div',{class:'superset-template-menu'}),templateOptions=h('div',{class:'superset-template-options','aria-hidden':'true'});
+  var templateLoad=h('button',{type:'button',text:'Load',tabindex:'-1',onclick:function(){setTemplateMenu(false);loadTemplate();}});
+  var templateSave=h('button',{type:'button',text:'Save',tabindex:'-1',onclick:function(){setTemplateMenu(false);saveTemplate();}});
+  var templateToggle=h('button',{type:'button',class:'superset-template-toggle','aria-label':'Superset menu','aria-expanded':'false',onclick:function(){setTemplateMenu(!templateMenu.classList.contains('open'));}},[h('span',{}),h('span',{}),h('span',{})]);
+  function updateTemplateMenu(){templateLoad.setAttribute('aria-disabled',String(!templates().length));templateSave.setAttribute('aria-disabled',String(selectedNames().length<2));}
+  function setTemplateMenu(open){updateTemplateMenu();templateMenu.classList.toggle('open',open);templateToggle.setAttribute('aria-expanded',String(open));templateOptions.setAttribute('aria-hidden',String(!open));templateLoad.tabIndex=templateSave.tabIndex=open?0:-1;}
+  templateOptions.append(templateLoad,templateSave);templateMenu.append(templateOptions,templateToggle);
+  templateMenu.addEventListener('keydown',function(e){if(e.key==='Escape'){setTemplateMenu(false);templateToggle.focus();}});
+  card.addEventListener('click',function(e){if(!templateMenu.contains(e.target))setTemplateMenu(false);});
+  card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),templateMenu,h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT 0 SETS',onclick:commit});
   setupSupersetScroller(table);card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
@@ -2475,7 +2555,7 @@ function supersetTile(ses,key,u){
       }));
       table.appendChild(blank);
     }
-    updateAvailability();restoreSupersetScroll(table,left,!!reveal);
+    updateAvailability();updateTemplateMenu();restoreSupersetScroll(table,left,!!reveal);
   }
   drawSuperset(visibleRoundCount()>3);return card;
 }
