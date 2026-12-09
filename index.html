@@ -501,16 +501,16 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .mmap-switch-wrap{display:flex;align-items:center;gap:8px;flex:none;font-size:calc(16px + var(--text-increase, 0px));white-space:nowrap}
 
 .mmap-switch-wrap{align-self:flex-end;justify-content:flex-end;margin-bottom:10px}
-.training-recovery-switch.mmap-mode-switch{width:126px;height:34px;background:var(--appearance-secondary,#91C9F4);border-color:var(--appearance-secondary,#91C9F4);color:var(--appearance-ink,#19365D);font-size:calc(16px + var(--text-increase, 0px))}
+.training-recovery-switch.mmap-mode-switch{--mmap-switch-width:calc(150px + var(--text-increase,0px)*3);--mmap-switch-travel:calc(var(--mmap-switch-width) - 30px);width:var(--mmap-switch-width);height:34px;background:var(--appearance-secondary,#91C9F4);border-color:var(--appearance-secondary,#91C9F4);color:var(--appearance-ink,#19365D);font-size:calc(16px + var(--text-increase, 0px))}
 .training-recovery-switch.mmap-mode-switch.on{background:#D96A16;border-color:#D96A16;color:#fff}
 .mmap-mode-switch span{position:absolute;left:30px;right:6px;top:50%;transform:translateY(-50%);text-align:center;white-space:nowrap}
 .mmap-mode-switch.on span{left:6px;right:30px}
 .training-recovery-switch.mmap-mode-switch::after{top:5px;background:#fff;transition:none}
-.training-recovery-switch.mmap-mode-switch.on::after{transform:translateX(96px)}
+.training-recovery-switch.mmap-mode-switch.on::after{transform:translateX(var(--mmap-switch-travel))}
 .training-recovery-switch.mmap-mode-switch.bounce-on::after{animation:mmap-slide-on .38s ease-out}
 .training-recovery-switch.mmap-mode-switch.bounce-off::after{animation:mmap-slide-off .38s ease-out}
-@keyframes mmap-slide-on{0%{transform:translateX(0)}65%{transform:translateX(99px) scaleX(.94)}82%{transform:translateX(94px)}100%{transform:translateX(96px)}}
-@keyframes mmap-slide-off{0%{transform:translateX(96px)}65%{transform:translateX(-3px) scaleX(.94)}82%{transform:translateX(2px)}100%{transform:translateX(0)}}
+@keyframes mmap-slide-on{0%{transform:translateX(0)}65%{transform:translateX(calc(var(--mmap-switch-travel) + 3px)) scaleX(.94)}82%{transform:translateX(calc(var(--mmap-switch-travel) - 2px))}100%{transform:translateX(var(--mmap-switch-travel))}}
+@keyframes mmap-slide-off{0%{transform:translateX(var(--mmap-switch-travel))}65%{transform:translateX(-3px) scaleX(.94)}82%{transform:translateX(2px)}100%{transform:translateX(0)}}
 
 .registration-fields{padding:16px 0 4px}
 .registration-welcome{text-align:center;margin:4px 0 20px;color:var(--txt)}
@@ -3140,7 +3140,7 @@ function projectedMuscleMap(plan){
     var map=heat;if(unworked){map={__cool:true};names.forEach(function(x){if(!heat[x[0]])map[x[0]]=1;});}
     content.replaceChildren();
     var panels=h('div',{class:'mmap-views'});
-    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.appendChild(h('div',{class:'small',text:side.toUpperCase()}));panels.appendChild(p);});
+    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
     content.appendChild(panels);
 
     var list=names.filter(function(x){return unworked?!heat[x[0]]:heat[x[0]]>0;});
@@ -3905,7 +3905,7 @@ function viewMuscleMap(){
   var mapHeat=heat;
   if(muscleUnworked){mapHeat={__cool:true};ALLM.forEach(function(m){if(!(heat[m]>0))mapHeat[m]=1;});}
   var panels=h('div',{class:'mmap-views'});
-  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.appendChild(h('div',{class:'small',text:side==='front'?'FRONT':'BACK'}));panels.appendChild(p);});
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
   root.appendChild(panels);
   root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){
       if(root.dataset.switching==='yes')return;
