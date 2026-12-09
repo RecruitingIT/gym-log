@@ -908,6 +908,17 @@ html[data-appearance="pink"]{--heading-glow-rgb:255,46,138}
 .home-title>div:first-child,.gs-gym,.welcome-brand>div:first-child{ text-shadow:0 0 .10em rgba(var(--heading-glow-rgb),.28),0 0 .24em rgba(var(--heading-glow-rgb),.16),0 0 .40em rgba(var(--heading-glow-rgb),.07); }
 button.sg.text-size-choice,button.sg.rest-duration-choice,button.btn.rest-duration-choice{text-transform:none}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
+
+/* Page-specific information: a compact header control and an inline expanding panel. */
+#app .page-header-row .page-info-button{justify-self:end;display:grid;place-items:center;width:36px;height:36px;padding:0;box-sizing:border-box;border:1.5px solid var(--acc);border-radius:50%;background:var(--cardB);color:var(--acc);font:italic 700 25px/1 Georgia,'Times New Roman',serif;text-transform:none;cursor:pointer;transition:background .22s ease,color .22s ease,transform .22s ease}
+#app .page-header-row .page-info-button[aria-expanded="true"]{background:var(--acc);color:var(--appearance-ink,var(--g1))}
+#app .page-info-button:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
+#app .page-help-panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-5px);transform-origin:top right;transition:grid-template-rows .32s cubic-bezier(.22,.75,.25,1),opacity .24s ease,transform .32s ease,margin-bottom .32s ease;margin:0;flex:none;min-width:0}
+#app .page-help-panel.open{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin-bottom:14px}
+#app .page-help-panel>.page-help-clip{min-height:0;overflow:hidden}
+#app .page-help-copy{border:1px solid var(--acc);border-radius:13px;background:linear-gradient(135deg,var(--cardA),var(--cardB));padding:13px 15px;color:var(--txt);font-size:calc(15px + var(--text-increase,0px));line-height:1.48;text-align:left;overflow-wrap:break-word}
+#app .page-help-copy p{margin:0 0 10px}#app .page-help-copy p:last-child{margin-bottom:0}#app .page-help-copy strong{color:var(--acc);font-weight:600}
+@media(prefers-reduced-motion:reduce){#app .page-help-panel,#app .page-info-button{transition:none}}
 </style>
 </head>
 <body>
@@ -4108,9 +4119,42 @@ function balanceHomeTitle(){
 window.addEventListener('resize',balanceHomeTitle);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(balanceHomeTitle);
 var homeLoginGlow=false;
+
+var pageHelpTab='',pageHelpOpen=false;
+var PAGE_HELP={
+  plan:[
+    ['', 'Use Schedule to plan your training across the week, organise exercises and prepare daily workouts.'],
+    ['Manual schedule: ','Choose your own exercises, sets and cardio for each day. Edit your plan whenever you need to.'],
+    ['Auto schedule: ','Use Build Training Plan to create a personalised schedule based on your training preferences and goals.'],
+    ["Today's workout: ","Return here when you're ready to train and select Today's Workout to work through and record your preplanned session."]
+  ],
+  log:[
+    ['', 'Use Workout to log an ad-hoc training session independently of your schedule.'],
+    ['', 'Choose your exercises and cardio as you go, record your sets, weights and reps, then submit your completed workout. It will contribute to your activity history and Gains map without changing your training schedule.']
+  ],
+  muscle:[
+    ['', 'Gains shows which muscle groups you have trained over the selected day, 7-day or 14-day period.'],
+    ['Worked: ','Each submitted strength exercise contributes to the heat map according to the muscles it targets and the sets completed. Primary muscles count more than secondary muscles. Yellow, orange and red indicate increasing levels of logged training.'],
+    ['Not worked: ','Switch to Not worked to highlight muscles with no logged sets in blue and see which areas you have not trained in the selected period.'],
+    ['Explore your muscles: ','Tap a muscle group in the list below the map to expand the exercises and set counts that contributed to it, or see exercises that target that muscle in Not worked mode.'],
+    ['', 'The map estimates training activity from your logs; it does not measure muscle activation or growth directly.']
+  ]
+};
+function addPageHelp(nav,key){
+  var id='page-help-'+key;
+  var button=h('button',{type:'button',class:'page-info-button','aria-label':'Information about '+({plan:'Schedule',log:'Workout',muscle:'Gains'}[key]),'aria-controls':id,'aria-expanded':String(pageHelpOpen),text:'i'});
+  var copy=h('div',{class:'page-help-copy'});
+  PAGE_HELP[key].forEach(function(item){var p=h('p');if(item[0])p.appendChild(h('strong',{text:item[0]}));p.appendChild(document.createTextNode(item[1]));copy.appendChild(p);});
+  var panel=h('div',{class:'page-help-panel'+(pageHelpOpen?' open':''),id:id,role:'region','aria-label':'Page information','aria-hidden':String(!pageHelpOpen)},[h('div',{class:'page-help-clip'},[copy])]);
+  panel.inert=!pageHelpOpen;
+  button.addEventListener('click',function(){pageHelpOpen=!pageHelpOpen;button.setAttribute('aria-expanded',String(pageHelpOpen));panel.setAttribute('aria-hidden',String(!pageHelpOpen));panel.inert=!pageHelpOpen;panel.classList.toggle('open',pageHelpOpen);});
+  nav.appendChild(button);nav.after(panel);
+}
+
 function render(){
   syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
+  if(pageHelpTab!==tab){pageHelpTab=tab;pageHelpOpen=false;}
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
   var y=window.scrollY;
   if(ready)syncHistory();
@@ -4143,8 +4187,9 @@ function render(){
         var headingParent=heading.parentElement;
         nav.insertBefore(heading,left.nextSibling);
         if(right)nav.appendChild(right);
-        else nav.appendChild(h('span',{class:'page-header-spacer','aria-hidden':'true'}));
+        else if(!PAGE_HELP[tab])nav.appendChild(h('span',{class:'page-header-spacer','aria-hidden':'true'}));
         if(workout){var action=h('div',{class:'page-header-action'},[workout]);nav.after(action);}
+        if(!right&&PAGE_HELP[tab])addPageHelp(nav,tab);
         if(headingParent!==nav&&!headingParent.children.length&&headingParent!==app)headingParent.remove();
       }
     }
