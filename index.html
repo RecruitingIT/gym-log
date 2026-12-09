@@ -904,8 +904,9 @@ html[data-appearance] .btn.pri:not(:disabled),html[data-appearance] .subbtn.on:n
 html[data-appearance="electric"]{--heading-glow-rgb:195,245,58}
 html[data-appearance="pink"]{--heading-glow-rgb:255,46,138}
 #app h1,#app h2,#app h3{ text-shadow:0 0 .09em rgba(var(--heading-glow-rgb),.65),0 0 .26em rgba(var(--heading-glow-rgb),.38),0 0 .45em rgba(var(--heading-glow-rgb),.18); }
-/* Match the GYM wordmark at home, during loading and on the welcome screen. */
-.home-title>div:first-child,.gs-gym,.welcome-brand>div:first-child{ text-shadow:0 0 .055em rgba(var(--heading-glow-rgb),.58),0 0 .14em rgba(var(--heading-glow-rgb),.34),0 0 .25em rgba(var(--heading-glow-rgb),.16); }
+/* Soft, diffuse GYM wordmark glow in every colour scheme. */
+.home-title>div:first-child,.gs-gym,.welcome-brand>div:first-child{ text-shadow:0 0 .10em rgba(var(--heading-glow-rgb),.28),0 0 .24em rgba(var(--heading-glow-rgb),.16),0 0 .40em rgba(var(--heading-glow-rgb),.07); }
+button.sg.text-size-choice,button.sg.rest-duration-choice,button.btn.rest-duration-choice{text-transform:none}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
 </style>
 </head>
@@ -1198,7 +1199,7 @@ restChange.addEventListener('click',function(){
   var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Change rest timer duration'});
   function close(){overlay.remove();}
   var options=h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center;gap:8px'});
-  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn setting-choice'+(+S.settings.restSecs===v?' on':''),'aria-pressed':String(+S.settings.restSecs===v),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
+  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn setting-choice rest-duration-choice'+(+S.settings.restSecs===v?' on':''),'aria-pressed':String(+S.settings.restSecs===v),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
   overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Change rest timer duration'}),h('p',{text:'Applies to this rest and future sets.'}),options,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 });
@@ -3977,7 +3978,9 @@ function viewSettings(){
     card.appendChild(fld('Cardio sessions per day',seg([[0,'Off'],[1,'1'],[2,'2'],[3,'3'],[4,'4']],st.cardioCount,function(v){st.cardioCount=+v;saveSettings();render();})));
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
-    card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();})));
+    var restDurationChoices=seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();});
+    restDurationChoices.querySelectorAll('button').forEach(function(b){b.classList.add('rest-duration-choice');});
+    card.appendChild(fld('Rest timer after each set',restDurationChoices));
     card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
   }else if(setTab==='appearance'){
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Colour theme'}));
@@ -3998,7 +4001,7 @@ function viewSettings(){
     card=h('div',{class:'card',style:'margin-top:14px'});
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
-    [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
+    [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
     card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
     card.appendChild(h('p',{class:'small',text:'Example: Bench Press · 12 reps · 45 kg'}));
   }else{
