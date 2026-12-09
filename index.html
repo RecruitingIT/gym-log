@@ -554,6 +554,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .workout-exercise .ex-h .ex-n,.ctr .card>.ex-n{color:#fff}
 .workout-exercise.done .submitted-edit{position:absolute;top:8px;right:8px;margin:0;text-decoration:none;color:#9BAFC6}.workout-exercise.done .ex-h{padding-right:48px}
 .workout-exercise.done.superset-completed .ex-h{padding-right:0}
+.ctr .workout-exercise .ex-h.long-triceps-title{padding-left:0;padding-right:0}.long-triceps-title .ex-n{font-size:clamp(12px,3.9vw,21px)}.long-triceps-title .exercise-title-name{white-space:nowrap;display:inline-block}
 .schedule-page .schedule-mode-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;justify-content:stretch}
 .schedule-mode-actions .training-action{font-size:22px;line-height:1.15;padding:10px 6px;min-height:48px;width:100%;margin:0}
 .schedule-mode-actions .training-action[hidden]{display:none}
@@ -1603,7 +1604,14 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.appendChild(dragHandle);attachWorkoutDrag(dragHandle,card,root,ses,key,ex);
     }
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
-    card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:ex.name.toUpperCase()+(multi?' · Round '+rnd:'')})]));
+    var longTricepsTitle=/^(?:(?:dumbbell|cable) )?overhead triceps extension$/i.test(ex.name);
+    var tileTitle=longTricepsTitle?exerciseDisplayName(ex.name).replace(/Extension$/i,'Ext.').toUpperCase():ex.name.toUpperCase();
+    function exerciseTitleContent(showRound){
+      return longTricepsTitle?[h('span',{class:'exercise-title-name',text:tileTitle})].concat(showRound?[' · Round '+rnd]:[]):[document.createTextNode(tileTitle+(showRound?' · Round '+rnd:''))];
+    }
+    var titleNode=h('div',{class:'ex-n'});
+    exerciseTitleContent(multi).forEach(function(node){titleNode.append(node);});
+    card.appendChild(h('div',{class:'ex-h'+(longTricepsTitle?' long-triceps-title':'')},[titleNode]));
     var prescribed=day&&rnd===1&&(planFor(day).ex||[]).find(function(x){return x[0]===ex.name&&((implementedPlan()[day]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});});
     if(prescribed){ex.target=prescribed[2];ex.plannedSets=Number(prescribed[1]);if(!ex.done){var targetLabel=h('div',{class:'planned-exercise-target',text:ex.plannedSets+' sets × '+ex.target+(timed?(/sec/i.test(ex.target)?'':' sec'):' reps')});if(!ex.sets.length&&activeExercise(ses)!==ex){card.classList.add('compact-planned-exercise');targetLabel.style.cssText='position:absolute;bottom:12px;left:38px;margin:0;max-width:calc(50% - 24px);font-size:13px';card.querySelector('.ex-h').style.paddingTop='0';}card.appendChild(targetLabel);}}
     function openRemove(){
@@ -1643,7 +1651,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       card.className='card done workout-exercise grouped-rounds';
       card.dataset.exerciseId=rid;
       card.dataset.submittedAt=ex.submittedAt||0;
-      card.querySelector('.ex-n').textContent=ex.name.toUpperCase();
+      titleNode.replaceChildren(...exerciseTitleContent(false));
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       function editCompletedRound(roundEx){
         roundEx.done=false;
