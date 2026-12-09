@@ -628,9 +628,9 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .training-build-loading>.training-build-spinner,.training-build-loading>.training-build-label{position:relative;z-index:1}
 
 .training-build-spinner{width:58px;height:58px;border:0;border-radius:50%;position:relative;background:conic-gradient(from 0deg,transparent 0deg,transparent 125deg,rgba(135,49,0,.06) 165deg,rgba(173,61,0,.32) 205deg,var(--appearance-accent-dark,#c65408) 245deg,var(--appearance-accent,#f28a27) 287deg,var(--appearance-accent-soft,#ffb95b) 323deg,rgba(255,185,91,.75) 342deg,transparent 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));animation:training-build-spin 1s linear infinite;filter:drop-shadow(0 0 3px rgba(250,169,68,.28))}
-.training-build-label{font-family:'Gerion',sans-serif;font-weight:400;font-size:clamp(36px, 9vw, 48px);line-height:1.08;letter-spacing:.01em;color:#6599D6;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;box-sizing:border-box;max-width:100%;padding-inline:24px}
-.training-build-label span:first-child{color:#6599D6}
-.training-build-label span:last-child{color:#6599D6;white-space:nowrap}
+.training-build-label{font-family:'Gerion',sans-serif;font-weight:400;font-size:clamp(36px, 9vw, 48px);line-height:1.08;letter-spacing:.01em;color:var(--acc);text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;box-sizing:border-box;max-width:100%;padding-inline:24px}
+.training-build-label span:first-child{color:inherit}
+.training-build-label span:last-child{color:inherit;white-space:nowrap}
 @keyframes training-build-spin{to{transform:rotate(360deg)}}
 .training-build-peel{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;transform-origin:top right;background:linear-gradient(145deg,var(--g0,var(--appearance-base,#24497C)),var(--g1,var(--appearance-base-dark,#1B385F)))}
 @media(prefers-reduced-motion:reduce){.training-build-spinner{animation:none}}
@@ -844,6 +844,30 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .alb
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .ab.wide{height:auto;min-height:calc(var(--home-unit)*21.5)}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .ab.wide .alb{font-size:calc(var(--home-unit)*6.5 + var(--text-increase))}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row :is(.back,.history-edit){white-space:normal;overflow-wrap:anywhere;font-size:calc(clamp(11px,3.3vw,16px) + var(--text-increase))}
+/* Alternative themes: follow the active palette without changing Classic switch styling. */
+html:is([data-appearance="electric"],[data-appearance="pink"]) :is(.schedule-mode-switch.on,.training-recovery-switch.on,.rest-mute-switch.on){background:var(--acc);border-color:var(--acc);color:var(--appearance-ink)}
+html:is([data-appearance="electric"],[data-appearance="pink"]) .training-recovery-switch.mmap-mode-switch.on{background:var(--acc);border-color:var(--acc);color:var(--appearance-ink)}
+/* The projected-map toggle has the opposite internal state: Worked uses the accent. */
+html:is([data-appearance="electric"],[data-appearance="pink"]) .mmap-toggle{background:var(--acc);color:var(--appearance-ink)}
+html:is([data-appearance="electric"],[data-appearance="pink"]) .mmap-toggle.on{background:var(--appearance-secondary);color:var(--appearance-ink)}
+/* Allocate more room to Appearance at larger accessibility text sizes. */
+html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg{grid-template-columns:repeat(6,minmax(0,1fr))}
+html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg{grid-column:span 3;padding-inline:6px;overflow-wrap:normal;line-height:1.2}
+html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg:nth-child(3){grid-column:span 4}
+html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg:nth-child(4){grid-column:span 2}
+@media(min-width:480px){
+ html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(max-content,1.4fr) minmax(0,.75fr)}
+ html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg:nth-child(n){grid-column:auto}
+}
+/* Give the Manual/Auto label room to wrap without overlapping the switch knob. */
+html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:minmax(0,56fr) minmax(0,44fr)}
+html[data-text-size="extra-large"] .schedule-mode-switch{height:58px;min-height:58px}
+html[data-text-size="extra-large"] .schedule-mode-switch::after{top:calc(50% - 15px)}
+html[data-text-size="extra-large"] .schedule-mode-switch span{white-space:normal;overflow-wrap:normal;line-height:1.1}
+@media(max-width:340px){
+ html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
