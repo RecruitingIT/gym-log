@@ -1241,7 +1241,7 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 function planFor(day){var p=S.plan&&S.plan[day];if(p)return p;return DEFAULT_PLAN[day]||{title:'Rest day',ex:[]};}
 function lastFor(name,beforeKey,round){
   var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<=String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
-  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var sets=(ses.exercises||[]).filter(function(e){return e.name===name&&(e.round||1)===(round||1);}).flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
+  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var matches=(ses.exercises||[]).filter(function(e){return e.name===name&&(round===0||(e.round||1)===(round||1));});if(round===0)matches.sort(function(a,b){return (Number(a.submittedAt)||0)-(Number(b.submittedAt)||0)||(a.round||1)-(b.round||1);});var sets=matches.flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0&&(round!==0||(String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&(Number(s.w)>=0||assistedExercise(name))));});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
   return null;
 }
 function assistedExercise(name){return /^(pull-ups|dips)$/i.test(name);}
@@ -2204,14 +2204,20 @@ function supersetTile(ses,key,u){
   var rows=group.exercises||[];group.exercises=rows;
   if(rows.length>=2&&group.pendingAnotherRow===undefined&&group.addAnotherDecision===undefined)group.pendingAnotherRow=rows.length-1;
   function save(){saveSession(key);}
+  function previousLoad(name){
+    var last=lastFor(name,key,0);
+    if(!last)return '';
+    var set=last.sets[last.sets.length-1];
+    return String(conv(set.w,last.unit,ses.unit||u));
+  }
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
   function roundComplete(i){return rows.length>=2&&rows.every(function(x){return validWeight(x)&&x.reps&&Number.isInteger(Number(x.reps[i]))&&Number(x.reps[i])>0;});}
   function completed(){var n=0;while(n<3&&roundComplete(n))n++;return n;}
   function cancel(){
-    if(!rows.some(function(x){return x.reps&&x.reps.some(function(v){return String(v).trim()!=='';});})){ses.superset=null;save();render();return;}
-    var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Remove superset'});
+    if(!rows.some(function(x){return !!x.name;})){ses.superset=null;save();render();return;}
+    var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel superset?'});
     function close(){overlay.remove();}
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Remove superset?'}),h('p',{text:'Unsubmitted superset entries will be lost.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Remove',onclick:function(){close();ses.superset=null;save();render();}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Cancel superset?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();ses.superset=null;save();stopRest();render();}}),h('button',{class:'btn',text:'No',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }
   function commit(){
@@ -2224,7 +2230,7 @@ function supersetTile(ses,key,u){
     });
     ses.superset=null;save();render();
   }
-  card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Remove superset',onclick:cancel})]));
+  card.appendChild(h('div',{class:'ex-h superset-heading'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT SUPERSET',onclick:commit});
   card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
@@ -2262,7 +2268,7 @@ function supersetTile(ses,key,u){
       line.appendChild(exerciseWheel(function(name){
         if(name===row.name)return;
         if(rows.some(function(r,k){return k!==i&&r.name===name;})){paint();return;}
-        row.name=name;row.weight='';row.reps=['','',''];save();paint();
+        row.name=name;row.weight=previousLoad(name);row.reps=['','',''];save();paint();
       },row.name,function(){
         rows.splice(i,1);
         if(rows.length>=2){group.pendingAnotherRow=rows.length-1;}else{delete group.pendingAnotherRow;}
@@ -2314,7 +2320,7 @@ function supersetTile(ses,key,u){
       var blank=h('div',{class:'superset-row'});
       blank.appendChild(exerciseWheel(function(name){
         if(rows.some(function(r){return r.name===name;}))return;
-        rows.push({name:name,weight:'',reps:['','','']});
+        rows.push({name:name,weight:previousLoad(name),reps:['','','']});
         if(rows.length>=2){group.pendingAnotherRow=rows.length-1;delete group.addAnotherDecision;}
         save();paint();
       }));
