@@ -243,6 +243,7 @@ button.tile {
 .gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 4.7s both;isolation:isolate}
 .gs-figure img,.gs-figure svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .gs-figure svg{mix-blend-mode:color;animation:gsActivate 4.7s both}
+.gs-figure.gs-female{aspect-ratio:258/632}
 .gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:var(--appearance-accent,#FAA944);box-shadow:0 0 14px 3px var(--appearance-accent,#FAA944);animation:gsScan 4.7s both}
 .gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:min(36vw,220px);font-weight:400;line-height:.85;letter-spacing:0}
 .gs-gym{color:var(--appearance-accent,#FAA944);animation:gsGym 4.7s both}.gs-log{color:var(--appearance-text,#DCE6F1);animation:gsLog 4.7s both}
@@ -3693,48 +3694,22 @@ function mmRamp(hex){
   var st=[[0,.06,0],[.2,.38,0],[.4,.78,0],[.6,1,0],[.8,1,.28],[1,1,.6]];
   return [0,1,2].map(function(i){return st.map(function(p){var v=c[i]*p[1];return (v+(1-v)*p[2]).toFixed(3);}).join(' ');});
 }
-/* Female muscle map: separate schematic anatomy, same muscle IDs and heat values. */
+/* Female muscle map: independently traced artwork, same muscle IDs and heat values. */
 function muscleFigurePreference(){var p=lsGet('gl-muscle-figure');return ['male','female'].includes(p)?p:'auto';}
 function selectedMuscleFigure(){var p=muscleFigurePreference();return p==='auto'?(String(cloud.user?.user_metadata?.gym_log_profile?.gender||'').trim().toLowerCase()==='female'?'female':'male'):p;}
 /* Female artwork uses its own traced regions rather than the male coordinates. */
-var MM_FEMALE_REG={
-front:{
-traps:'M305 361 Q308 374 281 386 L273 396 Q290 395 313 400 L321 393 L321 373 Z M342 361 Q340 374 365 386 L376 396 Q359 395 336 400 L328 393 L328 373 Z',
-shoulders:'M274 396 Q249 393 243 425 Q240 440 245 449 Q256 427 273 418 Q283 408 284 401 Z M371 396 Q395 392 404 425 Q409 440 402 450 Q391 429 374 418 Q363 408 366 401 Z',
-triceps:'M245 448 Q239 460 239 477 L242 489 Q247 477 252 455 L258 440 Z M402 448 Q409 462 410 479 L407 489 Q402 479 396 456 L391 441 Z',
-biceps:'M269 429 Q257 441 252 464 Q247 482 247 491 Q251 501 261 495 Q272 478 278 454 Q277 438 269 429 Z M379 429 Q391 442 396 465 Q401 483 401 492 Q397 501 387 495 Q375 478 369 454 Q371 438 379 429 Z',
-forearms:'M244 491 Q233 502 225 529 L209 579 L217 583 Q233 548 248 519 Q258 504 259 496 Q251 503 244 491 Z M406 491 Q420 503 425 529 L441 578 L433 583 Q417 549 402 520 Q391 505 390 497 Q398 504 406 491 Z',
-chestUpper:'M279 418 Q293 405 305 409 L314 410 L314 423 Q296 419 279 423 L274 424 Z M370 418 Q356 405 344 409 L334 410 L334 423 Q352 419 370 423 L375 424 Z',
-chestMid:'M274 424 Q294 420 314 424 L314 441 Q296 444 279 439 Q274 435 274 424 Z M375 424 Q355 420 334 424 L334 441 Q352 444 369 439 Q375 435 375 424 Z',
-chestLower:'M279 439 Q296 444 314 441 L314 451 Q300 464 286 458 Q280 455 279 439 Z M369 439 Q352 444 334 441 L334 451 Q348 464 362 458 Q368 455 369 439 Z',
-chestInner:'M314 410 L320 413 L321 435 Q321 447 314 451 Z M334 410 L328 413 L327 435 Q327 447 334 451 Z',
-abs:'M302 459 Q314 453 321 462 L321 579 Q309 565 302 549 Q299 531 300 515 Q297 498 300 480 Z M346 459 Q334 453 327 462 L327 579 Q339 565 346 549 Q349 531 348 515 Q351 498 348 480 Z',
-obliques:'M279 461 Q289 465 298 463 Q292 482 298 503 L298 545 Q288 542 274 534 Q284 515 282 498 Q275 479 279 461 Z M369 461 Q359 465 350 463 Q356 482 350 503 L350 545 Q360 542 374 534 Q364 515 366 498 Q373 479 369 461 Z',
-quads:'M275 540 Q261 560 253 607 Q251 644 263 670 L279 692 Q288 696 297 685 Q310 657 315 629 Q317 601 310 581 Q289 550 275 540 Z M373 540 Q387 560 395 607 Q397 644 385 670 L369 692 Q360 696 351 685 Q338 657 333 629 Q331 601 338 581 Q359 550 373 540 Z',
-calves:'M270 732 Q260 750 260 770 Q260 786 265 799 Q270 788 272 770 Q274 746 270 732 Z M377 732 Q387 750 387 770 Q387 786 382 799 Q377 788 375 770 Q373 746 377 732 Z'
-},
-back:{
-traps:'M687 356 Q688 374 668 385 L651 395 Q674 400 685 414 L703 479 L704 365 Z M720 356 Q719 374 739 385 L756 395 Q733 400 722 414 L705 479 L706 365 Z',
-rearDelts:'M649 397 Q631 398 628 419 Q626 432 631 441 L647 425 Q655 419 666 412 Q660 403 649 397 Z M758 397 Q776 398 779 419 Q781 432 776 441 L760 425 Q752 419 741 412 Q747 403 758 397 Z',
-upperBack:'M667 413 Q655 418 649 426 Q650 438 665 447 Q676 454 682 446 L680 426 Z M740 413 Q752 418 758 426 Q757 438 742 447 Q731 454 725 446 L727 426 Z',
-lats:'M651 437 Q661 450 675 451 L684 448 Q694 465 702 481 L685 508 Q670 504 668 484 Q659 463 651 437 Z M756 437 Q746 450 732 451 L723 448 Q713 465 705 481 L722 508 Q737 504 739 484 Q748 463 756 437 Z',
-lowerBack:'M684 488 Q692 482 701 479 L703 549 Q691 534 681 530 L660 527 Q668 514 669 500 Z M723 488 Q715 482 706 479 L704 549 Q716 534 726 530 L747 527 Q739 514 738 500 Z',
-triceps:'M645 433 Q635 439 628 455 Q623 477 626 491 Q628 499 634 494 Q648 481 653 455 Q655 439 645 433 Z M762 433 Q772 439 779 455 Q784 477 781 491 Q779 499 773 494 Q759 481 754 455 Q752 439 762 433 Z',
-forearms:'M623 491 Q608 507 604 536 L593 578 L602 586 Q622 550 636 519 Q642 503 634 497 Q627 501 623 491 Z M784 491 Q799 507 803 536 L814 578 L805 586 Q785 550 771 519 Q765 503 773 497 Q780 501 784 491 Z',
-glutes:'M660 531 Q640 544 636 577 Q632 600 646 607 Q670 617 688 608 Q702 602 702 580 L702 551 Q686 531 660 531 Z M747 531 Q767 544 771 577 Q775 600 761 607 Q737 617 719 608 Q705 602 705 580 L705 551 Q721 531 747 531 Z',
-hamstrings:'M642 608 Q634 630 644 661 Q653 692 662 715 Q672 724 685 715 Q696 679 700 650 L698 609 Q670 625 642 608 Z M765 608 Q773 630 763 661 Q754 692 745 715 Q735 724 722 715 Q711 679 707 650 L709 609 Q737 625 765 608 Z',
-calves:'M658 727 Q649 747 643 768 Q640 791 649 800 Q663 806 669 783 Q675 797 687 801 Q698 794 694 771 L681 734 Q674 744 670 761 Q666 742 658 727 Z M749 727 Q758 747 764 768 Q767 791 758 800 Q744 806 738 783 Q732 797 720 801 Q709 794 713 771 L726 734 Q733 744 737 761 Q741 742 749 727 Z'
-}};
+var MM_FEMALE_REG={"front":{"traps":"M303 365 Q307 378 283 391 L275 397 Q291 397 313 405 L321 399 L321 380 Z M346 365 Q342 378 367 391 L375 397 Q359 397 337 405 L329 399 L329 380 Z","shoulders":"M368 399 L366 402 L368 410 L387 433 L394 439 L397 444 L398 451 L404 451 L406 428 L403 415 L398 405 L393 400 L385 396 L378 395 L375 398 Z M281 399 L273 398 L271 395 L264 396 L257 399 L250 406 L243 423 L242 434 L244 451 L251 451 L254 440 L283 408 Z","triceps":"M394 440 Q401 450 405 473 L406 487 L408 488 Q412 471 404 455 L406 440 Z M254 440 Q247 451 244 472 L243 487 L241 488 Q237 473 245 455 L243 440 Z","biceps":"M269 432 Q259 438 252 458 Q246 476 246 491 Q249 503 258 501 Q268 487 275 464 Q279 445 269 432 Z M380 432 Q391 438 398 458 Q405 476 405 491 Q402 503 393 501 Q383 487 376 464 Q372 445 380 432 Z","forearms":"M240 492 Q229 501 222 521 Q217 547 211 579 L221 583 Q233 552 245 526 Q258 509 258 503 Q246 502 240 492 Z M409 492 Q420 501 428 521 Q434 547 440 579 L430 583 Q418 552 406 526 Q393 509 393 503 Q405 502 409 492 Z","chestUpper":"M260 401 L314 401 L314 426 Q287 420 260 437 Z M337 401 L390 401 L390 437 Q363 420 337 426 Z","chestMid":"M260 437 Q287 420 314 426 L314 446 Q287 451 260 445 Z M337 426 Q363 420 390 437 L390 445 Q363 451 337 446 Z","chestLower":"M260 445 Q287 451 314 446 L314 469 L260 469 Z M337 446 Q363 451 390 445 L390 469 L337 469 Z","chestInner":"M314 400 L325 400 L325 469 L314 469 Z M325 400 L337 400 L337 469 L325 469 Z","abs":"M299 464 Q311 455 324 461 L324 575 Q310 570 303 548 Q297 532 300 521 Q297 511 299 502 Q296 489 299 476 Z M326 461 Q339 455 351 464 L351 476 Q354 489 351 502 Q353 511 350 521 Q353 532 347 548 Q340 570 326 575 Z","obliques":"M277 454 Q289 464 299 463 Q294 477 297 491 Q293 507 299 519 L298 543 Q287 537 274 532 Q282 516 283 502 Q281 476 277 454 Z M373 454 Q361 464 351 463 Q356 477 353 491 Q357 507 351 519 L352 543 Q363 537 376 532 Q368 516 367 502 Q369 476 373 454 Z","quads":"M276 546 Q261 566 258 599 Q253 632 264 661 Q273 687 283 696 Q294 699 303 677 Q316 644 320 609 Q319 586 307 573 Q291 554 276 546 Z M374 546 Q389 566 392 599 Q397 632 386 661 Q377 687 367 696 Q356 699 347 677 Q334 644 330 609 Q331 586 343 573 Q359 554 374 546 Z","calves":"M380 732 L379 760 L383 797 L385 799 L389 781 L390 765 L387 748 Z M270 731 L265 741 L260 762 L260 777 L265 800 L267 800 L271 773 L272 748 Z"},"back":{"traps":"M686 358 Q686 375 675 385 L653 397 Q673 396 686 412 L701 479 L701 367 Z M718 358 Q718 375 729 385 L751 397 Q731 396 718 412 L705 479 L705 367 Z","rearDelts":"M654 398 Q637 397 630 414 Q625 426 628 442 Q641 432 648 423 Q656 416 666 411 Q661 402 654 398 Z M752 398 Q769 397 776 414 Q781 426 778 442 Q765 432 758 423 Q750 416 740 411 Q745 402 752 398 Z","upperBack":"M666 410 Q657 415 650 428 Q653 441 669 450 Q679 455 684 448 L681 427 Z M740 410 Q749 415 756 428 Q753 441 737 450 Q727 455 722 448 L725 427 Z","lats":"M652 438 Q663 454 679 453 L684 450 Q694 467 701 482 Q692 505 674 526 Q667 508 665 487 Q660 460 652 438 Z M754 438 Q743 454 727 453 L722 450 Q712 467 705 482 Q714 505 732 526 Q739 508 741 487 Q746 460 754 438 Z","lowerBack":"M702 482 Q690 512 675 528 L657 533 Q684 531 701 556 L701 487 Z M705 482 Q717 512 732 528 L750 533 Q723 531 706 556 L706 487 Z","triceps":"M756 435 L752 448 L752 465 L758 482 L764 494 L770 501 L773 497 L776 498 L778 493 L779 482 L777 464 L766 438 L762 435 Z M649 435 L643 435 L639 438 L627 464 L625 479 L627 498 L632 496 L634 501 L640 494 L652 465 L653 450 Z","forearms":"M624 494 Q614 501 608 520 Q601 552 595 581 L605 586 Q619 557 632 530 Q641 512 638 502 Q629 505 624 494 Z M781 494 Q791 501 797 520 Q804 552 810 581 L800 586 Q786 557 773 530 Q764 512 767 502 Q776 505 781 494 Z","glutes":"M660 530 Q647 536 641 558 Q634 579 637 600 Q648 616 671 613 Q692 613 701 600 L701 556 Q687 532 660 530 Z M747 530 Q760 536 766 558 Q773 579 770 600 Q759 616 736 613 Q715 613 706 600 L706 556 Q720 532 747 530 Z","hamstrings":"M641 611 Q634 634 644 665 Q652 689 661 713 Q668 721 679 718 Q691 688 698 650 L699 612 Q674 624 641 611 Z M766 611 Q773 634 763 665 Q755 689 746 713 Q739 721 728 718 Q716 688 709 650 L708 612 Q733 624 766 611 Z","calves":"M754 728 L752 730 L745 755 L741 753 L734 738 L731 735 L729 748 L723 773 L724 790 L730 804 L736 803 L742 795 L744 789 L746 789 L749 794 L758 801 L762 801 L765 796 L767 786 L767 764 L760 740 Z M655 727 L653 728 L647 742 L641 761 L640 782 L642 794 L646 801 L652 801 L660 794 L662 790 L664 790 L669 799 L676 805 L682 797 L685 784 L685 772 L678 735 L675 736 L667 755 L664 756 Z"}};
+var MM_FEMALE_CHEST="M333 413 L330 416 L329 444 L332 450 L348 458 L369 457 L375 447 L374 435 L378 429 L382 428 L379 423 L376 423 L362 414 L344 409 L342 412 Z M318 413 L311 413 L301 409 L284 416 L268 428 L275 434 L274 446 L276 452 L280 456 L289 459 L297 459 L304 456 L311 456 L319 449 L322 443 L321 417 Z";
 function femaleMuscleSvg(side,heat){
   var regs=MM_FEMALE_REG[side]||{},uid='female-mm-'+side+'-'+(++femaleMuscleSvg.serial),front=side==='front',viewX=front?195:574,imgX=front?195:314;
   var source='<image href="muscle-female-art.svg" x="'+imgX+'" y="278" width="520" height="632"/>';
-  var defs='<clipPath id="'+uid+'-frame"><rect x="'+viewX+'" y="278" width="258" height="632"/></clipPath>',layers='';
+  var defs='<clipPath id="'+uid+'-frame"><rect x="'+viewX+'" y="278" width="258" height="632"/></clipPath><clipPath id="'+uid+'-chest"><path d="'+MM_FEMALE_CHEST+'"/></clipPath>',layers='';
   for(var k in regs){
     var v=heat[k];if(v===undefined&&/^chest/.test(k))v=heat.chest;
     if(!(v>0))continue;
     var id=uid+'-'+k,t=mmRamp(heat.__cool?'#3f8ff0':mmHeatColor(v));
     defs+='<clipPath id="'+id+'-clip"><path d="'+regs[k]+'"/></clipPath><filter id="'+id+'-heat" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="table" tableValues="'+t[0]+'"/><feFuncG type="table" tableValues="'+t[1]+'"/><feFuncB type="table" tableValues="'+t[2]+'"/></feComponentTransfer></filter>';
-    layers+='<g data-muscle="'+k+'" clip-path="url(#'+id+'-clip)" filter="url(#'+id+'-heat)">'+source+'</g>';
+    var tinted='<g data-muscle="'+k+'" clip-path="url(#'+id+'-clip)" filter="url(#'+id+'-heat)">'+source+'</g>';layers+=front&&/^chest/.test(k)?'<g clip-path="url(#'+uid+'-chest)">'+tinted+'</g>':tinted;
   }
   return '<svg viewBox="'+viewX+' 278 258 632" role="img" aria-label="'+side+' female anatomical muscle map"><defs>'+defs+'</defs><g clip-path="url(#'+uid+'-frame)">'+source+'<g opacity=".8">'+layers+'</g></g></svg>';
 }
@@ -4106,13 +4081,28 @@ function showGymSplash(){
   document.body.classList.add('gs-running');
   var layer=h('div',{id:'gym-splash',role:'status','aria-label':'Gym Log'});
   var figure=h('div',{class:'gs-figure','aria-hidden':'true'});
-  var figureImage=h('img',{src:'muscle-front.png',alt:''});figure.appendChild(figureImage);
+  var figureImage=h('img',{alt:''});figure.appendChild(figureImage);
   var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.setAttribute('viewBox','0 0 322 812');
-  Object.keys(MM_REG.front).forEach(function(k){
-    var p=document.createElementNS('http://www.w3.org/2000/svg','path');
-    p.setAttribute('d',MM_REG.front[k]);p.setAttribute('fill',k==='chest'?'#d84c35':/shoulder|quad|lat|back/i.test(k)?'#ff912f':'#f5c34d');p.setAttribute('fill-opacity','.82');svg.appendChild(p);
-  });
+  var splashModel='';
+  function setSplashModel(model){
+    var female=model==='female';
+    splashModel=model;figure.classList.toggle('gs-female',female);
+    svg.setAttribute('viewBox',female?'195 278 258 632':'0 0 322 812');
+    svg.replaceChildren();
+    var ns='http://www.w3.org/2000/svg',regions=female?MM_FEMALE_REG.front:MM_REG.front;
+    if(female){
+      var defs=document.createElementNS(ns,'defs'),clip=document.createElementNS(ns,'clipPath'),outline=document.createElementNS(ns,'path');
+      clip.setAttribute('id','gs-female-chest');outline.setAttribute('d',MM_FEMALE_CHEST);clip.appendChild(outline);defs.appendChild(clip);svg.appendChild(defs);
+    }
+    Object.keys(regions).forEach(function(k){
+      var p=document.createElementNS(ns,'path');
+      p.setAttribute('d',regions[k]);p.setAttribute('fill',/^chest/.test(k)?'#d84c35':/shoulder|quad|lat|back/i.test(k)?'#ff912f':'#f5c34d');p.setAttribute('fill-opacity','.82');
+      if(female&&/^chest/.test(k))p.setAttribute('clip-path','url(#gs-female-chest)');
+      svg.appendChild(p);
+    });
+    figureImage.src=female?'muscle-female-front.svg':'muscle-front.png';
+  }
+  setSplashModel(selectedMuscleFigure());
   figure.appendChild(svg);figure.appendChild(h('div',{class:'gs-scan'}));
   layer.appendChild(figure);
   layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
@@ -4156,8 +4146,11 @@ function showGymSplash(){
     setTimeout(function(){
     function revealWhenReady(){
     if(updateReloading)return;
-    if(updatePending){setTimeout(revealWhenReady,100);return;}
-    loading.remove();if(failed)figure.style.display='none';
+    if(updatePending||(!ready&&Date.now()-loadingSince<15000)){setTimeout(revealWhenReady,100);return;}
+    var resolved=selectedMuscleFigure();
+    if(resolved!==splashModel){setSplashModel(resolved);failed=false;}
+    if(!figureImage.complete&&Date.now()-loadingSince<15000){setTimeout(revealWhenReady,80);return;}
+    loading.remove();if(failed||!figureImage.naturalWidth)figure.style.display='none';
     layer.classList.remove('gs-waiting');
     setTimeout(function(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
