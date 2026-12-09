@@ -190,7 +190,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-target-key{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin:0 0 8px;font-size:calc(11px + var(--text-increase, 0px))}
 .mmap-target-key span,.mmap-target-exercise{display:flex;align-items:center;gap:6px}
 .mmap-card{margin-top:14px;padding:14px 13px}
-.mmap-card h3{font-size:18px;margin:0 0 10px;color:var(--acc)}
+.mmap-card h3{font-size:calc(18px + var(--text-increase, 0px));margin:0 0 10px;color:var(--acc)}
 .mmap-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:calc(15px + var(--text-increase, 0px))}
 .mmap-row:last-child{border:0}
 .mmap-breakdown{border-bottom:1px solid var(--line)}
@@ -266,7 +266,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 }
 .home-title,.gs-brand{font-family:'Gerion',sans-serif;font-weight:400}
 /* Match all page headings to the Session Tracker format. */
-#app h1{color:var(--acc);font-size:34px;font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px;text-align:center}
+#app h1{color:var(--acc);font-size:calc(34px + var(--text-increase, 0px));font-weight:400;line-height:1.05;letter-spacing:-.01em;margin:4px 0 14px;text-align:center}
 .mmap-titlerow{flex-direction:column;align-items:stretch;gap:0}
 .mmap-titlerow .mmap-toggle{align-self:flex-end;margin-bottom:10px}
 /* Schedule navigation and bottom training action. */
@@ -647,9 +647,9 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
 
 #app .page-header-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);align-items:center;gap:5px;margin-bottom:14px;width:100%;flex:none}
-#app .page-header-row h1{font-size:clamp(19px,5.6vw,34px);margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
-#app h1.plan-heading-size{font-size:32px}
-#app .page-header-row h1.plan-heading-size{font-size:clamp(18px,5.2vw,32px)}
+#app .page-header-row h1{font-size:calc(clamp(19px,5.6vw,34px) + var(--text-increase, 0px));margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
+#app h1.plan-heading-size{font-size:calc(32px + var(--text-increase, 0px))}
+#app .page-header-row h1.plan-heading-size{font-size:calc(clamp(18px,5.2vw,32px) + var(--text-increase, 0px))}
 #app .page-header-row .back,#app .page-header-row .history-edit{position:static;justify-self:start;max-width:100%;width:auto;white-space:nowrap;padding:6px 8px;font-size:clamp(11px,3.3vw,16px)}
 #app .page-header-row .back:last-child,#app .page-header-row .history-edit{justify-self:end}
 #app .page-header-action{display:flex;justify-content:center;margin:0 0 12px;flex:none}
@@ -782,7 +782,7 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .preview-replace-row{cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;gap:12px}
 .preview-replace-row:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .preview-replace-dialog .card{box-sizing:border-box;max-height:85dvh;overflow:auto;border:2px solid var(--acc);padding:20px}
-.preview-replace-dialog h2{font-size:22px;line-height:1.25;margin:0 0 14px;overflow-wrap:anywhere}
+.preview-replace-dialog h2{font-size:calc(22px + var(--text-increase, 0px));line-height:1.25;margin:0 0 14px;overflow-wrap:anywhere}
 .preview-replace-dialog p{font-size:calc(18px + var(--text-increase, 0px));line-height:1.4;margin:0 0 14px;overflow-wrap:anywhere}
 .preview-replace-dialog .btn{font-size:calc(18px + var(--text-increase, 0px));line-height:1.25;min-height:48px;padding:10px 12px;white-space:normal;overflow-wrap:anywhere}
 .preview-replace-actions{display:flex;flex-direction:column;gap:10px}
@@ -837,7 +837,7 @@ html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 850ms 
   to{clip-path:polygon(0 0,0 0,0 0);transform:perspective(1800px) rotate3d(1,-1,0,14deg);filter:brightness(.78)}
 }
 @media(prefers-reduced-motion:reduce){html.theme-page-turn::view-transition-old(root){animation:none}}
-.appearance-section-title{font-size:20px;color:var(--acc);margin:0 0 12px}
+.appearance-section-title{font-size:calc(20px + var(--text-increase, 0px));color:var(--acc);margin:0 0 12px}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .settings-page>.seg .sg{min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -898,6 +898,10 @@ html[data-appearance] .training-recovery-switch.mmap-mode-switch.on{background:v
 html[data-appearance] .mmap-toggle:not(.on){background:var(--cardB);border-color:var(--acc);color:var(--txt)}
 html[data-appearance] .mmap-toggle.on{background:var(--cardB);border-color:var(--appearance-secondary,var(--line));color:var(--txt)}
 html[data-appearance] .btn.pri:not(:disabled),html[data-appearance] .subbtn.on:not(:disabled){background:var(--acc);border-color:var(--acc);color:var(--appearance-ink,var(--inp))}
+/* Theme-matched header glow and accessible heading sizing. */
+html[data-appearance] #app h1{ text-shadow:0 0 .09em color-mix(in srgb,var(--acc) 40%,transparent),0 0 .26em color-mix(in srgb,var(--acc) 24%,transparent),0 0 .45em color-mix(in srgb,var(--acc) 10%,transparent); }
+html[data-appearance] #app :is(h2,h3){text-shadow:0 0 .2em color-mix(in srgb,currentColor 18%,transparent);}
+html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
 </style>
 </head>
 <body>
@@ -3935,7 +3939,7 @@ function viewSettings(){
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
-    card.appendChild(fld('Text size',sizes,'Increase smaller text and labels without changing the main headings.'));
+    card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
     card.appendChild(h('p',{class:'small',text:'Example: Bench Press · 12 reps · 45 kg'}));
   }else{
     function dataTile(title,summary,label,dest){
