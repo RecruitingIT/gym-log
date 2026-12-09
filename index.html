@@ -2366,10 +2366,11 @@ function supersetTile(ses,key,u){
     table.querySelectorAll('[data-ss-load]').forEach(function(el){
       el.classList.toggle('incomplete-field',!validWeight(rows[Number(el.dataset.ssLoad)]));
     });
+    var allWeightsReady=rows.length>=2&&rows.every(validWeight);
     var cells=table.querySelectorAll('[data-ss-rep]');
     cells.forEach(function(el){
       var idx=Number(el.dataset.ssRep),row=rows[Number(el.dataset.ssRow)];
-      el.disabled=!validWeight(row)||(idx>0&&!roundComplete(idx-1));
+      el.disabled=!allWeightsReady||(idx>0&&!roundComplete(idx-1));
       el.classList.toggle('incomplete-field',!el.disabled&&!(Number.isInteger(Number(row.reps[idx]))&&Number(row.reps[idx])>0));
     });
     var n=completed();submit.hidden=!selectionDone();submit.disabled=!selectionDone()||!n||!!activeExercise(ses)||cardioIsActive(ses);
