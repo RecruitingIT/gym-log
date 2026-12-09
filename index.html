@@ -910,16 +910,18 @@ html[data-appearance="pink"]{--heading-glow-rgb:255,46,138}
 button.sg.text-size-choice,button.sg.rest-duration-choice,button.btn.rest-duration-choice{text-transform:none}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row h1{overflow-wrap:anywhere;text-wrap:balance;line-height:1.15}
 
-/* Page-specific information: a compact header control and an inline expanding panel. */
-#app .page-header-row .page-info-button{justify-self:end;display:grid;place-items:center;width:36px;height:36px;padding:0;box-sizing:border-box;border:1.5px solid var(--acc);border-radius:50%;background:var(--cardB);color:var(--acc);font:italic 700 25px/1 Georgia,'Times New Roman',serif;text-transform:none;cursor:pointer;transition:background .22s ease,color .22s ease,transform .22s ease}
-#app .page-header-row .page-info-button[aria-expanded="true"]{background:var(--acc);color:var(--appearance-ink,var(--g1))}
-#app .page-info-button:focus-visible{outline:2px solid var(--txt);outline-offset:3px}
-#app .page-help-panel{display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-5px);transform-origin:top right;transition:grid-template-rows .32s cubic-bezier(.22,.75,.25,1),opacity .24s ease,transform .32s ease,margin-bottom .32s ease;margin:0;flex:none;min-width:0}
-#app .page-help-panel.open{grid-template-rows:1fr;opacity:1;transform:translateY(0);margin-bottom:14px}
-#app .page-help-panel>.page-help-clip{min-height:0;overflow:hidden}
-#app .page-help-copy{border:1px solid var(--acc);border-radius:13px;background:linear-gradient(135deg,var(--cardA),var(--cardB));padding:13px 15px;color:var(--txt);font-size:calc(15px + var(--text-increase,0px));line-height:1.48;text-align:left;overflow-wrap:break-word}
+/* Page information stays above the page without changing its layout. */
+#app .page-header-row.has-page-help{position:relative;isolation:isolate;z-index:45;overflow:visible}
+#app .page-header-row .page-info-button{position:relative;z-index:2;justify-self:end;display:grid;place-items:center;width:48px;height:48px;padding:0;box-sizing:border-box;border:0;border-radius:50%;background:transparent;color:var(--acc);font:italic 700 25px/1 Georgia,'Times New Roman',serif;text-transform:none;cursor:pointer;touch-action:manipulation}
+#app .page-info-button>.page-info-symbol{display:grid;place-items:center;width:36px;height:36px;box-sizing:border-box;border:1.5px solid var(--acc);border-radius:50%;background:var(--cardB);color:var(--acc);pointer-events:none;transition:background .22s ease,color .22s ease}
+#app .page-info-button[aria-expanded="true"]>.page-info-symbol{background:var(--acc);color:var(--appearance-ink,var(--g1))}
+#app .page-info-button:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
+#app .page-help-panel{position:absolute;z-index:1;top:calc(100% + 4px);left:0;right:0;display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);transform-origin:top right;transition:grid-template-rows .32s cubic-bezier(.22,.75,.25,1),opacity .24s ease,transform .32s ease;pointer-events:none;margin:0;min-width:0}
+#app .page-help-panel.open{grid-template-rows:1fr;opacity:1;transform:translateY(0);pointer-events:auto}
+#app .page-help-panel>.page-help-clip{min-height:0;overflow:hidden;border-radius:13px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+#app .page-help-copy{box-sizing:border-box;border:1px solid var(--acc);border-radius:13px;background:linear-gradient(135deg,var(--cardA),var(--cardB));padding:13px 15px;color:var(--txt);font-size:calc(15px + var(--text-increase,0px));line-height:1.48;text-align:left;overflow-wrap:break-word;max-height:calc(100vh - 110px);max-height:calc(100dvh - var(--ios-content-top,env(safe-area-inset-top,0px)) - env(safe-area-inset-bottom,0px) - 76px);overflow-y:auto;overscroll-behavior:contain}
 #app .page-help-copy p{margin:0 0 10px}#app .page-help-copy p:last-child{margin-bottom:0}#app .page-help-copy strong{color:var(--acc);font-weight:600}
-@media(prefers-reduced-motion:reduce){#app .page-help-panel,#app .page-info-button{transition:none}}
+@media(prefers-reduced-motion:reduce){#app .page-help-panel,#app .page-info-symbol{transition:none}}
 </style>
 </head>
 <body>
@@ -4173,13 +4175,15 @@ var PAGE_HELP={
 };
 function addPageHelp(nav,key){
   var id='page-help-'+key;
-  var button=h('button',{type:'button',class:'page-info-button','aria-label':'Information about '+({plan:'Schedule',log:'Workout',muscle:'Gains'}[key]),'aria-controls':id,'aria-expanded':String(pageHelpOpen),text:'i'});
+  nav.classList.add('has-page-help');
+  var button=h('button',{type:'button',class:'page-info-button','aria-label':'Information about '+({plan:'Schedule',log:'Workout',muscle:'Gains'}[key]),'aria-controls':id,'aria-expanded':String(pageHelpOpen)},[h('span',{class:'page-info-symbol','aria-hidden':'true',text:'i'})]);
   var copy=h('div',{class:'page-help-copy'});
   PAGE_HELP[key].forEach(function(item){var p=h('p');if(item[0])p.appendChild(h('strong',{text:item[0]}));p.appendChild(document.createTextNode(item[1]));copy.appendChild(p);});
   var panel=h('div',{class:'page-help-panel'+(pageHelpOpen?' open':''),id:id,role:'region','aria-label':'Page information','aria-hidden':String(!pageHelpOpen)},[h('div',{class:'page-help-clip'},[copy])]);
   panel.inert=!pageHelpOpen;
   button.addEventListener('click',function(){pageHelpOpen=!pageHelpOpen;button.setAttribute('aria-expanded',String(pageHelpOpen));panel.setAttribute('aria-hidden',String(!pageHelpOpen));panel.inert=!pageHelpOpen;panel.classList.toggle('open',pageHelpOpen);});
-  nav.appendChild(button);nav.after(panel);
+  nav.appendChild(button);nav.appendChild(panel);
+  nav.addEventListener('keydown',function(e){if(e.key==='Escape'&&pageHelpOpen){e.preventDefault();button.click();button.focus({preventScroll:true});}});
 }
 
 function render(){
