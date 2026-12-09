@@ -197,6 +197,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-breakdown:last-child{border-bottom:0}
 .mmap-breakdown>summary>.mmap-row{border:0;box-sizing:border-box;min-height:36px;padding:8px 0;line-height:20px}
 .mmap-breakdown>summary::-webkit-details-marker{display:none}
+.mmap-breakdown>summary{scroll-margin-top:8px}.mmap-scroll-space{height:0;flex:none;pointer-events:none;overflow-anchor:none}
 .mmap-level{box-sizing:border-box;min-width:58px;text-align:center;color:#160e09;font-size:calc(11px + var(--text-increase, 0px));line-height:14px;font-weight:700;padding:2px 7px;border-radius:12px}
 .mmap-level.low{background:#f4d34e}.mmap-level.medium{background:#f47a2a;color:#fff}.mmap-level.high{background:#c92f3c;color:#fff}
 .mmap-note{font-size:calc(15px + var(--text-increase, 0px));color:var(--mut);font-style:italic;margin:12px 4px}
@@ -3087,7 +3088,36 @@ function appendMuscleExerciseOptions(details,key,showRoles){
   matches.forEach(function(e){details.appendChild(h('div',{class:'small mmap-target-exercise',style:'padding:5px 16px;display:flex;align-items:center;gap:8px'},[h('i',{class:'mmap-target-dot'+(e.rank===0?'':' secondary'),'aria-label':e.rank===0?'Primary':'Secondary',role:'img'}),h('span',{text:exerciseDisplayName(e.name)})]));});
 }
 function muscleOptionsRow(row,key){var d=h('details',{class:'mmap-breakdown'}),s=h('summary',{style:'list-style:none;cursor:pointer'});s.appendChild(row);d.appendChild(s);appendMuscleExerciseOptions(d,key,true);return d;}
-function singleOpenMuscleDetails(container){container.addEventListener('toggle',function(e){var opened=e.target;if(opened.tagName!=='DETAILS'||!opened.open||!opened.classList.contains('mmap-breakdown'))return;container.querySelectorAll('details.mmap-breakdown').forEach(function(d){if(d!==opened)d.open=false;});},true);}
+function singleOpenMuscleDetails(container){
+  if(container.dataset.muscleDetailsBound==='yes')return;
+  container.dataset.muscleDetailsBound='yes';
+  var frame=0;
+  function spacerHost(){return container.closest('.muscle-map-page')||container;}
+  container.addEventListener('toggle',function(e){
+    var opened=e.target;
+    if(opened.tagName!=='DETAILS'||!opened.classList.contains('mmap-breakdown'))return;
+    if(!opened.open){
+      if(!container.querySelector('details.mmap-breakdown[open]')){
+        cancelAnimationFrame(frame);
+        var old=spacerHost().querySelector('.mmap-scroll-space');if(old)old.remove();
+      }
+      return;
+    }
+    container.querySelectorAll('details.mmap-breakdown').forEach(function(d){if(d!==opened)d.open=false;});
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(function(){
+      if(!opened.isConnected||!opened.open)return;
+      var heading=opened.querySelector('summary');if(!heading)return;
+      var host=spacerHost(),space=host.querySelector('.mmap-scroll-space');
+      if(!space){space=h('div',{class:'mmap-scroll-space','aria-hidden':'true'});host.appendChild(space);}
+      var scroller=document.scrollingElement||document.documentElement;
+      var existing=space.getBoundingClientRect().height;
+      var needed=Math.max(0,Math.ceil(heading.getBoundingClientRect().top+window.scrollY-(scroller.scrollHeight-scroller.clientHeight)+2));
+      space.style.height=(existing+needed)+'px';
+      heading.scrollIntoView({block:'start',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    });
+  },true);
+}
 function projectedMuscleMap(plan){
   var scores={}, days={}, heat={}, exerciseBreakdown=new Map(), names=[['chestUpper','Upper chest'],['chestMid','Mid chest'],['chestLower','Lower chest'],['chestInner','Inner chest (estimated)'],['shoulders','Shoulders'],['triceps','Triceps'],['biceps','Biceps'],['upperBack','Upper back'],['lats','Lats'],['traps','Traps'],['rearDelts','Rear delts'],['abs','Abdominals'],['obliques','Obliques'],['quads','Quadriceps'],['hamstrings','Hamstrings'],['glutes','Glutes'],['calves','Calves'],['lowerBack','Lower back'],['forearms','Forearms']];
   DAYS.forEach(function(day){planMuscleExercises(plan[day].ex).forEach(function(ex){muscleTargets(ex[0],muscleGroup(ex[0]),ex[4]).forEach(function(target,i){(target==='chest'?['chestUpper','chestMid','chestLower','chestInner']:[target]).forEach(function(m){scores[m]=(scores[m]||0)+Number(ex[1])*(i===0?1:.5);(days[m]||(days[m]=new Set())).add(day);if(!exerciseBreakdown.has(m))exerciseBreakdown.set(m,new Map());var byExercise=exerciseBreakdown.get(m);byExercise.set(ex[0],(byExercise.get(ex[0])||0)+Number(ex[1]));});});});});
@@ -3886,6 +3916,7 @@ function viewMuscleMap(){
         window.scrollTo({top:0,left:0,behavior:'instant'});
         muscleUnworked=nextUnworked;
         var fresh=viewMuscleMap();
+        var space=root.querySelector('.mmap-scroll-space');if(space)space.remove();
         var oldPanels=root.querySelector('.mmap-views'),newPanels=fresh.querySelector('.mmap-views');
         if(oldPanels&&newPanels)oldPanels.replaceWith(newPanels);
         ['.mmap-card','.mmap-note'].forEach(function(selector){
