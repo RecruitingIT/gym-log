@@ -344,8 +344,16 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 @keyframes restBorderBurst{0%{box-shadow:0 0 0 0 #ff9d20}30%{box-shadow:0 0 22px 9px #ffbd59,0 0 55px 24px #ff8900cc,0 0 110px 45px #ff760088}100%{box-shadow:0 0 32px 12px #ff9d2000,0 0 100px 50px #ff760000}}
 @media(prefers-reduced-motion:reduce){.rest-completion-glow,.rest.rest-finished{animation:none}.rest-completion-glow{opacity:.35}}
 .rest #restT{font-size:clamp(44px,12vw,76px)}
-.rest.rest-top,.rest-change.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
-.rest-change{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;white-space:nowrap;outline:2px solid var(--acc);outline-offset:-2px;background:var(--acc);color:#251603}
+.rest.rest-top,.rest-controls.rest-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+.rest-controls{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;width:min(92vw,520px);display:flex;align-items:center;justify-content:center;gap:8px}
+.rest-controls .rest-change{flex:1;min-width:0;min-height:44px;padding:8px 10px;line-height:1.15;white-space:normal;border:2px solid var(--acc);background:var(--acc);color:#251603;font-size:16px}
+.rest-mute-switch{flex:none;display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:44px;padding:6px 9px;border:2px solid var(--line);border-radius:24px;background:var(--cardB);color:#fff;font:400 16px Alatsi,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:inset 0 2px 5px #0004}
+.rest-mute-switch.on{background:var(--acc);border-color:var(--acc);color:#251603}
+.rest-mute-track{position:relative;width:38px;height:22px;flex:none;border-radius:20px;background:var(--inp);box-shadow:inset 0 2px 4px #0005}
+.rest-mute-track:after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.25,1.35,.5,1)}
+.rest-mute-switch.on .rest-mute-track:after{transform:translateX(16px)}
+.rest-mute-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line);font-size:16px}
+@media(prefers-reduced-motion:reduce){.rest-mute-track:after{transition:none}}
 .btn.add-ex-secondary{background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1px solid #FAA944;color:var(--txt)}
 .card.done{background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 82%,#000),color-mix(in srgb,var(--cardB) 82%,#000))}
 .session-between>.exercise-ready{border-color:color-mix(in srgb,var(--acc) 30%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 94%,var(--acc)),var(--cardB))}
@@ -777,7 +785,7 @@ var EX_FAMILIES={"Chest":{"Bench Press":["Bench press","Incline barbell press","
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
 function cardioDisplayName(n){return n==='Rowing'?'Rowing Machine':n==='Stair master'?'Stair Master':n;}
 function exerciseDisplayName(n){var labels={'Deadlift':'Barbell Deadlift','Romanian deadlift':'Barbell Romanian Deadlift','Incline barbell press':'Incline Bench Press','Shrugs':'Dumbbell Shrugs','Lateral raise':'Dumbbell Lateral Raise','Triceps pushdown':'Triceps Pushdown','Overhead triceps extension':'Dumbbell Overhead Triceps Extension','Leg curl':'Seated Leg Curl'};if(labels[n])return labels[n];return n.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});}
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,restMuted:false,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true};
 var SCHEMES={
  coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -856,7 +864,7 @@ function conv(v,from,to){
 
 /* ---------- rest timer ---------- */
 var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0,restWarningPlayed=false;
-var restAudioContext=null;
+var restAudioContext=null,restAudioBus=null;
 function unlockRestAudio(){
   try{
     var AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -875,7 +883,8 @@ function playRestTone(ctx,at,duration,low,high){
   gain.gain.exponentialRampToValueAtTime(0.52,at+0.018);
   gain.gain.setValueAtTime(0.52,at+Math.max(0.025,duration-0.045));
   gain.gain.exponentialRampToValueAtTime(0.0001,at+duration);
-  gain.connect(ctx.destination);
+  if(!restAudioBus){restAudioBus=ctx.createGain();restAudioBus.gain.value=S.settings.restMuted?0:1;restAudioBus.connect(ctx.destination);}
+  gain.connect(restAudioBus);
   [low,high].forEach(function(frequency,i){
     var osc=ctx.createOscillator(),mix=ctx.createGain();
     osc.type=i===0?'square':'sine';
@@ -886,6 +895,7 @@ function playRestTone(ctx,at,duration,low,high){
   });
 }
 function playRestWarningBeeps(){
+  if(S.settings.restMuted)return;
   try{
     if(!restAudioContext||restAudioContext.state!=='running')return;
     var ctx=restAudioContext,now=ctx.currentTime+0.02;
@@ -895,6 +905,7 @@ function playRestWarningBeeps(){
   }catch(e){}
 }
 function playRestCompleteBeeps(){
+  if(S.settings.restMuted)return;
   try{
     if(!restAudioContext||restAudioContext.state!=='running')return;
     var ctx=restAudioContext,now=ctx.currentTime+0.02;
@@ -903,25 +914,42 @@ function playRestCompleteBeeps(){
     });
   }catch(e){}
 }
-var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration',style:'display:none'});
-document.body.appendChild(restChange);
+function syncRestMute(){
+  var muted=!!S.settings.restMuted;
+  if(restAudioBus&&restAudioContext){restAudioBus.gain.setValueAtTime(muted?0:1,restAudioContext.currentTime);}
+  document.querySelectorAll('.rest-mute-switch').forEach(function(button){
+    button.classList.toggle('on',muted);button.setAttribute('aria-checked',String(muted));
+    button.querySelector('.rest-mute-label').textContent=muted?'Muted':'Sound on';
+  });
+}
+function makeRestMuteSwitch(){
+  var muted=!!S.settings.restMuted;
+  return h('button',{type:'button',class:'rest-mute-switch'+(muted?' on':''),role:'switch','aria-label':'Mute rest timer beeps','aria-checked':String(muted),onclick:function(){
+    S.settings.restMuted=!S.settings.restMuted;
+    lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();syncRestMute();
+    if(!S.settings.restMuted)unlockRestAudio();
+  }},[h('span',{class:'rest-mute-label',text:muted?'Muted':'Sound on'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
+}
+var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
+var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
+document.body.appendChild(restControls);
 function positionRest(){
   var el=document.getElementById('rest'),active=document.querySelector('.active-exercise'),top=false;
   if(active){var r=active.getBoundingClientRect();top=r.top>window.innerHeight-r.bottom;}
-  el.classList.toggle('rest-top',top);restChange.classList.toggle('rest-top',!top);
+  el.classList.toggle('rest-top',top);restControls.classList.toggle('rest-top',!top);
 }
 var restGlowOverlay=document.createElement('div');
 restGlowOverlay.className='rest-completion-glow';
 restGlowOverlay.style.display='none';
 document.body.appendChild(restGlowOverlay);
 var restFinishTimeout=null,restOnClose=null;
-function stopRest(){var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restChange.style.display='none';if(onClose)onClose();}
+function stopRest(){var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';if(onClose)onClose();}
 function startRest(onClose){
   restOnClose=typeof onClose==='function'?onClose:null;
   restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;
-  var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';restChange.style.display='block';
+  var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';syncRestMute();restControls.style.display='flex';
   restAlarm=setTimeout(updRest,restTotal);updRest();
 }
 function updRest(){
@@ -3552,6 +3580,7 @@ function viewSettings(){
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
     card.appendChild(fld('Rest timer after each set',seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();})));
+    card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
   }else{
     function dataTile(title,summary,label,dest){
       var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
@@ -3657,6 +3686,7 @@ window.addEventListener('resize',balanceHomeTitle);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(balanceHomeTitle);
 var homeLoginGlow=false;
 function render(){
+  syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
   var y=window.scrollY;
