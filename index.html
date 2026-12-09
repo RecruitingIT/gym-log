@@ -2907,7 +2907,6 @@ function viewLog(){
   if((ses.unit||'kg')!==u){ses.exercises.forEach(function(e){(e.sets||[]).forEach(function(x){if(x.w)x.w=conv(x.w,ses.unit||'kg',u);});});ses.unit=u;saveSession(key);}
   var root=h('div',{class:'ctr adhoc-workout'});
   root.appendChild(h('h1',{class:'bigh',text:'WORKOUT TRACKER'}));
-  root.appendChild(h('div',{class:'sub',text:'Ad-hoc workout · independent of your schedule'}));
   if(ses.separateCardio&&!cardiosOf(ses).length){ses.separateCardio=false;ses.cardioChoice='';ses.cardioStarted=false;ses.cardioDone=false;ses.cardioRemoved=false;saveSession(key);}
   if(ses.separateCardio)separateCardioTiles(root,ses,key,tk);else root.appendChild(logCardioTile(ses,key,tk));
   appendSessionSupersets(root,ses,key,tk,u,null,ses.plannedSupersets||[]);focusActiveExercise(root,ses);
