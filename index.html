@@ -2098,7 +2098,7 @@ function submitSessionButton(root,ses,key,day){
 
 document.addEventListener('click',function(e){
   if((tab!=='today'&&tab!=='log')||!ready||!app.contains(e.target)||e.target.closest('.active-exercise'))return;
-  var tk=todayKey(),ak=tk+'-adhoc';if(!S.sessions[ak]&&S.sessions[tk]&&isAdHoc(S.sessions[tk])&&!S.sessions[tk].deleted&&!S.sessions[tk].sessionSubmitted)ak=tk;var g=tab==='today'?getSession(tk,todayDay()):{key:ak,ses:S.sessions[ak]};if(!g.ses)return;var ex=activeExercise(g.ses);
+  var tk=todayKey(),ak=activeAdhocKey();var g=tab==='today'?getSession(tk,todayDay()):{key:ak,ses:S.sessions[ak]};if(!g.ses)return;var ex=activeExercise(g.ses);
   if(!ex||!ex.sets.length||ex.sets.some(function(x){return x.ok!==false||String(x.w??'').trim()!==''||String(x.r??'').trim()!==''||Number(x.e)>0;}))return;
   ex.sets=[];ex.active=false;saveSession(g.key);stopRest();
   e.preventDefault();e.stopPropagation();render();
@@ -2347,9 +2347,24 @@ function logCardioTile(ses,key,tk){
   }
   return c;
 }
+function activeAdhocKey(){
+  var tk=todayKey(),key=tk+'-adhoc',today=S.sessions[key];
+  if(!today&&S.sessions[tk]&&isAdHoc(S.sessions[tk])&&!S.sessions[tk].deleted&&!S.sessions[tk].sessionSubmitted)key=tk;
+  var current=S.sessions[key];
+  // Keep an unfinished workout on its original date when midnight passes.
+  // Never replace a workout that already contains entries for the new day.
+  function hasProgress(s){return !!(s&&!s.deleted&&!s.sessionSubmitted&&isAdHoc(s)&&(
+    (s.exercises||[]).some(function(e){return (e.sets||[]).some(function(x){return x.w!==''&&x.w!=null||x.r!==''&&x.r!=null||x.e>0;})||e.done;})||
+    (s.superset&&s.superset.exercises&&s.superset.exercises.some(function(e){return e.name||e.weight||e.reps&&e.reps.some(Boolean);}))||
+    (s.cardios||[]).some(function(c){return c.min||c.dist||c.steps||c.done;}))); }
+  if(hasProgress(current))return key;
+  var yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  var yk=yesterday.toLocaleDateString('en-CA');
+  for(var candidate of [yk+'-adhoc',yk]){if(hasProgress(S.sessions[candidate]))return candidate;}
+  return key;
+}
 function viewLog(){
-  var tk=todayKey(), td=todayDay(), u=U(), now=new Date(), key=tk+'-adhoc';
-  if(!S.sessions[key]&&S.sessions[tk]&&isAdHoc(S.sessions[tk])&&!S.sessions[tk].deleted&&!S.sessions[tk].sessionSubmitted)key=tk;
+  var tk=todayKey(), td=todayDay(), u=U(), now=new Date(), key=activeAdhocKey();
   if(!S.sessions[key]||S.sessions[key].deleted)S.sessions[key]={source:'adhoc',day:td,date:tk,title:'Session',unit:u,cardios:[],note:'',exercises:[]};
   var ses=S.sessions[key];ses.source='adhoc';
   if(!ses.exercises)ses.exercises=[];
