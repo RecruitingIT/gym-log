@@ -799,11 +799,29 @@ html[data-appearance="electric"] .rest{background:linear-gradient(145deg,var(--c
 html[data-appearance="electric"] .rest::before{background:linear-gradient(115deg,#759B19,#9BC42D,#C3F53A,#DDFB83);box-shadow:none;filter:none}
 html[data-appearance="electric"] .rest #restT,html[data-appearance="electric"] .rest #restL,html[data-appearance="electric"] .rest button{color:var(--g1);text-shadow:0 0 5px #F4F2F6}
 html[data-appearance="electric"] .training-build-spinner{background:conic-gradient(transparent 0deg,transparent 125deg,#C3F53A22 165deg,#C3F53A55 205deg,#9BC42D 245deg,#C3F53A 287deg,#DDFB83 323deg,transparent 360deg);filter:none}
-.appearance-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+/* Hot Pink: near-black surfaces, warm white text and a restrained pink halo. */
+html[data-appearance="pink"]{--appearance-accent:#FF2E8A;--appearance-accent-dark:#D92170;--appearance-accent-soft:#FF92C2;--appearance-base:#020106;--appearance-base-dark:#120D15;--appearance-card:#29222D;--appearance-card-dark:#19141D;--appearance-ink:#120D15;--appearance-text:#F2EFEA;--appearance-line:#645766;--appearance-secondary:#C6BBC5;--appearance-muted:#C6BBC5}
+html[data-appearance="pink"] body::before{background:linear-gradient(165deg,var(--g0),var(--g1))}
+html[data-appearance="pink"] .home-title{color:var(--txt)}
+html[data-appearance="pink"] .home-title>div:first-child{color:var(--acc)}
+html[data-appearance="pink"] .home-title>div:first-child,html[data-appearance="pink"] .gs-gym,html[data-appearance="pink"] .registration-welcome .welcome-brand>div:first-child,html[data-appearance="pink"] #app h1{text-shadow:0 0 0.065em rgba(255,46,138,.22),0 0 0.19em rgba(255,46,138,.13),0 0 0.36em rgba(255,46,138,.07)}
+html[data-appearance="pink"] .home-grid .c1,html[data-appearance="pink"] .home-grid .c2,html[data-appearance="pink"] .home-grid .c3{background:linear-gradient(135deg,var(--cardA),var(--cardB))}
+html[data-appearance="pink"] .home-grid .wide,html[data-appearance="pink"] .btn.pri,html[data-appearance="pink"] .sg.on,html[data-appearance="pink"] .subbtn.on,html[data-appearance="pink"] .dayban,html[data-appearance="pink"] .cog{background:var(--acc);color:var(--g1);border-color:var(--acc)}
+html[data-appearance="pink"] .dtxt .df,html[data-appearance="pink"] .dtxt .dd,html[data-appearance="pink"] .btn.pri .alb{color:var(--g1)}
+html[data-appearance="pink"] .rest{background:linear-gradient(145deg,var(--cardA),var(--g1))}
+html[data-appearance="pink"] .rest::before{background:linear-gradient(115deg,#E32579,#D92170,#FF2E8A,#FF92C2);box-shadow:none;filter:none}
+html[data-appearance="pink"] .rest #restT,html[data-appearance="pink"] .rest #restL,html[data-appearance="pink"] .rest button{color:var(--g1);text-shadow:0 0 5px #F2EFEA}
+html[data-appearance="pink"] .training-build-spinner{background:conic-gradient(transparent 0deg,transparent 125deg,#FF2E8A22 165deg,#FF2E8A55 205deg,#D92170 245deg,#FF2E8A 287deg,#FF92C2 323deg,transparent 360deg);filter:none}
+html[data-appearance="pink"] .btn.pri.adhoc-add-ex-primary,html[data-appearance="pink"] .adhoc-workout .btn.adhoc-next-start{color:#020106;background:var(--acc)}
+html[data-appearance="pink"] .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column::before{background:rgba(255,46,138,.4)}
+html[data-appearance="pink"] .schedule-day .dot{background:#02010655}
+
+.appearance-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:350px){.appearance-choices{grid-template-columns:repeat(2,minmax(0,1fr))}.appearance-choice:last-child{grid-column:1/-1}}
 .appearance-choice{background:var(--cardB);border:1px solid var(--line);border-radius:12px;color:var(--txt);font:inherit;padding:12px 8px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
 .appearance-choice[aria-pressed="true"]{border:2px solid var(--acc)}
 .appearance-swatches{display:flex;gap:5px;justify-content:center}
-.appearance-swatches i{width:22px;height:22px;border-radius:50%;border:1px solid #ffffff55}
+.appearance-swatches i{width:clamp(15px,5vw,22px);height:clamp(15px,5vw,22px);border-radius:50%;border:1px solid #ffffff55}
 .appearance-section-title{font-size:20px;color:var(--acc);margin:0 0 12px}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -891,11 +909,11 @@ function hex2rgb(x){x=x.replace('#','');return [parseInt(x.slice(0,2),16),parseI
 function mix(a,b,t){var p=hex2rgb(a),q=hex2rgb(b);return '#'+[0,1,2].map(function(i){var v=Math.round(p[i]+(q[i]-p[i])*t);return ('0'+Math.max(0,Math.min(255,v)).toString(16)).slice(-2);}).join('');}
 function rgba(x,a){return 'rgba('+hex2rgb(x).join(',')+','+a+')';}
 var webAppearance={theme:'classic',textSize:'standard'};
-try{var storedAppearance=JSON.parse(localStorage.getItem('gym-web-appearance')||'null');if(storedAppearance){if(storedAppearance.theme==='electric')webAppearance.theme='electric';if(['large','extra-large'].includes(storedAppearance.textSize))webAppearance.textSize=storedAppearance.textSize;}}catch(e){}
+try{var storedAppearance=JSON.parse(localStorage.getItem('gym-web-appearance')||'null');if(storedAppearance){if(['electric','pink'].includes(storedAppearance.theme))webAppearance.theme=storedAppearance.theme;if(['large','extra-large'].includes(storedAppearance.textSize))webAppearance.textSize=storedAppearance.textSize;}}catch(e){}
 function saveWebAppearance(){try{localStorage.setItem('gym-web-appearance',JSON.stringify(webAppearance));}catch(e){}applyScheme();render();}
 function applyScheme(){
-  var electric=webAppearance.theme==='electric';
-  var c=electric?{g0:'#3F066D',g1:'#260441',acc:'#C3F53A',accD:'#C3F53A'}:SCHEMES.coffee;
+  var electric=webAppearance.theme==='electric',pink=webAppearance.theme==='pink';
+  var c=electric?{g0:'#3F066D',g1:'#260441',acc:'#C3F53A',accD:'#C3F53A'}:pink?{g0:'#020106',g1:'#120D15',acc:'#FF2E8A',accD:'#FF2E8A'}:SCHEMES.coffee;
   document.documentElement.dataset.appearance=webAppearance.theme;
   document.documentElement.dataset.textSize=webAppearance.textSize;
   var v={g0:c.g0,g1:c.g1,acc:c.acc,accD:c.accD,
@@ -907,6 +925,7 @@ function applyScheme(){
   document.documentElement.classList.toggle('blue-snow',snow);
   if(snow)Object.assign(v,{cardA:'#305584',cardB:'#203F6C',inp:'#19365D',line:'#6482A7',txt:'#DCE6F1',mut:'#B9CCE1',acc2:'#FAA944',peach:'#24497C',ab3a:'#305584',ab3b:'#203F6C',btnA:'#305584',eff:'#305584',txtA:'rgba(220,230,241,.3)',g0a:'rgba(36,73,124,.4)'});
   if(electric)Object.assign(v,{cardA:'#542380',cardB:'#35105A',inp:'#260441',line:'#9878B6',txt:'#F4F2F6',mut:'#D8C7EA',acc2:'#C3F53A',peach:'#260441',ab3a:'#542380',ab3b:'#35105A',btnA:'#542380',eff:'#542380',txtA:'rgba(244,242,246,.3)',g0a:'rgba(38,4,65,.4)'});
+  if(pink)Object.assign(v,{cardA:'#29222D',cardB:'#19141D',inp:'#120D15',line:'#645766',txt:'#F2EFEA',mut:'#C6BBC5',acc2:'#FF2E8A',peach:'#120D15',ab3a:'#29222D',ab3b:'#19141D',btnA:'#29222D',eff:'#29222D',txtA:'rgba(242,239,234,.3)',g0a:'rgba(2,1,6,.4)'});
   var st=document.documentElement.style;for(var k in v)st.setProperty('--'+k,v[k]);
   var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c.g0);
 }
@@ -2760,7 +2779,7 @@ var TRAIN_GROUPS={
 function workoutTiming(p,onChange){
   var total=p.duration==null?60:p.duration, cardio=p.cardioMinutes==null?20:p.cardioMinutes;
   var label=h('div',{class:'row timing-label'}), split=h('input',{type:'range',min:0,max:total,step:0.1,value:cardio,'aria-label':'Cardio minutes'});
-  function paint(){label.textContent='';label.appendChild(h('span',{text:'Cardio '+(Math.round(cardio/5)*5)+' min'}));label.appendChild(h('span',{text:'Weights '+(total-Math.round(cardio/5)*5)+' min'}));split.max=total;split.value=cardio;split.style.setProperty('--split',(100*cardio/total)+'%');var bias=total?Math.pow(Math.abs(2*cardio/total-1),0.55):0;var dark=webAppearance.theme==='electric'?'#759B19':'#BD590D',light=webAppearance.theme==='electric'?'#C3F53A':'#FAA944';var mix=function(a,b,t){var x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);return '#'+[16,8,0].map(function(s){return Math.round(((x>>s)&255)*(1-t)+((y>>s)&255)*t).toString(16).padStart(2,'0');}).join('');};var cardioColor=mix(light,dark,cardio>total/2?bias:0),weightsColor=mix(light,dark,cardio<total/2?bias:0);split.style.setProperty('--cardio-orange',cardioColor);split.style.setProperty('--weights-orange',weightsColor);label.style.setProperty('--cardio-orange',cardioColor);label.style.setProperty('--weights-orange',weightsColor);}
+  function paint(){label.textContent='';label.appendChild(h('span',{text:'Cardio '+(Math.round(cardio/5)*5)+' min'}));label.appendChild(h('span',{text:'Weights '+(total-Math.round(cardio/5)*5)+' min'}));split.max=total;split.value=cardio;split.style.setProperty('--split',(100*cardio/total)+'%');var bias=total?Math.pow(Math.abs(2*cardio/total-1),0.55):0;var dark=webAppearance.theme==='electric'?'#759B19':webAppearance.theme==='pink'?'#D92170':'#BD590D',light=webAppearance.theme==='electric'?'#C3F53A':webAppearance.theme==='pink'?'#FF2E8A':'#FAA944';var mix=function(a,b,t){var x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);return '#'+[16,8,0].map(function(s){return Math.round(((x>>s)&255)*(1-t)+((y>>s)&255)*t).toString(16).padStart(2,'0');}).join('');};var cardioColor=mix(light,dark,cardio>total/2?bias:0),weightsColor=mix(light,dark,cardio<total/2?bias:0);split.style.setProperty('--cardio-orange',cardioColor);split.style.setProperty('--weights-orange',weightsColor);label.style.setProperty('--cardio-orange',cardioColor);label.style.setProperty('--weights-orange',weightsColor);}
   var choices=seg([['30','30 min'],['45','45 min'],['60','60 min'],['90','90 min']],String(total),function(v){cardio=Math.min(+v,Math.round(cardio/total*(+v)/5)*5);total=+v;onChange(total,cardio);});
   split.addEventListener('input',function(){cardio=+split.value;paint();});split.addEventListener('change',function(){cardio=Math.max(0,Math.min(total,Math.round(cardio/5)*5));paint();onChange(total,cardio);});paint();
   return h('div',{class:'workout-timing'},[fld('Workout duration',choices),fld('Cardio / Weights split',h('div',{},[label,split]))]);
@@ -3776,7 +3795,7 @@ function viewSettings(){
   }else if(setTab==='appearance'){
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
-    [['classic','Classic',['#24497C','#FAA944','#DCE6F1']],['electric','Electric',['#3F066D','#C3F53A','#F4F2F6']]].forEach(function(option){
+    [['classic','Classic',['#24497C','#FAA944','#DCE6F1']],['electric','Electric',['#3F066D','#C3F53A','#F4F2F6']],['pink','Hot Pink',['#020106','#FF2E8A','#F2EFEA']]].forEach(function(option){
       var swatches=h('span',{class:'appearance-swatches','aria-hidden':'true'});
       option[2].forEach(function(colour){swatches.appendChild(h('i',{style:'background:'+colour}));});
       choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){webAppearance.theme=option[0];saveWebAppearance();}},[swatches,h('span',{text:option[1]})]));
