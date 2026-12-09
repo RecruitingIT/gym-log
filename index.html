@@ -871,11 +871,11 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>
  html:is([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg:nth-child(n){grid-column:auto}
 }
 /* Extra Large: a compact two-line switch leaves the wider action on one line. */
-html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:clamp(118px,37%,148px) minmax(0,1fr);gap:8px;container-type:inline-size}
+html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:clamp(114px,35%,140px) minmax(0,1fr);gap:8px;container-type:inline-size}
 html[data-text-size="extra-large"] .schedule-mode-switch{height:58px;min-height:58px;font-size:clamp(15px,4.3vw,19px)}
 html[data-text-size="extra-large"] .schedule-mode-switch::after{top:calc(50% - 15px)}
 html[data-text-size="extra-large"] .schedule-mode-switch span{white-space:normal;overflow-wrap:normal;line-height:1.1}
-html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact) .training-action{font-size:clamp(15px,5vw,22px)!important;font-size:clamp(15px,5.6cqw,22px)!important;white-space:nowrap;padding-inline:4px;min-height:58px;letter-spacing:-.15px}
+html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact) .training-action{font-size:clamp(16px,5.6vw,26px)!important;font-size:clamp(16px,calc((100cqw - clamp(114px,35cqw,140px) - 16px)/9.5),26px)!important;white-space:nowrap;padding-inline:4px;min-height:58px;letter-spacing:-.15px}
 @media(max-width:300px){
  html[data-text-size="extra-large"] .schedule-page .schedule-mode-actions:not(.intact){grid-template-columns:1fr}
 }
