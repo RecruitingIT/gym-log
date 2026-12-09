@@ -1389,7 +1389,7 @@ function exPicker(onPick,workout){
   n.appendChild(h('option',{value:'',text:'Weights'}));
   exOptions(n);
   if(workout){Array.from(n.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});Array.from(n.options).forEach(function(o){if(CARDIO.some(function(x){return cardioDisplayName(x).toLowerCase()===o.textContent.toLowerCase();})||o.value.toLowerCase()==='cardio')o.remove();});}
-  if(workout)n.appendChild(h('option',{value:'__superset',text:'-SUPERSET-'}));
+  if(workout)n.appendChild(h('option',{value:'__superset',text:'-- SUPERSET --'}));
   n.appendChild(h('option',{value:'__other',text:'Other (custom)'}));
   var trigger=h('button',{class:'sel',type:'button',text:'Weights','aria-haspopup':'dialog','aria-expanded':'false',style:'width:100%;text-align:center;cursor:pointer'});
   var cust=h('input',{type:'text',placeholder:'Exercise name',style:'text-align:left;margin-top:6px;display:none'});
