@@ -2278,7 +2278,7 @@ function supersetTile(ses,key,u){
   }
   function paint(){
     table.replaceChildren();
-    table.appendChild(h('div',{class:'superset-row superset-input-head'},[h('div',{}),h('div',{class:'superset-col-head',text:'KGs'}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
+    table.appendChild(h('div',{class:'superset-row superset-input-head'},[h('div',{}),h('div',{}),h('div',{class:'superset-col-head',text:'R1'}),h('div',{class:'superset-col-head',text:'R2'}),h('div',{class:'superset-col-head',text:'R3'})]));
 
     rows.forEach(function(row,i){
       row.reps=row.reps||['','',''];
@@ -2330,7 +2330,7 @@ function supersetTile(ses,key,u){
         });
         return btn;
       }
-      line.appendChild(supersetNumberButton(row.weight,'Load','load',0));
+      line.appendChild(supersetNumberButton(row.weight,u==='kg'?'KG':'Lbs','load',0));
       for(var j=0;j<3;j++)line.appendChild(supersetNumberButton(row.reps[j],'—','reps',j));
       table.appendChild(line);
     });
