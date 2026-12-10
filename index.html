@@ -3585,14 +3585,10 @@ function viewPlan(){
     var editing=manualDay||scheduleEditDay===d;
     var p=planFor(d), card=h('div',{class:'card schedule-workout'+(editing?' editing':'')+(manualDay?' manual-schedule':'')});if(!S.plan[d])S.plan[d]=clone(p);
     var hasWorkout=p.ex.length>0||p.cardioMinutes>0;
-    var title=h('input',{type:'text',value:p.title,style:'font-weight:650;text-align:left;margin-bottom:6px'});
-    title.readOnly=!editing;
-    title.addEventListener('change',function(){S.plan[d].title=title.value;savePlan();});
     var showTitle=DAYS.some(function(day){var baseline=implementedPlan()[day];return baseline&&(baseline.duration!=null||baseline.cardioMinutes!=null||(baseline.ex||[]).length>0);});
-    var lockedRest=showTitle&&intactPlan()&&!hasWorkout;
     if(showTitle||(hasWorkout&&!manualDay)){
       var top=h('div',{class:'row schedule-workout-top'});
-      if(showTitle){title.style.marginBottom='0';title.style.flex='1';title.style.minWidth='0';if(lockedRest){title.tabIndex=-1;title.readOnly=true;title.style.pointerEvents='none';}top.appendChild(title);}
+      if(showTitle)top.appendChild(h('div',{text:p.title,style:'font-weight:650;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere'}));
       if(hasWorkout&&!manualDay)top.appendChild(h('button',{class:'btn',style:'flex:none',text:editing?'Done':'Edit',onclick:function(){scheduleEditDay=editing?null:d;scheduleAddOpen=false;render();}}));
       card.appendChild(top);
     }
