@@ -1028,6 +1028,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-actions>.schedule-clear{display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--appearance-accent,#FAA944);border-top:0;border-radius:0 0 12px 12px;padding:15px 4px 8px;background:var(--cardB);color:var(--txt)}
 .auto-week-actions>.schedule-clear[aria-pressed=true]{color:var(--acc)}
 .auto-week-implement{display:block;width:100%;margin-top:12px}
+#app .auto-plan-build,#app .auto-week-implement{font-size:calc(26px + var(--text-increase,0px));white-space:normal}
 </style>
 </head>
 <body>
@@ -3260,7 +3261,7 @@ function viewTrainingPlan(){
   root.appendChild(card);
   requestAnimationFrame(function(){if(!root.isConnected)return;var duration=root.querySelector('.workout-timing .sg');if(duration)root.style.setProperty('--duration-button-height',duration.getBoundingClientRect().height+'px');});
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
-  root.appendChild(h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){
+  root.appendChild(h('button',{class:'training-action auto-plan-build',text:'BUILD TRAINING PLAN',onclick:function(){
     if(document.querySelector('.training-build-loading'))return;
     var signature=JSON.stringify([d.days.slice().sort(),d.startDay||null,d.duration||null,d.cardioMinutes||null,d.kind,d.kind==='preset'?d.preset:d.focus.slice().sort(),d.activeRecovery]);
     function reveal(){
