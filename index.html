@@ -1020,6 +1020,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
 .weights-progression-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .weights-progression-tabs>.sg{white-space:normal;min-width:0;overflow-wrap:anywhere}
+.training-recovery-switch.mmap-mode-switch.seasonal-features-switch{--mmap-switch-width:calc(84px + var(--text-increase,0px)*2)}
 </style>
 </head>
 <body>
@@ -4472,7 +4473,7 @@ function viewSettings(){
     var seasonal=h('div',{class:'card',style:'margin-top:14px'});
     seasonal.appendChild(h('h2',{class:'appearance-section-title',text:'Seasonal App Features'}));
     var enabled=S.settings.seasonalFeatures!==false;
-    var seasonalSwitch=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch'+(enabled?' on':''),role:'switch','aria-checked':String(enabled),'aria-label':'Seasonal App Features',onclick:function(){
+    var seasonalSwitch=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch seasonal-features-switch'+(enabled?' on':''),role:'switch','aria-checked':String(enabled),'aria-label':'Seasonal App Features',onclick:function(){
       enabled=!enabled;S.settings.seasonalFeatures=enabled;
       lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();
       seasonalSwitch.classList.toggle('on',enabled);
