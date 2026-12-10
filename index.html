@@ -3947,7 +3947,7 @@ function viewPlan(){
 }
 
 var historyEditing=false;
-function confirmHistoryDelete(key,s){
+function confirmHistoryDelete(key,s,label){
   var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
   function close(){overlay.remove();}
   var panel=h('div',{class:'card'});
@@ -3959,7 +3959,7 @@ function confirmHistoryDelete(key,s){
     panel.replaceChildren(h('h3',{text:'Really? You worked hard for this.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'DELETE',onclick:removeSession}),h('button',{class:'btn',text:'CANCEL',onclick:close})]));
     panel.querySelector('.btn:last-child').focus();
   }
-  panel.append(h('h3',{text:'Delete session?'}),h('p',{text:(s.date||key.slice(0,10))+' · '+(s.title||s.day)+' — This will permanently remove the recorded workout.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:confirmAgain}),h('button',{class:'btn',text:'No',onclick:close})]));
+  panel.append(h('h3',{text:'Delete session?'}),h('p',{text:label}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:confirmAgain}),h('button',{class:'btn',text:'No',onclick:close})]));
   overlay.appendChild(panel);
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
@@ -3982,7 +3982,7 @@ function viewHistory(){
     var s=S.sessions[k], card=h('div',{class:'card'});
     var hd=h('div',{class:'hist-h',onclick:function(){openHist[k]=!openHist[k];render();}},[h('div',{class:'ex-n',text:historyLabel(k)}),h('div',{class:'small',text:openHist[k]?'▲':'▼'})]);
     card.appendChild(hd);
-    if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s);}}));
+    if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}}));
     if(openHist[k]){
       cardioList(s).forEach(function(c){
         var parts=[],unit=cardioUnit(c);
