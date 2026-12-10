@@ -946,6 +946,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .schedule-help-copy strong{display:block}
 .training-confirm .schedule-superset-panel{padding-top:12px}
 .schedule-superset-panel>h3{margin-top:0;color:#FAA944}
+.manual-week-reorder{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;grid-template-rows:repeat(7,auto);margin-top:8px}
+.manual-week-days,.manual-week-tiles{display:grid;grid-row:1/span 7;grid-template-rows:subgrid;min-width:0}
+.manual-week-days{grid-column:1;font-weight:650}
+.manual-week-days>div{align-self:center}
+.manual-week-tiles{grid-column:2}
+.manual-week-tiles>.week-reorder-tile{position:relative;margin:3px 0;background:none;box-shadow:none;isolation:isolate}
+.manual-week-tiles>.week-reorder-tile::before{content:'';position:absolute;inset:0;border:1px solid var(--line);border-radius:inherit;background:var(--cardA);box-shadow:0 3px 8px #0006;z-index:-1}
 </style>
 </head>
 <body>
@@ -3271,7 +3278,7 @@ function weekFileActions(plan){
     h('button',{class:'btn',text:'Load week',disabled:!savedWeeks().length,onclick:loadWeek})
   ]);
 }
-var weeklyEditMode='',weeklyReorderMode=false;
+var weeklyEditMode='',weeklyReorderMode=false,animateManualReorder=false;
 function addWeeklyReorder(preview,days,plan,apply){
   var editing=weeklyEditMode===tab;
   var reordering=editing&&weeklyReorderMode;
@@ -3279,17 +3286,29 @@ function addWeeklyReorder(preview,days,plan,apply){
     weeklyEditMode=editing?'':tab;weeklyReorderMode=false;render();
   }});
   var actions=h('div',{class:'row training-preview-actions'},[edit]);
-  if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;render();}}));
+  if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;animateManualReorder=tab==='manualPreview'&&weeklyReorderMode;render();}}));
   preview.insertBefore(actions,preview.children[1]||null);
   if(!reordering)return;
-  preview.querySelectorAll('details.training-preview').forEach(function(details){details.hidden=true;});
-  var list=h('div',{});
+  var manual=tab==='manualPreview', animate=manual&&animateManualReorder&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  animateManualReorder=false;
+  var detailsRows=Array.from(preview.querySelectorAll('details.training-preview'));
+  var offsets=animate?detailsRows.map(function(details){return details.querySelector('.weekly-summary-text').offsetLeft;}):[];
+  detailsRows.forEach(function(details){details.hidden=true;});
+  var list=h('div',{class:manual?'manual-week-tiles':''});
   days.forEach(function(day,index){
-    var tile=h('div',{class:'schedule-exercise week-reorder-tile',text:plan[day].title||'Rest day'});
+    var tile=h('div',{class:'schedule-exercise week-reorder-tile',text:manual?detailsRows[index].querySelector('.weekly-summary-text').textContent:plan[day].title||'Rest day'});
     tile.dataset.index=index;
     list.appendChild(tile);
   });
-  preview.appendChild(list);
+  if(manual){
+    var labels=h('div',{class:'manual-week-days'},days.map(function(day){return h('div',{text:FULL[day]});}));
+    preview.appendChild(h('div',{class:'manual-week-reorder'},[labels,list]));
+    if(animate)Array.from(list.children).forEach(function(tile,index){
+      var distance=Math.max(0,offsets[days.indexOf('Wed')]-offsets[index]);
+      tile.animate([{transform:'translateX(-'+distance+'px)'},{transform:'none'}],{duration:280,easing:'ease-out'});
+      tile.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:460,pseudoElement:'::before'});
+    });
+  }else preview.appendChild(list);
   enableScheduleReorder(list,function(order){
     var y=window.scrollY;
     apply(order);render();window.scrollTo(0,y);
@@ -3301,7 +3320,7 @@ function viewManualPreview(){
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     var groups=Array.from(new Set(planMuscleExercises(p.ex).map(function(x){return muscleGroup(x[0]);}).filter(function(g){return g&&g!=='Other'&&g!=='Custom';})));
-    details.appendChild(h('summary',{text:FULL[day]+' · '+(!p.ex.length?'Rest day':groups.length?groups.join(', '):'Strength training')}));
+    details.appendChild(h('summary',{},[FULL[day]+' · ',h('span',{class:'weekly-summary-text',text:!p.ex.length?'Rest day':groups.length?groups.join(', '):'Strength training'})]));
     if(p.duration!=null)details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:'No scheduled weights.'}));
     p.ex.forEach(function(x){if(x[3]!=='cardio')details.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
