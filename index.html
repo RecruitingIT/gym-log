@@ -3618,7 +3618,7 @@ function enableScheduleReorder(list,onReorder){
     var order=Array.from(list.children).map(function(el){return Number(el.dataset.index);});
     if(order.some(function(n,i){return n!==i;}))onReorder(order);
   }
-  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},350);}
+  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},row.classList.contains('week-reorder-tile')?100:350);}
   list.addEventListener('touchstart',function(e){if(e.touches.length!==1||(e.target.closest('button')&&!e.target.closest('.schedule-drag-handle')))return;var row=e.target.closest('.schedule-exercise');if(row)start(row,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
   list.addEventListener('touchmove',function(e){var t=e.touches[0];if(drag){if(e.cancelable)e.preventDefault();move(t.clientY);}else if(pending&&Math.hypot(t.clientX-pending.x,t.clientY-pending.y)>10)clear();},{passive:false});
   list.addEventListener('touchend',function(e){if(drag){if(e.cancelable)e.preventDefault();e.stopPropagation();finish(false);}else clear();},{passive:false});
