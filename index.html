@@ -1027,7 +1027,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-actions>.auto-week-file{flex:1;min-width:0;margin-top:6px;padding:8px 3px}
 .auto-week-actions>.schedule-clear{display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--appearance-accent,#FAA944);border-top:0;border-radius:0 0 12px 12px;padding:15px 4px 8px;background:var(--cardB);color:var(--txt)}
 .auto-week-actions>.schedule-clear[aria-pressed=true]{color:var(--acc)}
-.auto-week-implement{display:block;width:100%;margin-top:12px}
+.training-plan-preview-page:has(>.auto-week-implement){min-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column}
+.auto-week-implement{display:block;width:100%;margin-top:auto;flex:none}
+.training-plan-preview-page:has(>.auto-week-implement)>.projected-stage{margin-bottom:12px}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(26px + var(--text-increase,0px));white-space:normal}
 </style>
 </head>
