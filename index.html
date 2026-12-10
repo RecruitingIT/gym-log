@@ -4861,12 +4861,18 @@ function showGymSplash(){
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function finish(){layer.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;touchGymActivity();}
   // Check the deployed app shell while the launch screen is visible.
-  var updatePending=true, updateReloading=false;
-  var updateDeadline=setTimeout(function(){updatePending=false;},10000);
+  var today=new Date().toDateString(),checkKey='gymlog-last-launch-update';
+  var updatePending=false,updateReloading=false;
+  try{
+    updatePending=!!navigator.onLine&&'serviceWorker' in navigator&&localStorage.getItem(checkKey)!==today;
+    if(updatePending)localStorage.setItem(checkKey,today);
+  }catch(error){}
+  var updateDeadline=updatePending?setTimeout(function(){updatePending=false;},10000):null;
   (async function(){
     try{
-      if(!navigator.onLine||!('serviceWorker' in navigator))return;
-      var reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+      if(!updatePending)return;
+      var reg=await navigator.serviceWorker.getRegistration();
+      if(!reg){await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});return;}
       var controller=navigator.serviceWorker.controller;
       if(!controller)return;
       await reg.update();
@@ -4880,7 +4886,17 @@ function showGymSplash(){
           setTimeout(resolve,9000);
         });
       }
-      if(updatePending&&splashRunning&&!document.hidden&&navigator.serviceWorker.controller!==controller){
+      var changed=false;
+      if(updatePending&&navigator.serviceWorker.controller===controller){
+        changed=await new Promise(function(resolve){
+          var channel=new MessageChannel();
+          function finish(value){clearTimeout(timeout);channel.port1.close();resolve(value);}
+          var timeout=setTimeout(function(){finish(false);},8500);
+          channel.port1.onmessage=function(event){finish(!!event.data?.changed);};
+          controller.postMessage({type:'GYMLOG_DAILY_UPDATE'},[channel.port2]);
+        });
+      }
+      if(updatePending&&splashRunning&&!document.hidden&&(changed||navigator.serviceWorker.controller!==controller)){
         updateReloading=true;
         window.location.reload();
       }
@@ -4950,7 +4966,7 @@ applyScheme();
 if(!document.hidden){showGymSplash();touchGymActivity();}else{splashLast=0;}
 
 init();
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+
 })();
 </script>
 </body>
