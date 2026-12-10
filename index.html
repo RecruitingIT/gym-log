@@ -1035,7 +1035,7 @@ var EX_FAMILIES={"Chest":{"Bench Press":["Bench press","Incline barbell press","
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
 function cardioDisplayName(n){return n==='Rowing'?'Rowing Machine':n==='Stair master'?'Stair Master':n;}
 function exerciseDisplayName(n){var labels={'Deadlift':'Barbell Deadlift','Romanian deadlift':'Barbell Romanian Deadlift','Incline barbell press':'Incline Bench Press','Shrugs':'Dumbbell Shrugs','Lateral raise':'Dumbbell Lateral Raise','Triceps pushdown':'Triceps Pushdown','Overhead triceps extension':'Dumbbell Overhead Triceps Extension','Leg curl':'Seated Leg Curl'};if(labels[n])return labels[n];return n.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});}
-var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,restMuted:false,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true};
+var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,restMuted:false,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true,seasonalFeatures:true};
 var SCHEMES={
  coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
  midnight:{name:'Midnight Blue',g0:'#071428',g1:'#0f2e5c',acc:'#2f80ed',accD:'#1a4f9c'},
@@ -4238,7 +4238,8 @@ function appendChristmasMuscleFigure(panel,side,heat){
   var model=selectedMuscleFigure();
   var frame=h('div',{class:'christmas-muscle-frame'+(model==='female'?' female':'')});
   frame.innerHTML=muscleSvg(side,heat);
-  frame.appendChild(santaHat(model,side));panel.appendChild(frame);
+  if(S.settings.seasonalFeatures!==false)frame.appendChild(santaHat(model,side));
+  panel.appendChild(frame);
 }
 function santaHat(model,side){
   return h('span',{class:'christmas-hat'+(model==='female'?' christmas-hat-female':'')+(side==='back'?' christmas-hat-back':''),'aria-hidden':'true'},[
@@ -4450,6 +4451,17 @@ function viewSettings(){
     card.appendChild(h('p',{class:'small',text:'Automatic follows your profile gender. You can choose either figure at any time.'}));
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
+    var seasonal=h('div',{class:'card',style:'margin-top:14px'});
+    seasonal.appendChild(h('h2',{class:'appearance-section-title',text:'Seasonal App Features'}));
+    var enabled=S.settings.seasonalFeatures!==false;
+    var seasonalSwitch=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch'+(enabled?' on':''),role:'switch','aria-checked':String(enabled),'aria-label':'Seasonal App Features',onclick:function(){
+      enabled=!enabled;S.settings.seasonalFeatures=enabled;
+      lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();
+      seasonalSwitch.classList.toggle('on',enabled);
+      seasonalSwitch.setAttribute('aria-checked',String(enabled));
+      seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
+    }},[h('span',{text:enabled?'On':'Off'})]);
+    seasonal.appendChild(seasonalSwitch);root.appendChild(seasonal);
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
@@ -4763,13 +4775,16 @@ function showGymSplash(){
   }
   setSplashModel(selectedMuscleFigure());
   figure.appendChild(svg);
-  hat=santaHat(splashModel);figure.appendChild(hat);
-  var snow=h('div',{class:'gs-christmas-snow','aria-hidden':'true'});
-  for(var i=0;i<34;i++){
-    var size=2+(i*7%5), duration=1.25+(i*13%18)/10;
-    snow.appendChild(h('i',{style:'left:'+(i*37%100)+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+duration+'s;animation-delay:'+(0.58+(i*17%24)/20)+'s'}));
+  if(S.settings.seasonalFeatures!==false){
+    hat=santaHat(splashModel);figure.appendChild(hat);
+    var snow=h('div',{class:'gs-christmas-snow','aria-hidden':'true'});
+    for(var i=0;i<34;i++){
+      var size=2+(i*7%5), duration=1.25+(i*13%18)/10;
+      snow.appendChild(h('i',{style:'left:'+(i*37%100)+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+duration+'s;animation-delay:'+(0.58+(i*17%24)/20)+'s'}));
+    }
+    figure.appendChild(snow);
   }
-  figure.appendChild(snow);figure.appendChild(h('div',{class:'gs-scan'}));
+  figure.appendChild(h('div',{class:'gs-scan'}));
   layer.appendChild(figure);
   layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
   layer.classList.add('gs-waiting');
