@@ -2421,7 +2421,9 @@ function submitSessionButton(root,ses,key,day){
       S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
       S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
       if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
-      stopRest();close();flash();render();window.scrollTo(0,0);
+      stopRest();close();flash();
+      if(day){planDay=day;selDay=day;tab='plan';scheduleEditDay=null;scheduleAddOpen=false;}
+      render();window.scrollTo(0,0);
       if(!day){
         var savedOverlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Workout Saved'});
         function showTodaysMuscles(){savedOverlay.remove();muscleMode='day';muscleDateKey=todayKey();muscleUnworked=false;tab='muscle';render();window.scrollTo(0,0);}
