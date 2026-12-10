@@ -967,14 +967,16 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .saved-workout-tile>summary::-webkit-details-marker{display:none}
 .saved-workout-tile .saved-workout-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--acc)}
 .saved-workout-date{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.schedule-file-actions{margin:10px 0;gap:8px;overflow:visible}
-.schedule-file-menu{position:relative;flex:1;min-width:0}
-.schedule-file-menu>summary{display:block;text-align:center;list-style:none;cursor:pointer}
+.schedule-page .schedule-file-actions{gap:6px;overflow:visible;align-items:stretch}
+.schedule-file-menu{position:relative;flex:1;min-width:0;display:flex;flex-direction:column}
+.schedule-file-menu>summary{display:grid;place-items:center;flex:1;box-sizing:border-box;min-width:0;padding-inline:3px;text-align:center;list-style:none;cursor:pointer}
 .schedule-file-menu>summary::-webkit-details-marker{display:none}
 .schedule-file-menu>summary[aria-disabled=true],.schedule-file-choices>button:disabled{opacity:.45;cursor:default}
-.schedule-file-choices{position:absolute;bottom:calc(100% + 5px);inset-inline:0;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:bottom;animation:schedule-file-open .18s ease-out}
+.schedule-file-choices{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:max(100%,108px);box-sizing:border-box;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:top;animation:schedule-file-open .18s ease-out}
+.schedule-file-menu:last-child .schedule-file-choices{inset-inline-start:auto;inset-inline-end:0}
+.schedule-file-menu.opens-up .schedule-file-choices{top:auto;bottom:calc(100% + 5px);transform-origin:bottom}
 .schedule-file-choices>.btn{width:100%;white-space:normal}
-@keyframes schedule-file-open{from{opacity:0;transform:translateY(5px) scaleY(.9)}to{opacity:1;transform:none}}
+@keyframes schedule-file-open{from{opacity:0;transform:scaleY(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.schedule-file-choices{animation:none}}
 </style>
 </head>
@@ -3890,8 +3892,7 @@ function viewPlan(){
   function planSignature(p){return JSON.stringify([p.title,p.ex||[],p.duration??null,p.cardioMinutes??null,!!p.cleared]);}
   function intactPlan(){var baseline=implementedPlan();return DAYS.some(function(d){var p=baseline[d];return p&&(p.duration!=null||p.cardioMinutes!=null||(p.ex||[]).length>0);})&&DAYS.every(function(d){return planSignature(planFor(d))===planSignature(baseline[d]||DEFAULT_PLAN[d]);});}
   var clearButton=h('button',{class:'btn schedule-clear',text:'Clear schedule',onclick:clearSchedule});
-  root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
-  var fileActions=h('div',{class:'row schedule-file-actions'});
+  var fileActions=h('div',{class:'row schedule-clear-actions schedule-file-actions'});
   function fileMenu(label,options){
     var menu=h('details',{class:'schedule-file-menu'});
     var launcher=h('summary',{class:'btn',text:label});
@@ -3905,9 +3906,15 @@ function viewPlan(){
       launcher.addEventListener('click',function(e){e.preventDefault();});
     }
     launcher.addEventListener('click',function(){
-      Array.from(fileActions.children).forEach(function(other){if(other!==menu)other.open=false;});
+      Array.from(fileActions.children).forEach(function(other){if(other!==menu&&other.tagName==='DETAILS')other.open=false;});
     });
     menu.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.open){menu.open=false;launcher.focus();}});
+    menu.addEventListener('toggle',function(){
+      if(!menu.open)return;
+      var viewport=window.visualViewport;
+      var bottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
+      menu.classList.toggle('opens-up',bottom-launcher.getBoundingClientRect().bottom<choices.offsetHeight+9);
+    });
     menu.appendChild(launcher);menu.appendChild(choices);fileActions.appendChild(menu);
   }
   function hasPlannedWorkout(day){var plan=planFor(day);return plan.ex.length>0||plan.cardioMinutes>0;}
@@ -3915,6 +3922,7 @@ function viewPlan(){
     ['Load Day',savedPlans().length,function(){loadSavedPlan(planDay);}],
     ['Load Week',savedWeeks().length,loadWeek]
   ]);
+  fileActions.appendChild(clearButton);
   fileMenu('SAVE',[
     ['Save Day',hasPlannedWorkout(planDay),function(){editSavedPlan(null,planFor(planDay));}],
     ['Save Week',DAYS.some(hasPlannedWorkout),function(){saveWeek(currentWeek());}]
