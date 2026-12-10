@@ -1002,6 +1002,19 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-page .schedule-file-actions>.schedule-file-menu>summary{
   padding-block:var(--schedule-file-padding,8px);
 }
+.mmap-panel{position:relative}
+.christmas-hat{position:absolute;z-index:2;left:50%;top:0;width:25%;height:7%;transform:translate(-47%,-22%) rotate(-9deg);pointer-events:none}
+.christmas-hat-female{width:23%;left:50%}
+.christmas-hat>span{position:absolute;display:block}
+.christmas-hat-crown{inset:0 2% 16% 4%;background:linear-gradient(135deg,#ff655d,#b70f24 74%);clip-path:polygon(0 96%,14% 48%,34% 13%,57% 0,77% 9%,94% 36%,100% 65%,83% 57%,69% 47%,76% 100%)}
+.christmas-hat-brim{inset:68% 18% 3% 0;border-radius:45%;background:linear-gradient(#fff,#d8e5ef);box-shadow:0 1px 2px #0005}
+.christmas-hat-pom{width:24%;aspect-ratio:1;right:-2%;top:39%;border-radius:50%;background:radial-gradient(at 35% 30%,#fff 30%,#d8e5ef)}
+.gs-figure>.christmas-hat{animation:gsHatReveal 4.7s both}
+@keyframes gsHatReveal{0%,18%{opacity:0}21%,100%{opacity:1}}
+.gs-christmas-snow{position:absolute;inset:0 -40vw;pointer-events:none;animation:gsActivate 4.7s both}
+.gs-christmas-snow>i{position:absolute;top:0;border-radius:50%;background:#fff;animation:gsSnowFall linear infinite both}
+@keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
+#gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
 </style>
 </head>
 <body>
@@ -3304,7 +3317,7 @@ function projectedMuscleMap(plan){
     var map=heat;if(unworked){map={__cool:true};names.forEach(function(x){if(!heat[x[0]])map[x[0]]=1;});}
     content.replaceChildren();
     var panels=h('div',{class:'mmap-views'});
-    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
+    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.appendChild(santaHat(selectedMuscleFigure()));p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
     content.appendChild(panels);
 
     var list=names.filter(function(x){return unworked?!heat[x[0]]:heat[x[0]]>0;});
@@ -4218,6 +4231,11 @@ function femaleMuscleSvg(side,heat,options){
 }
 femaleMuscleSvg.serial=0;
 
+function santaHat(model){
+  return h('span',{class:'christmas-hat'+(model==='female'?' christmas-hat-female':''),'aria-hidden':'true'},[
+    h('span',{class:'christmas-hat-crown'}),h('span',{class:'christmas-hat-brim'}),h('span',{class:'christmas-hat-pom'})
+  ]);
+}
 function muscleSvg(side,heat){
   if(selectedMuscleFigure()==='female')return femaleMuscleSvg(side,heat);
   var regs=MM_REG[side]||{}, cool=!!heat.__cool, img='muscle-'+side+'.png';
@@ -4278,7 +4296,7 @@ function viewMuscleMap(){
   var mapHeat=heat;
   if(muscleUnworked){mapHeat={__cool:true};ALLM.forEach(function(m){if(!(heat[m]>0))mapHeat[m]=1;});}
   var panels=h('div',{class:'mmap-views'});
-  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.appendChild(santaHat(selectedMuscleFigure()));p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
   root.appendChild(panels);
   root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){
       if(root.dataset.switching==='yes')return;
@@ -4712,7 +4730,7 @@ function showGymSplash(){
   var figure=h('div',{class:'gs-figure','aria-hidden':'true'});
   var figureImage=h('img',{alt:''});figure.appendChild(figureImage);
   var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  var splashModel='';
+  var splashModel='',hat=null;
   function setSplashModel(model){
     var female=model==='female';
     splashModel=model;figure.classList.toggle('gs-female',female);
@@ -4732,9 +4750,17 @@ function showGymSplash(){
       });
     }
     figureImage.src=female?'muscle-female-hd.png':'muscle-front.png';
+    if(hat)hat.classList.toggle('christmas-hat-female',female);
   }
   setSplashModel(selectedMuscleFigure());
-  figure.appendChild(svg);figure.appendChild(h('div',{class:'gs-scan'}));
+  figure.appendChild(svg);
+  hat=santaHat(splashModel);figure.appendChild(hat);
+  var snow=h('div',{class:'gs-christmas-snow','aria-hidden':'true'});
+  for(var i=0;i<34;i++){
+    var size=2+(i*7%5), duration=1.25+(i*13%18)/10;
+    snow.appendChild(h('i',{style:'left:'+(i*37%100)+'%;width:'+size+'px;height:'+size+'px;animation-duration:'+duration+'s;animation-delay:'+(0.58+(i*17%24)/20)+'s'}));
+  }
+  figure.appendChild(snow);figure.appendChild(h('div',{class:'gs-scan'}));
   layer.appendChild(figure);
   layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
   layer.classList.add('gs-waiting');
