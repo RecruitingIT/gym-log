@@ -1834,6 +1834,8 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
     }
     return cc;
 }
+// Recover a submitted round reopened while a superset was already in progress.
+function roundEditDuringSuperset(ses,ex){return !!ses.superset&&!ex.done&&ex.active===true&&!ex.supersetId&&ex.sets.length>0&&ex.sets.every(function(s){return s.ok!==false;});}
 function activeExercise(ses){return ses.exercises.find(function(e){return !e.done&&e.active===true;})||ses.exercises.find(function(e){return !e.done&&e.active!==false&&e.sets.length>0;});}
 function orderSubmitted(root,ses){var cards=Array.from(root.children).filter(function(el){return el.classList.contains('workout-exercise');});var done=cards.filter(function(el){return el.classList.contains('done');}).sort(function(a,b){return Number(a.dataset.submittedAt||0)-Number(b.dataset.submittedAt||0);});if(cards.length){var anchor=document.createComment('exercise-order');root.insertBefore(anchor,cards[0]);cards.filter(function(el){return el.classList.contains('active-cardio')&&!el.classList.contains('done');}).forEach(function(el){root.insertBefore(el,anchor);});done.forEach(function(el){root.insertBefore(el,anchor);});anchor.remove();}}
 function focusActiveExercise(root,ses){orderSubmitted(root,ses);
@@ -1919,6 +1921,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     var card=h('div',{class:'card',style:'position:relative'});
     card.classList.add('workout-exercise');card.dataset.submittedAt=ex.submittedAt||0;var subHolder=card;if(!ex.done&&!ex.sets.length){card.classList.add('exercise-ready');card.classList.add('workout-compact-ready');}
+    var recoveringRound=roundEditDuringSuperset(ses,ex);
+    if(recoveringRound)card.classList.add('round-edit-recovery');
     if(activeExercise(ses)===ex)card.classList.add('active-exercise');card.dataset.exerciseId=rid;
     if(ses._justStarted===rid){card.classList.add('workout-start-fade');delete ses._justStarted;}
     if(!ex.done&&!ex.active&&!ex.sets.length&&ses.exercises.filter(function(e){return !e.done&&!e.active&&!e.sets.length;}).length>=2){
@@ -1976,6 +1980,14 @@ function exCard(root,ses,key,tk,u,day,ex){
       titleNode.replaceChildren(...exerciseTitleContent(false));
       var removeButton=card.querySelector('.rmx');if(removeButton)removeButton.remove();
       function editCompletedRound(roundEx){
+        if(ses.superset||activeExercise(ses)||cardioIsActive(ses)){
+          var message=ses.superset?'Submit or cancel the current superset before editing a completed round.':cardioIsActive(ses)?'Submit or finish the current cardio session before editing a completed round.':'Submit the current exercise before editing a completed round.';
+          savedPlanDialog('Finish current exercise first',function(panel,close){
+            panel.appendChild(h('p',{text:message}));
+            panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'OK',onclick:close})]));
+          });
+          return;
+        }
         roundEx.done=false;
         roundEx.active=true;
         saveSession(key);render();
@@ -2071,7 +2083,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         var previous=saved?Array.from(saved.querySelectorAll('.round-summary-column')).map(function(el){return {node:el.cloneNode(true),rect:el.getBoundingClientRect()};}):[];
         var source=merging?card.getBoundingClientRect():null;
         var submittedTile=merging?card.cloneNode(true):null;
-        ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);stopRest();render();
+        ex.submittedAt=Date.now();ex.done=true;ex.active=false;saveSession(key);if(!recoveringRound)stopRest();render();
         if(merging&&!reduced&&source&&previous.length){
           var target=Array.from(document.querySelectorAll('.grouped-rounds')).find(function(el){return el.dataset.exerciseId.split('#')[0]===ex.name;});
           var cols=target?Array.from(target.querySelectorAll('.round-summary-column')):[];
@@ -2140,7 +2152,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         }
       }
       if(prescribed){var count=ex.sets.filter(function(x){return x.ok!==false&&complete(x);}).length;if(count<ex.plannedSets){var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Your training plan suggests '+ex.plannedSets+' sets.'}),h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap'},[h('button',{class:'btn pri',text:'Submit anyway',onclick:function(){close();finish();}}),h('button',{class:'btn',text:'Go back',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);return;}finish();return;}
-      if(ex.sets.filter(function(s){return s.ok!==false&&(s.w||s.r);}).length===1){confirmSingleSet(finish,startSet);return;}
+      if(!recoveringRound&&ex.sets.filter(function(s){return s.ok!==false&&(s.w||s.r);}).length===1){confirmSingleSet(finish,startSet);return;}
       finish();
     }});
     var addBtn=h('button',{class:'btn',text:'Start',onclick:function(){
@@ -2289,7 +2301,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       var rm=h('button',{class:'x',text:'✕',onclick:function(){
         if(s.ok!==false&&(s.w||s.r)){var menu=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function closeMenu(){menu.remove();}menu.appendChild(h('div',{class:'card'},[h('h3',{text:'Set '+(i+1)}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Edit',onclick:function(){closeMenu();editingEnteredSet=true;updN();(timed?rp:kg).click();}}),h('button',{class:'btn pri',text:'Delete',onclick:function(){closeMenu();confirmDelete();}}),h('button',{class:'btn',text:'Cancel',onclick:closeMenu})])]));menu.addEventListener('click',function(e){if(e.target===menu)closeMenu();});document.body.appendChild(menu);return;}
         confirmDelete();function confirmDelete(){
-        function removeSet(){var pos=ex.sets.indexOf(s);if(pos>=0)ex.sets.splice(pos,1);if(!ex.sets.length){ex.active=false;ex.done=false;stopRest();}saveSession(key);render();}
+        function removeSet(){var pos=ex.sets.indexOf(s);if(pos>=0)ex.sets.splice(pos,1);if(!ex.sets.length){ex.active=false;ex.done=false;if(!recoveringRound)stopRest();}saveSession(key);render();}
         if(String(s.w??'').trim()===''&&String(s.r??'').trim()===''&&!Number(s.e)){removeSet();return;}
         var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Delete Set?'});
         function close(){overlay.remove();document.removeEventListener('keydown',escape);}
@@ -2312,6 +2324,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     });
     refreshBtns();
     if(ex.awaitAnother){card.appendChild(h('div',{class:'set another-set-row',style:timed?'grid-template-columns:24px 1fr 78px 26px':''},[h('span',{}),h('span',{text:'Another set?',style:timed?'grid-column:2;grid-row:1;white-space:nowrap':'grid-column:2;grid-row:1;white-space:nowrap'}),h('button',{class:'btn pri',style:timed?'grid-column:3;grid-row:1;width:100%':'grid-column:4;grid-row:1;width:100%',text:'Yes',onclick:function(){ex.awaitAnother=false;if(pending()){carryForwardKg();saveSession(key);render();}else startSet();}}),h('button',{class:'btn',style:timed?'grid-column:2;grid-row:1;justify-self:end':'grid-column:3;grid-row:1;justify-self:end',text:'No',onclick:function(){ex.awaitAnother=false;ex.sets=ex.sets.filter(function(x){return x.ok!==false;});saveSession(key);stopRest();render();}})]));submitBtn.disabled=true;submitBtn.className='subbtn';}else if(!pending())card.appendChild(h('div',{class:'row',style:'position:relative;justify-content:center;margin-top:10px'},[addBtn]));
+    if(recoveringRound)addBtn.disabled=true;
     root.appendChild(card);
 }
 function scrollToNewExerciseRound(name,round){
@@ -2547,7 +2560,7 @@ function appendSessionSupersets(root,ses,key,tk,u,day,entries){
     if(next)root.insertBefore(card,next);else root.appendChild(card);
   });
   if(ses.superset&&!shownActive)root.appendChild(supersetTile(ses,key,u));
-  if(ses.superset)root.querySelectorAll('.workout-exercise:not(.done) button,.planned-superset-ready button').forEach(function(btn){if(!btn.closest('.superset-card')||btn.closest('.planned-superset-ready'))btn.disabled=true;});
+  if(ses.superset)root.querySelectorAll('.workout-exercise:not(.done):not(.round-edit-recovery) button,.planned-superset-ready button').forEach(function(btn){if(!btn.closest('.superset-card')||btn.closest('.planned-superset-ready'))btn.disabled=true;});
 }
 function completedSupersetTile(exercises,u,ses,key){
   var card=h('div',{class:'card done superset-card workout-exercise superset-completed'});
