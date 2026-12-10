@@ -959,6 +959,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .projected-map-button,#app .projected-map h3{text-shadow:none}
 #app .grouped-rounds .round-cols-3 .round-summary-column{padding-inline:0}
 #app .grouped-rounds .round-cols-3 .round-summary-column .round-summary-set{left:auto;right:auto;width:100%;text-align:center}
+.training-confirm.rest-cancel-dialog .card{width:min(100%,280px);padding:12px 16px;text-align:center}
+.rest-cancel-dialog h3{margin:0}
+.training-confirm.rest-cancel-dialog .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -1293,7 +1296,7 @@ restChange.addEventListener('click',function(){
 document.getElementById('restX').addEventListener('click',function(){
   if(closeRestCancel)return;
   var trigger=this;
-  var overlay=h('div',{class:'training-confirm rest-duration-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel timer?'});
+  var overlay=h('div',{class:'training-confirm rest-duration-dialog rest-cancel-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel timer?'});
   function close(restoreFocus){
     overlay.remove();document.removeEventListener('keydown',escape);closeRestCancel=null;
     if(restoreFocus)trigger.focus({preventScroll:true});
