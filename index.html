@@ -2201,8 +2201,8 @@ function exCard(root,ses,key,tk,u,day,ex){
             setTimeout(function(){
               cols.forEach(function(el){el.style.visibility='';});
               clones.forEach(function(el){el.remove();});
-              // Once round two has landed, acknowledge both columns left to right.
-              if(rnd===2&&cols.length===2&&cols.every(function(el){return el.isConnected;})&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+              // Pulse each round once, from oldest to newest, after the merge.
+              if(cols.every(function(el){return el.isConnected;})&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
                 cols.forEach(function(el,i){
                   el.animate([
                     {transform:'scale(1)',filter:'brightness(1)'},
