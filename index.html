@@ -962,6 +962,11 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-confirm.rest-cancel-dialog .card{width:min(100%,280px);padding:12px 16px;text-align:center}
 .rest-cancel-dialog h3{margin:0}
 .training-confirm.rest-cancel-dialog .row{margin-top:8px}
+#app .saved-workout-tile{padding:6px 12px}
+.saved-workout-tile>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;list-style:none}
+.saved-workout-tile>summary::-webkit-details-marker{display:none}
+.saved-workout-tile .saved-workout-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--acc)}
+.saved-workout-date{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -2811,7 +2816,7 @@ function supersetTile(ses,key,u){
         var name=nameInput.value.trim();if(!name||ses.superset!==group)return;
         var list=templates().slice();
         if(list.some(function(t){return t.name.toLowerCase()===name.toLowerCase();})){error.textContent='A superset with this name already exists. Choose another name.';return;}
-        list.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name,exercises:names.slice()});
+        list.push({id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),name:name,savedAt:Date.now(),exercises:names.slice()});
         S.settings.savedSupersets=list;lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();close();updateTemplateMenu();
       }});
       function check(){confirm.disabled=!nameInput.value.trim();error.textContent='';}
@@ -3292,7 +3297,7 @@ function saveWeek(plan){
     var name=h('input',{type:'text',placeholder:'Week name','aria-label':'Week name',maxlength:'80'});
     var save=h('button',{class:'btn pri',text:'Save',disabled:true,onclick:function(){
       if(!name.value.trim())return;
-      persistWorkoutLibrary('savedWeeks',savedWeeks().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),plan:snapshot}));
+      persistWorkoutLibrary('savedWeeks',savedWeeks().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),savedAt:Date.now(),plan:snapshot}));
       close();render();
     }});
     name.addEventListener('input',function(){save.disabled=!name.value.trim();});
@@ -3687,7 +3692,7 @@ function editSavedPlan(item,source){
       var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
         var name=workoutName.value.trim();if(!name)return;
         snapshot.title=name;delete snapshot.cleared;
-        var list=savedPlans().slice();list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name,plan:snapshot});persistSavedPlans(list);close();render();
+        var list=savedPlans().slice();list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name,savedAt:Date.now(),plan:snapshot});persistSavedPlans(list);close();render();
       }});
       function check(){save.disabled=!workoutName.value.trim();}workoutName.addEventListener('input',check);check();
       card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
@@ -3708,7 +3713,7 @@ function editSavedPlan(item,source){
     card.appendChild(h('button',{class:'btn',text:'Add exercise',onclick:function(){p.ex.push(['',3,'8-12']);draw();}}));
     card.appendChild(error);card.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Save',onclick:function(){
       if(!name.value.trim()||!title.value.trim()||p.ex.some(function(x){return !x[0].trim()||!Number.isInteger(x[1])||x[1]<1||!String(x[2]).trim();})){error.textContent='Enter a name, title and valid exercises, sets and reps.';return;}
-      p.title=title.value.trim();delete p.cleared;var list=savedPlans().slice(),entry={id:item?item.id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),plan:p};
+      p.title=title.value.trim();delete p.cleared;var list=savedPlans().slice(),entry={id:item?item.id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),savedAt:item?savedWorkoutTime(item):Date.now(),plan:p};
       if(item)list=list.map(function(x){return x.id===item.id?entry:x;});else list.push(entry);persistSavedPlans(list);close();render();
     }})]));
   });
@@ -3724,18 +3729,32 @@ function loadSavedPlan(day,ses,key){
     }}));});card.appendChild(h('button',{class:'btn',text:'Cancel',onclick:close}));
   });
 }
-var savedWorkoutTab='Session';
+function savedWorkoutTime(item){
+  if(Number.isFinite(item.savedAt)&&item.savedAt>0)return item.savedAt;
+  var prefix=String(item.id||'').slice(0,8);
+  var time=/^[a-z0-9]{8}$/.test(prefix)?parseInt(prefix,36):0;
+  return time>=Date.UTC(2025,0,1)&&time<=Date.now()?time:null;
+}
+function savedWorkoutTile(item){
+  var time=savedWorkoutTime(item);
+  var date=time?new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'}).format(time):'—';
+  return h('details',{class:'card saved-workout-tile'},[h('summary',{},[
+    h('span',{class:'saved-workout-name',text:item.name}),
+    h('span',{class:'saved-workout-date',text:'Saved date: '+date})
+  ])]);
+}
+var savedWorkoutTab='Supersets';
 function viewSavedPlans(){
   var root=h('div',{},[h('h1',{text:'Saved workouts'})]);
-  root.appendChild(h('div',{class:'row saved-plan-actions','aria-label':'Saved workout types'},['Session','Supersets','Weeks'].map(function(label){
+  root.appendChild(h('div',{class:'row saved-plan-actions','aria-label':'Saved workout types'},['Supersets','Days','Weeks'].map(function(label){
     return h('button',{class:'btn'+(savedWorkoutTab===label?' pri':''),text:label,'aria-pressed':String(savedWorkoutTab===label),onclick:function(){savedWorkoutTab=label;render();}});
   })));
-  if(savedWorkoutTab!=='Session'){
+  if(savedWorkoutTab!=='Days'){
     var isWeek=savedWorkoutTab==='Weeks', key=isWeek?'savedWeeks':'savedSupersets';
     var items=isWeek?savedWeeks():(Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]);
     if(!items.length)root.appendChild(h('div',{class:'card',text:isWeek?'No saved weeks yet.':'No saved supersets yet.'}));
     items.forEach(function(item,index){
-      var card=h('div',{class:'card'},[h('h3',{class:'saved-workout-name',text:item.name})]);
+      var card=savedWorkoutTile(item);
       (isWeek?DAYS.map(function(day){return FULL[day]+' · '+item.plan[day].title;}):item.exercises.map(exerciseDisplayName)).forEach(function(label){card.appendChild(h('div',{class:'pe',text:label}));});
       card.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Delete',onclick:function(){
         savedPlanDialog(isWeek?'Delete saved week?':'Delete saved superset?',function(panel,close){
@@ -3750,7 +3769,7 @@ function viewSavedPlans(){
     return root;
   }
   if(!savedPlans().length)root.appendChild(h('div',{class:'card',text:'No saved sessions yet. Save a daily plan from Schedule.'}));
-  savedPlans().forEach(function(item){var card=h('div',{class:'card'},[h('h3',{class:'saved-workout-name',text:item.name}),h('div',{class:'small',text:timingText(item.plan)})]);
+  savedPlans().forEach(function(item){var card=savedWorkoutTile(item);card.appendChild(h('div',{class:'small',text:timingText(item.plan)}));
     item.plan.ex.forEach(function(x){card.appendChild(h('div',{class:'pe'},[h('div',{text:planExerciseLabel(x)}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
     card.appendChild(h('div',{class:'row',style:'margin-top:12px'},[h('button',{class:'btn',text:'Edit',onclick:function(){editSavedPlan(item);}}),h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete saved session?',function(panel,close){panel.appendChild(h('p',{text:item.name}));panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Delete',onclick:function(){persistSavedPlans(savedPlans().filter(function(x){return x.id!==item.id;}));close();render();}})]));});}})]));root.appendChild(card);
   });return root;
