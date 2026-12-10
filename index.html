@@ -1021,6 +1021,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .weights-progression-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .weights-progression-tabs>.sg{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .training-recovery-switch.mmap-mode-switch.seasonal-features-switch{--mmap-switch-width:calc(84px + var(--text-increase,0px)*2)}
+.projected-stage>.training-preview:has(+.auto-week-actions){margin-bottom:0}
+.projected-stage>.training-preview[hidden]+.auto-week-actions{display:none}
+.auto-week-actions{margin-top:-1px;gap:6px;align-items:stretch}
+.auto-week-actions>.auto-week-file{flex:1;min-width:0;margin-top:6px;padding:8px 3px}
+.auto-week-actions>.schedule-clear{display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--appearance-accent,#FAA944);border-top:0;border-radius:0 0 12px 12px;padding:15px 4px 8px;background:var(--cardB);color:var(--txt)}
+.auto-week-actions>.schedule-clear[aria-pressed=true]{color:var(--acc)}
+.auto-week-implement{display:block;width:100%;margin-top:12px}
 </style>
 </head>
 <body>
@@ -3378,19 +3385,21 @@ function weekFileActions(plan){
   ]);
 }
 var weeklyEditMode='',weeklyReorderMode=false,manualReorderOffsets=null;
-function addWeeklyReorder(preview,days,plan,apply){
+function addWeeklyReorder(preview,days,plan,apply,editWeek){
   var editing=weeklyEditMode===tab;
   var reordering=editing&&weeklyReorderMode;
   var edit=h('button',{class:'btn weekly-edit-button',text:editing?'Done':'Edit',onclick:function(){
     weeklyEditMode=editing?'':tab;weeklyReorderMode=false;render();
   }});
-  var actions=h('div',{class:'row training-preview-actions'},[edit]);
+  if(editWeek){editWeek.onclick=edit.onclick;editWeek.setAttribute('aria-pressed',String(editing));}
+  var actions=h('div',{class:'row training-preview-actions'},editWeek?[]:[edit]);
   if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;manualReorderOffsets=tab==='manualPreview'&&weeklyReorderMode?Array.from(preview.querySelectorAll('.weekly-summary-text'),function(label){return label.getBoundingClientRect().left;}):null;render();}}));
-  var heading=preview.querySelector('.weekly-preview-heading');
-  var header=h('div',{class:'weekly-preview-header'});
-  preview.insertBefore(header,heading);
-  header.appendChild(heading);
-  header.appendChild(actions);
+  if(!editWeek||editing){
+    var heading=preview.querySelector('.weekly-preview-heading');
+    var header=h('div',{class:'weekly-preview-header'});
+    preview.insertBefore(header,heading);
+    header.appendChild(heading);header.appendChild(actions);
+  }
   if(!reordering)return;
   var manual=tab==='manualPreview', offsets=manualReorderOffsets;
   var animate=manual&&offsets&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3590,13 +3599,18 @@ function viewTrainingPreview(){
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
+  var editWeek=h('button',{class:'btn schedule-clear',text:'Edit Week'});
+  var weekActions=h('div',{class:'row schedule-clear-actions schedule-file-actions auto-week-actions'},[
+    h('button',{class:'btn auto-week-file',text:'LOAD',onclick:loadWeek}),
+    editWeek,
+    h('button',{class:'btn auto-week-file',text:'SAVE',onclick:function(){saveWeek(plan);}})
+  ]);
+  weekActions.firstElementChild.disabled=!savedWeeks().length;
+  stage.appendChild(weekActions);
   addWeeklyReorder(preview,days,plan,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
-  });
-  root.appendChild(weekFileActions(function(){return plan;}));
-  var actions=h('div',{class:'row training-preview-actions'});
-  actions.appendChild(h('button',{class:'btn',text:'Back',onclick:function(){tab='training';render();window.scrollTo(0,0);}}));
-  actions.appendChild(h('button',{class:'training-action training-implement',text:'IMPLEMENT',onclick:function(){
+  },editWeek);
+  root.appendChild(h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
     var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
@@ -3607,7 +3621,6 @@ function viewTrainingPreview(){
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Implement this training plan?'}),h('div',{class:'note',text:'Any existing schedule will be lost.'}),h('div',{class:'row'},[yes,no])]));
     document.body.appendChild(overlay);no.focus();
   }}));
-  root.appendChild(actions);
   return root;
 }
 
