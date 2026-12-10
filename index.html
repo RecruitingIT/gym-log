@@ -2205,10 +2205,10 @@ function exCard(root,ses,key,tk,u,day,ex){
               if(cols.every(function(el){return el.isConnected;})&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
                 cols.forEach(function(el,i){
                   el.animate([
-                    {transform:'scale(1)',filter:'brightness(1)'},
-                    {transform:'scale(1.045)',filter:'brightness(1.22)',offset:0.45},
-                    {transform:'scale(1)',filter:'brightness(1)'}
-                  ],{duration:220,delay:i*235,easing:'ease-in-out'});
+                    {transform:'scale(1)',easing:'ease-out'},
+                    {transform:'scale(1.08)',offset:0.5,easing:'ease-in'},
+                    {transform:'scale(1)'}
+                  ],{duration:240,delay:i*250,iterations:1});
                 });
               }
             },glideDelay+glideDuration+40);
