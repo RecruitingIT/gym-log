@@ -3912,8 +3912,8 @@ function viewPlan(){
   }
   function hasPlannedWorkout(day){var plan=planFor(day);return plan.ex.length>0||plan.cardioMinutes>0;}
   fileMenu('LOAD',[
-    ['Load Saved Day',savedPlans().length,function(){loadSavedPlan(planDay);}],
-    ['Load Saved Week',savedWeeks().length,loadWeek]
+    ['Load Day',savedPlans().length,function(){loadSavedPlan(planDay);}],
+    ['Load Week',savedWeeks().length,loadWeek]
   ]);
   fileMenu('SAVE',[
     ['Save Day',hasPlannedWorkout(planDay),function(){editSavedPlan(null,planFor(planDay));}],
