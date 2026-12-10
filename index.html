@@ -972,7 +972,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-file-menu>summary{display:grid;place-items:center;flex:1;box-sizing:border-box;min-width:0;padding-inline:3px;text-align:center;list-style:none;cursor:pointer}
 .schedule-file-menu>summary::-webkit-details-marker{display:none}
 .schedule-file-menu>summary[aria-disabled=true],.schedule-file-choices>button:disabled{opacity:.45;cursor:default}
-.schedule-file-choices{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:max(100%,108px);box-sizing:border-box;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:top;animation:schedule-file-open .18s ease-out}
+.schedule-file-choices{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:max(100%,calc(var(--schedule-menu-width, 160px)));box-sizing:border-box;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:top;animation:schedule-file-open .18s ease-out}
 .schedule-file-menu:last-child .schedule-file-choices{inset-inline-start:auto;inset-inline-end:0}
 .schedule-file-menu.opens-up .schedule-file-choices{top:auto;bottom:calc(100% + 5px);transform-origin:bottom}
 .schedule-file-choices>.btn{width:100%;white-space:normal}
@@ -3951,6 +3951,7 @@ function viewPlan(){
     menu.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.open){menu.open=false;launcher.focus();}});
     menu.addEventListener('toggle',function(){
       if(!menu.open)return;
+      choices.style.setProperty('--schedule-menu-width',((fileActions.clientWidth-8)/2)+'px');
       var viewport=window.visualViewport;
       var bottom=viewport?viewport.offsetTop+viewport.height:window.innerHeight;
       menu.classList.toggle('opens-up',bottom-launcher.getBoundingClientRect().bottom<choices.offsetHeight+9);
