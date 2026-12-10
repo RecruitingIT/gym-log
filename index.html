@@ -964,7 +964,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 <body>
 <div id="app"></div>
 <div class="saved" id="saved">Saved</div>
-<div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Dismiss timer">✕</button></div>
+<div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Cancel timer">✕</button></div>
 <script>
 (function(){
 var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -1237,8 +1237,10 @@ function syncRestPageHelp(){
   if(visible&&closePageHelp)closePageHelp(false);
   if(button)button.disabled=visible;
 }
-function stopRest(){clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';if(onClose)onClose();}
+var closeRestCancel=null;
+function stopRest(){if(closeRestCancel)closeRestCancel(false);clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';if(onClose)onClose();}
 function startRest(onClose){
+  if(closeRestCancel)closeRestCancel(false);
   restOnClose=typeof onClose==='function'?onClose:null;
   restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();
@@ -1281,7 +1283,22 @@ restChange.addEventListener('click',function(){
   overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Change rest timer duration'}),h('p',{text:'Applies to this rest and future sets.'}),options,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 });
-document.getElementById('rest').addEventListener('click',stopRest);
+document.getElementById('restX').addEventListener('click',function(){
+  if(closeRestCancel)return;
+  var trigger=this;
+  var overlay=h('div',{class:'training-confirm rest-duration-dialog',role:'dialog','aria-modal':'true','aria-label':'Cancel timer?'});
+  function close(restoreFocus){
+    overlay.remove();document.removeEventListener('keydown',escape);closeRestCancel=null;
+    if(restoreFocus)trigger.focus({preventScroll:true});
+  }
+  function escape(e){if(e.key==='Escape'){e.preventDefault();close(true);}}
+  var no=h('button',{class:'btn',text:'No',onclick:function(){close(true);}});
+  var yes=h('button',{class:'btn pri',text:'Yes',onclick:stopRest});
+  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Cancel timer?'}),h('div',{class:'row',style:'justify-content:center'},[yes,no])]));
+  overlay.addEventListener('click',function(e){if(e.target===overlay)close(true);});
+  closeRestCancel=close;
+  document.body.appendChild(overlay);document.addEventListener('keydown',escape);no.focus();
+});
 
 /* ---------- storage ---------- */
 var timers={};
