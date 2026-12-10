@@ -938,10 +938,6 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .page-help-copy{box-sizing:border-box;border:1px solid var(--acc);border-radius:13px;background:linear-gradient(135deg,var(--cardA),var(--cardB));padding:13px 15px;color:var(--txt);font-size:calc(15px + var(--text-increase,0px));line-height:1.48;text-align:left;overflow-wrap:break-word;max-height:calc(100vh - 110px);max-height:calc(100dvh - var(--ios-content-top,env(safe-area-inset-top,0px)) - env(safe-area-inset-bottom,0px) - 76px);overflow-y:auto;overscroll-behavior:contain}
 #app .page-help-copy p{margin:0 0 10px}#app .page-help-copy p:last-child{margin-bottom:0}#app .page-help-copy strong{color:var(--acc);font-weight:600}
 @media(prefers-reduced-motion:reduce){#app .page-help-panel,#app .page-info-symbol{transition:none}}
-.page-help-modal{border:0;padding:0;background:transparent;color:inherit;width:min(92vw,540px);max-height:85dvh}
-.page-help-modal::backdrop{background:#000b;backdrop-filter:grayscale(1)}
-.page-help-modal .page-help-copy{padding:18px;background:var(--cardA,#151e2c)}
-.page-help-modal strong{display:block}
 .saved-workout-name{text-shadow:none!important}
 .week-reorder-tile{padding:12px;margin:9px 0;border-radius:10px;background:var(--cardA,#182334);box-shadow:0 3px 8px #0006;cursor:grab;user-select:none}
 .week-reorder-tile.schedule-dragging{position:relative;z-index:1;transform:scale(1.035);box-shadow:0 8px 18px #000a;cursor:grabbing}
@@ -1219,8 +1215,8 @@ function scheduleRestWarnings(){
 }
 function syncRestPageHelp(){
   var visible=document.body.classList.contains('rest-timer-visible');
-  var button=app.querySelector('.page-info-button'),dialog=document.querySelector('.page-help-modal[open]');
-  if(visible&&dialog)dialog.close();
+  var button=app.querySelector('.page-info-button');
+  if(visible&&closePageHelp)closePageHelp(false);
   if(button)button.disabled=visible;
 }
 function stopRest(){clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;restWarningPlayed=false;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';if(onClose)onClose();}
@@ -4348,7 +4344,7 @@ window.addEventListener('resize',balanceHomeTitle);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(balanceHomeTitle);
 var homeLoginGlow=false;
 
-var pageHelpTab='';
+var pageHelpTab='',closePageHelp=null;
 var PAGE_HELP={
   manualPreview:[
     ['', 'Review your training plan before implementing it.'],
@@ -4425,22 +4421,49 @@ function updateWeeklyPreviewHelp(showing){
   if(button&&PAGE_HELP[key])button.setHelpKey(key);
 }
 function addPageHelp(nav,key){
-  var currentKey=key;
-  var button=h('button',{type:'button',class:'page-info-button','aria-label':pageHelpLabel(key),'aria-haspopup':'dialog'},[h('span',{class:'page-info-symbol','aria-hidden':'true',text:'i'})]);
-  button.setHelpKey=function(value){currentKey=value;button.setAttribute('aria-label',pageHelpLabel(value));};
+  var id='page-help-'+key, background=[];
+  nav.classList.add('has-page-help');
+  var button=h('button',{type:'button',class:'page-info-button','aria-label':pageHelpLabel(key),'aria-controls':id,'aria-expanded':'false'},[h('span',{class:'page-info-symbol','aria-hidden':'true',text:'i'})]);
+  var copy=h('div',{class:'page-help-copy'});
+  var panel=h('div',{class:'page-help-panel',id:id,role:'region','aria-label':'Page information','aria-hidden':'true',tabindex:'-1'},[h('div',{class:'page-help-clip'},[copy])]);
+  function setKey(value){populatePageHelp(copy,value);button.setAttribute('aria-label',pageHelpLabel(value));}
+  function outside(e){
+    if(panel.contains(e.target)||button.contains(e.target))return;
+    e.preventDefault();e.stopImmediatePropagation();close(true);
+  }
+  function escape(e){if(e.key==='Escape'){e.preventDefault();close(true);}}
+  function setOpen(open){
+    button.setAttribute('aria-expanded',String(open));
+    panel.setAttribute('aria-hidden',String(!open));
+    panel.inert=!open;panel.classList.toggle('open',open);
+  }
+  function close(restoreFocus){
+    document.removeEventListener('click',outside,true);
+    document.removeEventListener('keydown',escape);
+    background.forEach(function(el){el.inert=false;});background=[];
+    setOpen(false);closePageHelp=null;
+    if(restoreFocus&&button.isConnected)button.focus({preventScroll:true});
+  }
+  button.setHelpKey=setKey;setKey(key);panel.inert=true;
   button.addEventListener('click',function(){
-    if(button.disabled||document.body.classList.contains('rest-timer-visible'))return;
-    var copy=h('div',{class:'page-help-copy'});
-    populatePageHelp(copy,currentKey);
-    var dialog=h('dialog',{class:'page-help-modal','aria-label':pageHelpLabel(currentKey)},[copy]);
-    dialog.addEventListener('click',function(e){if(e.target===dialog)dialog.close();});
-    dialog.addEventListener('close',function(){dialog.remove();});
-    document.body.appendChild(dialog);dialog.showModal();
+    if(button.disabled)return;
+    if(closePageHelp){close(true);return;}
+    for(var branch=panel;branch.parentElement;branch=branch.parentElement){
+      Array.from(branch.parentElement.children).forEach(function(el){
+        if(el===branch||el===button||el.inert)return;
+        el.inert=true;background.push(el);
+      });
+      if(branch.parentElement===document.body)break;
+    }
+    closePageHelp=close;setOpen(true);panel.focus({preventScroll:true});
+    document.addEventListener('click',outside,true);
+    document.addEventListener('keydown',escape);
   });
-  nav.appendChild(button);syncRestPageHelp();
+  nav.appendChild(button);nav.appendChild(panel);syncRestPageHelp();
 }
 
 function render(){
+  if(closePageHelp)closePageHelp(false);
   syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
   if(pageHelpTab!==tab){pageHelpTab=tab;weeklyEditMode='';weeklyReorderMode=false;}
