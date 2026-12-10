@@ -997,7 +997,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
   border-radius:0 0 12px 12px;
   padding-top:calc(var(--schedule-file-padding,8px) + 7px);
   padding-bottom:var(--schedule-file-padding,8px);
-  background:linear-gradient(135deg,var(--cardA),var(--cardB));
+  background:linear-gradient(135deg,var(--cardA),var(--cardB)) no-repeat border-box;
 }
 .schedule-page .schedule-file-actions>.schedule-file-menu>summary{
   padding-block:var(--schedule-file-padding,8px);
@@ -3949,6 +3949,20 @@ function viewPlan(){
     ['Save Week',DAYS.some(hasPlannedWorkout),function(){saveWeek(currentWeek());}]
   ]);
   root.appendChild(fileActions);
+  var workoutCard=root.querySelector('.schedule-workout');
+  if(workoutCard){
+    var matchTabGradient=function(){
+      var list=workoutCard.getBoundingClientRect(),tabBounds=clearButton.getBoundingClientRect();
+      clearButton.style.backgroundSize=list.width+'px '+(tabBounds.bottom-list.top)+'px';
+      clearButton.style.backgroundPosition=(list.left-tabBounds.left)+'px '+(list.top-tabBounds.top)+'px';
+      workoutCard.style.backgroundSize=list.width+'px '+(tabBounds.bottom-list.top)+'px';
+    };
+    requestAnimationFrame(matchTabGradient);
+    if(window.ResizeObserver){
+      var observer=new ResizeObserver(matchTabGradient);
+      observer.observe(workoutCard);observer.observe(clearButton);
+    }
+  }
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
   var buildPulseTimer=0;
