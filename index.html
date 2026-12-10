@@ -70,7 +70,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .ctr .card>.ex-n{text-align:center}
 .ctr .last,.ctr .hint,.ctr .small{text-align:center}
 .ctr .card>.btn{display:block;margin:8px auto 0}
-.back{background:none;border:0;color:var(--acc2);font-size:calc(16px + var(--text-increase, 0px));padding:4px 0 8px;cursor:pointer;font-family:inherit}
+.back{background:none;border:0;color:var(--acc2);padding:4px 0 8px;font-family:inherit}
 .crow{display:flex;gap:8px;margin-top:8px}
 .crow .sel{flex:1}
 .card.done{border-color:rgba(61,220,151,.5)}
@@ -156,10 +156,10 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .home-account .btn{min-height:44px;font-size:calc(17px + var(--text-increase, 0px));border:1.5px solid var(--appearance-accent,#FAA944)}
 .homewrap{gap:0}
 .home-title{margin:0 0 24px;width:100%}
-.homewrap{position:relative;min-height:calc(100vh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:calc(100svh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.homewrap{position:relative;min-height:calc(100vh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
 .homewrap .hcap{position:absolute;left:0;right:0;bottom:6px;margin:0 auto}
 .home-grid{width:min(100%,390px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.home-grid .ab{position:relative;width:100%;height:auto;aspect-ratio:1/1;border-radius:18px;gap:16px}
+.home-grid .ab{position:relative;width:100%;height:auto;aspect-ratio:1/1;border-radius:18px;}
 .home-grid .aic{font-size:clamp(32px,9vw,46px)}
 .home-grid .alb{font-size:clamp(17px,4.8vw,21px);max-width:90%}
 .home-grid .ab.wide{grid-column:1/-1;aspect-ratio:auto;height:84px;flex-direction:row;gap:14px}
@@ -292,7 +292,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .schedule-exercise.schedule-dragging{position:relative;z-index:2;background:var(--cardA);outline:2px solid var(--appearance-accent,#FAA944);border-radius:10px;box-shadow:0 5px 15px #0006;cursor:grabbing}
 /* Clean schedule cards with explicit editing mode. */
 .schedule-workout-top{justify-content:space-between;margin-bottom:12px}
-.schedule-workout:not(.editing) .schedule-more{display:none}
+
 .schedule-workout:not(.editing) .schedule-exercise{cursor:default}
 .schedule-add-button{display:block;width:100%;margin-top:12px}
 .schedule-add-tile{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px}
@@ -302,7 +302,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .training-grid .sg{min-width:0;min-height:58px;font-size:calc(18px + var(--text-increase, 0px));padding:10px 5px}
 .training-grid-two .sg,.training-grid-three .sg{height:58px;box-sizing:border-box;line-height:1.05;display:flex;align-items:center;justify-content:center;text-align:center}
 .training-start-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:center;margin:0 0 12px}.training-plan-page .training-start-row label{grid-column:1;font-size:calc(16px + var(--text-increase, 0px));font-weight:650;color:#fff;line-height:1.4;margin:0}.training-start-row .training-start-select{font-family:Alatsi,sans-serif;grid-column:1;width:100%;min-width:0;box-sizing:border-box;text-align:center;text-align-last:center;color-scheme:dark;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23c99b72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 5px center;padding-left:3px;padding-right:15px}.training-recovery-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
-.training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;background:var(--inp);color:var(--txt);font:400 calc(16px + var(--text-increase, 0px)) Alatsi,sans-serif;cursor:pointer}
+.training-recovery-switch{flex:none;min-width:70px;min-height:40px;border:1px solid var(--line);border-radius:22px;color:var(--txt);font:400 calc(16px + var(--text-increase, 0px)) Alatsi,sans-serif;cursor:pointer}
 .training-recovery-switch.on{background:var(--appearance-accent,#FAA944);color:var(--appearance-ink,#19365D);border-color:var(--appearance-accent,#FAA944)}
 .training-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .training-weekdays .sg{min-width:0;width:100%;padding:10px 0;font-size:clamp(14px,3.9vw,16px)}
@@ -334,7 +334,7 @@ h1,h2,h3,.htitle,.bigh,.alb,.pgd,.dtxt,button.btn,button.sg,button.tile,.trainin
 .anchored-weight-wheel .weight-wheel-option{font-size:calc(16px + var(--text-increase, 0px));padding:0}
 .anchored-weight-wheel .weight-wheel-option.selected{font-size:calc(17px + var(--text-increase, 0px))}.start-day-wheel .weight-wheel-option{font-family:Alatsi,sans-serif;touch-action:none}.start-day-track{width:100%;touch-action:none;will-change:transform}.start-day-wheel{touch-action:none;overflow:hidden}
 .exercise-remove-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);padding:20px;text-align:center}.exercise-remove-dialog .small{font-size:calc(15px + var(--text-increase, 0px));line-height:1.5}.exercise-remove-dialog .row{flex-wrap:wrap;gap:8px}.exercise-remove-dialog h3{margin:0 0 12px}
-.schedule-page{overflow-x:clip;touch-action:pan-y;overscroll-behavior-x:none}
+.schedule-page{touch-action:pan-y;overscroll-behavior-x:none}
 html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-behavior-x:none}
 .session-active>*:not(.active-exercise){opacity:.65;transition:opacity .2s ease}.session-active>.active-exercise{opacity:1;outline:2px solid var(--acc);outline-offset:-2px}.active-switch-dialog .card{width:min(340px,90vw);border:2px solid var(--acc);text-align:center;padding:20px}.active-switch-dialog .row{justify-content:center;margin-top:12px;gap:10px}
 .set .incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
@@ -401,7 +401,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .home-grid .ab.wide .alb{font-size:calc(var(--home-unit)*6.5)}
 #app:has(.homewrap) .cog{width:clamp(44px,11vw,56px);height:clamp(44px,11vw,56px);bottom:calc(18px + env(safe-area-inset-bottom))}
 @media(max-height:480px){.homewrap{--home-width:min(78vw,280px);min-height:0;padding:18px 0 72px}}
-.workout-timing .fld{margin-bottom:8px}.timing-label{justify-content:space-between;font-size:calc(16px + var(--text-increase, 0px))}.workout-timing input[type=range]{width:100%;height:24px;padding:0;accent-color:var(--appearance-accent,#FAA944);touch-action:pan-y;background:transparent;border:0}.training-plan-page .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
+.workout-timing .fld{margin-bottom:8px}.timing-label{justify-content:space-between;font-size:calc(16px + var(--text-increase, 0px))}.workout-timing input[type=range]{height:24px;accent-color:var(--appearance-accent,#FAA944);}.training-plan-page .training-implement{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5}
 .training-preview-actions{margin-top:12px;gap:12px;align-items:stretch}.training-preview-actions>.btn{flex:1}.training-preview-actions>.training-action{flex:2;width:auto;margin:0}.training-plan-page>.training-action{margin-top:12px}
 .training-coverage-warning{border:2px solid var(--appearance-accent,#FAA944);margin:10px 0;padding:14px}.training-coverage-warning h3{color:var(--appearance-accent,#FAA944);margin:0 0 8px}.training-coverage-warning p{margin:6px 0;font-size:calc(16px + var(--text-increase, 0px))}
 .training-plan-page>.card{padding:18px 16px}
@@ -519,7 +519,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-welcome .welcome-copy{font-size:calc(18px + var(--text-increase, 0px));color:var(--txt);line-height:1.4}
 .registration-field{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(135deg,var(--cardA),var(--cardB))}
 .registration-fields.registration-tile{padding:16px!important;border:1px solid var(--line);border-radius:14px;background:linear-gradient(135deg,var(--cardA),var(--cardB))}.registration-welcome .welcome-brand>div:first-child{color:var(--appearance-accent,#FAA944)}.registration-welcome .welcome-brand>div:last-child{color:var(--appearance-text,#DCE6F1)}.registration-welcome .welcome-brand>div{line-height:.85}.registration-fields.registration-tile .registration-field{margin:14px 0}.registration-wheel-trigger{box-sizing:border-box;max-width:100%;font-size:calc(16px + var(--text-increase, 0px))}.anchored-weight-wheel>.weight-wheel-option:not(:last-child){border-bottom:1px solid rgba(255,255,255,.09)}.registration-field label{display:block;font-size:calc(17px + var(--text-increase, 0px));color:var(--txt);margin:0 0 8px}
-.registration-field select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:10px 34px 10px 12px;border:1px solid var(--acc);border-radius:9px;background:var(--inp);color:var(--txt);font:inherit;font-size:calc(16px + var(--text-increase, 0px));text-align:left;color-scheme:dark}
+.registration-field select{appearance:none;-webkit-appearance:none;width:100%;min-height:46px;padding:10px 34px 10px 12px;border:1px solid var(--acc);border-radius:9px;background:var(--inp);color:var(--txt);font:inherit;text-align:left;color-scheme:dark}
 .registration-field select option{background:var(--inp);color:var(--txt)}
 .registration-select-wrap{position:relative}
 .registration-select-wrap:after{content:'';position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid var(--acc2);border-bottom:2px solid var(--acc2);transform:translateY(-70%) rotate(45deg);pointer-events:none}
@@ -543,7 +543,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .registration-fields .registration-verify:has(.registration-code-guidance){margin-top:28px!important}
 .registration-code-guidance{flex-basis:100%;font-size:calc(16px + var(--text-increase, 0px));line-height:1.2;color:var(--txt);margin-bottom:5px}
 .registration-resend-row{grid-column:2;display:flex;justify-content:flex-end;margin-top:12px}
-.registration-fields .registration-resend{min-height:30px;font-size:calc(15px + var(--text-increase, 0px));padding:5px 12px;color:var(--mut);border:1px solid var(--line);background:transparent}
+.registration-fields .registration-resend{font-size:calc(15px + var(--text-increase, 0px));padding:5px 12px;color:var(--mut);border:1px solid var(--line);background:transparent}
 .registration-fields .registration-verify:has(.registration-code-guidance){display:grid!important;grid-template-columns:minmax(0,1fr) max-content;column-gap:5px}
 .registration-code-guidance{grid-column:1/-1}
 .registration-verify input{width:100%;min-width:0}
@@ -702,9 +702,9 @@ button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipul
 .mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:mmap-toggle-bounce .38s ease-out}
 @keyframes mmap-toggle-bounce{0%{transform:scale(1)}55%{transform:scale(1.08)}78%{transform:scale(.97)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.mmap-toggle.bounce-on,.mmap-toggle.bounce-off{animation:none!important}}
-.round-summary-grid{display:grid;grid-template-columns:repeat(var(--round-cols,1),minmax(0,1fr));row-gap:14px;margin:12px 0 8px}.round-summary-column{min-width:0;padding:4px 7px;text-align:center}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-grid{margin-left:-12px;margin-right:-12px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:first-child{padding-left:0}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:last-child{padding-right:0}.round-summary-column:not(:nth-child(3n + 1)){border-left:2px solid var(--appearance-accent,#FAA944)}.round-summary-grid.round-cols-2 .round-summary-column:nth-child(odd),.round-summary-grid.round-cols-1 .round-summary-column{border-left:0}.round-summary-title{font-size:calc(14px + var(--text-increase, 0px));color:var(--appearance-accent,#FAA944);font-weight:700;margin-bottom:8px}.round-summary-set{font-size:clamp(12px,3.3vw,16px);line-height:1.45;overflow-wrap:anywhere;margin:7px 0;color:var(--txt)}.round-summary-grid.round-cols-3 .round-summary-column{padding-left:3px;padding-right:3px}.round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(10px,2.8vw,13px);white-space:nowrap;letter-spacing:-.2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-grid{margin-left:-10px;margin-right:-10px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column{padding-left:2px;padding-right:2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:first-child{padding-left:2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:last-child{padding-right:2px}.round-summary-grid.round-cols-3 .round-summary-column{padding-left:2px;padding-right:2px}.round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(10px,2.65vw,13px);letter-spacing:-.35px;white-space:nowrap;overflow-wrap:normal}/* Three-round summaries: use almost all of the tile width and keep each set on one line. */
+.round-summary-grid{display:grid;grid-template-columns:repeat(var(--round-cols,1),minmax(0,1fr));row-gap:14px;margin:12px 0 8px}.round-summary-column{min-width:0;padding:4px 7px;text-align:center}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-grid{margin-left:-12px;margin-right:-12px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:first-child{padding-left:0}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:last-child{padding-right:0}.round-summary-column:not(:nth-child(3n + 1)){border-left:2px solid var(--appearance-accent,#FAA944)}.round-summary-grid.round-cols-2 .round-summary-column:nth-child(odd),.round-summary-grid.round-cols-1 .round-summary-column{border-left:0}.round-summary-title{font-size:calc(14px + var(--text-increase, 0px));color:var(--appearance-accent,#FAA944);font-weight:700;margin-bottom:8px}.round-summary-set{font-size:clamp(12px,3.3vw,16px);line-height:1.45;overflow-wrap:anywhere;margin:7px 0;color:var(--txt)}.round-summary-grid.round-cols-3 .round-summary-column{padding-left:3px;padding-right:3px}.round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(10px,2.8vw,13px);letter-spacing:-.2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-grid{margin-left:-10px;margin-right:-10px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column{padding-left:2px;padding-right:2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:first-child{padding-left:2px}.grouped-rounds:has(.round-summary-column:nth-child(2)) .round-summary-column:last-child{padding-right:2px}.round-summary-grid.round-cols-3 .round-summary-column{padding-left:2px;padding-right:2px}.round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(10px,2.65vw,13px);letter-spacing:-.35px;white-space:nowrap;overflow-wrap:normal}/* Three-round summaries: use almost all of the tile width and keep each set on one line. */
 .grouped-rounds:has(.round-summary-grid.round-cols-3) .round-summary-grid{margin-left:-9px;margin-right:-9px}
-.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column{padding-left:1px;padding-right:1px}
+.grouped-rounds .round-summary-grid.round-cols-3 .round-summary-column{}
 .grouped-rounds .round-summary-grid.round-cols-3 .round-summary-set{font-size:clamp(9px,2.45vw,12px);letter-spacing:-.35px;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important}
 /* Three rounds: full tile width, legible text, minimal gutter. */
 .grouped-rounds .round-summary-grid.round-cols-3{margin-left:-9px;margin-right:-9px;grid-template-columns:repeat(3,minmax(0,1fr))}
