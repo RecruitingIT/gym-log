@@ -967,6 +967,15 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .saved-workout-tile>summary::-webkit-details-marker{display:none}
 .saved-workout-tile .saved-workout-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--acc)}
 .saved-workout-date{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.schedule-file-actions{margin:10px 0;gap:8px;overflow:visible}
+.schedule-file-menu{position:relative;flex:1;min-width:0}
+.schedule-file-menu>summary{display:block;text-align:center;list-style:none;cursor:pointer}
+.schedule-file-menu>summary::-webkit-details-marker{display:none}
+.schedule-file-menu>summary[aria-disabled=true],.schedule-file-choices>button:disabled{opacity:.45;cursor:default}
+.schedule-file-choices{position:absolute;bottom:calc(100% + 5px);inset-inline:0;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:bottom;animation:schedule-file-open .18s ease-out}
+.schedule-file-choices>.btn{width:100%;white-space:normal}
+@keyframes schedule-file-open{from{opacity:0;transform:translateY(5px) scaleY(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.schedule-file-choices{animation:none}}
 </style>
 </head>
 <body>
@@ -3851,11 +3860,6 @@ function viewPlan(){
     }
     root.appendChild(card);
   });
-  var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,planFor(planDay));}});
-  saveDaily.disabled=!planFor(planDay).ex.length;
-  var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(planDay);}});loadDaily.disabled=!savedPlans().length;
-  root.appendChild(h('div',{class:'row saved-plan-actions'},[saveDaily,loadDaily]));
-  root.appendChild(weekFileActions(currentWeek));
   function clearSchedule(){
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
     function close(){overlay.remove();}
@@ -3887,6 +3891,35 @@ function viewPlan(){
   function intactPlan(){var baseline=implementedPlan();return DAYS.some(function(d){var p=baseline[d];return p&&(p.duration!=null||p.cardioMinutes!=null||(p.ex||[]).length>0);})&&DAYS.every(function(d){return planSignature(planFor(d))===planSignature(baseline[d]||DEFAULT_PLAN[d]);});}
   var clearButton=h('button',{class:'btn schedule-clear',text:'Clear schedule',onclick:clearSchedule});
   root.appendChild(h('div',{class:'row schedule-clear-actions'},[clearButton]));
+  var fileActions=h('div',{class:'row schedule-file-actions'});
+  function fileMenu(label,options){
+    var menu=h('details',{class:'schedule-file-menu'});
+    var launcher=h('summary',{class:'btn',text:label});
+    var choices=h('div',{class:'schedule-file-choices'});
+    options.forEach(function(option){
+      var choice=h('button',{type:'button',class:'btn',text:option[0],onclick:function(){menu.open=false;option[2]();}});
+      choice.disabled=!option[1];choices.appendChild(choice);
+    });
+    if(options.every(function(option){return !option[1];})){
+      launcher.setAttribute('aria-disabled','true');
+      launcher.addEventListener('click',function(e){e.preventDefault();});
+    }
+    launcher.addEventListener('click',function(){
+      Array.from(fileActions.children).forEach(function(other){if(other!==menu)other.open=false;});
+    });
+    menu.addEventListener('keydown',function(e){if(e.key==='Escape'&&menu.open){menu.open=false;launcher.focus();}});
+    menu.appendChild(launcher);menu.appendChild(choices);fileActions.appendChild(menu);
+  }
+  function hasPlannedWorkout(day){var plan=planFor(day);return plan.ex.length>0||plan.cardioMinutes>0;}
+  fileMenu('LOAD',[
+    ['Load Saved Day',savedPlans().length,function(){loadSavedPlan(planDay);}],
+    ['Load Saved Week',savedWeeks().length,loadWeek]
+  ]);
+  fileMenu('SAVE',[
+    ['Save Day',hasPlannedWorkout(planDay),function(){editSavedPlan(null,planFor(planDay));}],
+    ['Save Week',DAYS.some(hasPlannedWorkout),function(){saveWeek(currentWeek());}]
+  ]);
+  root.appendChild(fileActions);
   var actions=h('div',{class:'schedule-training-space schedule-mode-actions'});
   var modeLabel=h('span',{text:''});
   var buildPulseTimer=0;
