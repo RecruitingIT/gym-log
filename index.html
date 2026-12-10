@@ -2107,6 +2107,8 @@ function exCard(root,ses,key,tk,u,day,ex){
     function pending(){return ex.sets.some(function(x){return x.ok===false;});}
     function complete(x){return (timed||optionalWeight||(String(x.w??'').trim()!==''&&Number.isFinite(Number(x.w))&&Number(x.w)>=0))&&String(x.r??'').trim()!==''&&Number(x.r)>0&&Number(x.e)>0;}
     function firstPending(){return ex.sets.find(function(x){return x.ok===false;});}
+    function hasPlannedSetsRemaining(){return !!prescribed&&ex.sets.filter(function(x){return x.ok!==false&&complete(x);}).length<ex.plannedSets;}
+    if(ex.awaitAnother&&hasPlannedSetsRemaining())ex.awaitAnother=false;
     function incomplete(){return !!firstPending()&&!complete(firstPending());}
     function entered(){return ex.sets.some(function(x){return x.ok!==false&&(prescribed?complete(x):(x.w||x.r))});}
     function confirmSingleSet(onDone,onAnother){
@@ -2262,7 +2264,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(!timed)next.w=s.w;
         if(String(next.r??'').trim()==='')next.r=s.r;
       }
-      ex.awaitAnother=true;
+      ex.awaitAnother=!hasPlannedSetsRemaining();
       // Persist the completed set before the timer or DOM refresh can run.
       // Keep the rating on the original row, never on the new pending row.
       ex.sets[completedIndex].e=completedEffort;
