@@ -3959,7 +3959,7 @@ function confirmHistoryDelete(key,s,label){
     panel.replaceChildren(h('h3',{text:'Really? You worked hard for this.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'DELETE',onclick:removeSession}),h('button',{class:'btn',text:'CANCEL',onclick:close})]));
     panel.querySelector('.btn:last-child').focus();
   }
-  panel.append(h('h3',{text:'Delete session?'}),h('p',{text:label}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:confirmAgain}),h('button',{class:'btn',text:'No',onclick:close})]));
+  panel.append(h('h3',{text:'Delete session?'}),h('p',{text:label}),h('p',{text:'This will permanently delete this data which will affect muscle maps, weights progression and achievements'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:confirmAgain}),h('button',{class:'btn',text:'No',onclick:close})]));
   overlay.appendChild(panel);
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
