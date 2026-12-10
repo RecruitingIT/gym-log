@@ -3291,7 +3291,10 @@ function addWeeklyReorder(preview,days,plan,apply){
   var actions=h('div',{class:'row training-preview-actions'},[edit]);
   if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;manualReorderOffsets=tab==='manualPreview'&&weeklyReorderMode?Array.from(preview.querySelectorAll('.weekly-summary-text'),function(label){return label.getBoundingClientRect().left;}):null;render();}}));
   var heading=preview.querySelector('.weekly-preview-heading');
-  heading.replaceWith(h('div',{class:'weekly-preview-header'},[heading,actions]));
+  var header=h('div',{class:'weekly-preview-header'});
+  preview.insertBefore(header,heading);
+  header.appendChild(heading);
+  header.appendChild(actions);
   if(!reordering)return;
   var manual=tab==='manualPreview', offsets=manualReorderOffsets;
   var animate=manual&&offsets&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
