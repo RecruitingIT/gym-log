@@ -2433,9 +2433,9 @@ function submitSessionButton(root,ses,key,day){
         document.body.appendChild(savedOverlay);
       }
     }
-    overlay.setAttribute('aria-label','Session notes');
+    overlay.setAttribute('aria-label',day?'Good work':'Session notes');
     var nt=h('textarea',{placeholder:'How did it feel? Anything to remember?','aria-label':'Session notes',style:'width:100%;box-sizing:border-box;min-height:100px;resize:vertical;text-align:left;margin:12px 0'});nt.value=ses.note||'';
-    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Session notes'}),h('p',{text:'Add any optional notes before saving your session.'}),nt,h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap;gap:8px'},[h('button',{class:'btn pri',text:'SAVE & SUBMIT',onclick:function(){ses.note=nt.value.trim();finish();}}),h('button',{class:'btn',text:'Cancel',onclick:close})])]));
+    overlay.appendChild(h('div',{class:'card'},[h('h3',{text:day?'GOOD WORK':'Session notes'}),h('p',{text:day?'Well done for finishing your workout!':'Add any optional notes before saving your session.'}),day?h('div',{class:'small',text:'Leave a note (optional)'}):null,nt,h('div',{class:'row',style:'justify-content:center;flex-wrap:wrap;gap:8px'},[h('button',{class:'btn pri',text:day?'SUBMIT':'SAVE & SUBMIT',onclick:function(){ses.note=nt.value.trim();finish();}}),h('button',{class:'btn',text:day?'GO BACK':'Cancel',onclick:close})])]));
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
   }}));
 }
