@@ -3871,6 +3871,11 @@ function viewSavedPlans(){
     card.appendChild(h('div',{class:'row',style:'margin-top:12px'},[h('button',{class:'btn',text:'Edit',onclick:function(){editSavedPlan(item);}}),h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete saved session?',function(panel,close){panel.appendChild(h('p',{text:item.name}));panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Delete',onclick:function(){persistSavedPlans(savedPlans().filter(function(x){return x.id!==item.id;}));close();render();}})]));});}})]));root.appendChild(card);
   });return root;
 }
+document.addEventListener('pointerdown',function(event){
+  document.querySelectorAll('.schedule-file-menu[open]').forEach(function(menu){
+    if(!menu.contains(event.target))menu.open=false;
+  });
+},true);
 function viewPlan(){
   var addedEntry=scheduleAddedEntry;scheduleAddedEntry=null;
   var root=h('div',{class:'schedule-page'});
