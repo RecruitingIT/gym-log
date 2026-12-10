@@ -953,6 +953,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .manual-week-tiles{grid-column:2}
 .manual-week-tiles>.week-reorder-tile{position:relative;margin:3px 0;background:none;box-shadow:none;isolation:isolate}
 .manual-week-tiles>.week-reorder-tile::before{content:'';position:absolute;inset:0;border:1px solid var(--line);border-radius:inherit;background:var(--cardA);box-shadow:0 3px 8px #0006;z-index:-1}
+.weekly-preview-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.weekly-preview-header>.training-preview-actions{margin:0;gap:5px}
+.weekly-preview-header .btn{flex:none;font-size:calc(12px + var(--text-increase,0px));padding:4px 8px;min-height:26px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3278,21 +3281,22 @@ function weekFileActions(plan){
     h('button',{class:'btn',text:'Load week',disabled:!savedWeeks().length,onclick:loadWeek})
   ]);
 }
-var weeklyEditMode='',weeklyReorderMode=false,animateManualReorder=false;
+var weeklyEditMode='',weeklyReorderMode=false,manualReorderOffsets=null;
 function addWeeklyReorder(preview,days,plan,apply){
   var editing=weeklyEditMode===tab;
   var reordering=editing&&weeklyReorderMode;
-  var edit=h('button',{class:'btn',text:editing?'Done':'Edit',onclick:function(){
+  var edit=h('button',{class:'btn weekly-edit-button',text:editing?'Done':'Edit',onclick:function(){
     weeklyEditMode=editing?'':tab;weeklyReorderMode=false;render();
   }});
   var actions=h('div',{class:'row training-preview-actions'},[edit]);
-  if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;animateManualReorder=tab==='manualPreview'&&weeklyReorderMode;render();}}));
-  preview.insertBefore(actions,preview.children[1]||null);
+  if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;manualReorderOffsets=tab==='manualPreview'&&weeklyReorderMode?Array.from(preview.querySelectorAll('.weekly-summary-text'),function(label){return label.getBoundingClientRect().left;}):null;render();}}));
+  var heading=preview.querySelector('.weekly-preview-heading');
+  heading.replaceWith(h('div',{class:'weekly-preview-header'},[heading,actions]));
   if(!reordering)return;
-  var manual=tab==='manualPreview', animate=manual&&animateManualReorder&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  animateManualReorder=false;
+  var manual=tab==='manualPreview', offsets=manualReorderOffsets;
+  var animate=manual&&offsets&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  manualReorderOffsets=null;
   var detailsRows=Array.from(preview.querySelectorAll('details.training-preview'));
-  var offsets=animate?detailsRows.map(function(details){return details.querySelector('.weekly-summary-text').offsetLeft;}):[];
   detailsRows.forEach(function(details){details.hidden=true;});
   var list=h('div',{class:manual?'manual-week-tiles':''});
   days.forEach(function(day,index){
