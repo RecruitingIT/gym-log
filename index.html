@@ -3193,6 +3193,7 @@ function viewManualPreview(){
   map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
     showing=!showing;mapButton.textContent=showing?'Weekly Preview':'Projected Muscle Map';mapButton.setAttribute('aria-expanded',String(showing));
+    updateWeeklyPreviewHelp(showing);
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(showing){map.hidden=false;preview.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
@@ -3337,6 +3338,7 @@ function viewTrainingPreview(){
   map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
     showing=!showing;mapButton.textContent=showing?'Weekly Preview':'Projected Muscle Map';mapButton.setAttribute('aria-expanded',String(showing));
+    updateWeeklyPreviewHelp(showing);
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(showing){map.hidden=false;preview.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
@@ -4191,6 +4193,24 @@ var homeLoginGlow=false;
 
 var pageHelpTab='',pageHelpOpen=false;
 var PAGE_HELP={
+  manualPreview:[
+    ['', 'Review your manual training schedule for the week.'],
+    ['Daily workouts: ','Tap a day to expand its planned strength exercises. Return to Schedule to make changes.'],
+    ['Projected Muscle Map: ','Switch to the map to see which muscles your weekly schedule is expected to target.']
+  ],
+  trainingPreview:[
+    ['', 'Review your generated weekly training plan before implementing it.'],
+    ['Daily workouts: ','Tap a day to see its exercises, sets and reps. Press and hold an exercise to replace it.'],
+    ['Projected Muscle Map: ','Switch to the map to review muscle coverage before implementing the plan.'],
+    ['Implement: ','Select Implement when you are happy with the plan. This replaces your existing schedule, not your workout history.']
+  ],
+  projectedMap:[
+    ['', 'This map shows the estimated muscle coverage of your planned training week, rather than workouts you have completed.'],
+    ['Worked: ','Colours represent estimated training emphasis from planned sets, training frequency and primary or secondary muscle involvement.'],
+    ['Not worked: ','Switch to Not worked to identify muscles that the plan does not target.'],
+    ['Explore your muscles: ','Tap a muscle group to see the planned exercises and set counts, or suggestions for targeting an unworked muscle.'],
+    ['', 'Select Weekly Preview to return to the training plan.']
+  ],
   plan:[
     ['', 'Use Schedule to plan your training across the week, organise exercises and prepare daily workouts.'],
     ['Manual schedule: ','Choose your own exercises, sets and cardio for each day. Edit your plan whenever you need to.'],
@@ -4237,12 +4257,24 @@ function attachScheduleWorkoutTip(action,button){
 document.addEventListener('pointerdown',function(e){var tip=app.querySelector('.schedule-workout-tip.open');if(tip&&!tip.contains(e.target)&&!e.target.closest('.schedule-workout-link'))closeScheduleWorkoutTip();},true);
 document.addEventListener('keydown',function(e){var tip=app.querySelector('.schedule-workout-tip.open');if(tip&&e.key==='Escape'){e.preventDefault();closeScheduleWorkoutTip();var b=app.querySelector('.schedule-workout-link');if(b)b.focus({preventScroll:true});}});
 
+function populatePageHelp(copy,key){
+  copy.replaceChildren();
+  PAGE_HELP[key].forEach(function(item){var p=h('p');if(item[0])p.appendChild(h('strong',{text:item[0]}));p.appendChild(document.createTextNode(item[1]));copy.appendChild(p);});
+}
+function pageHelpLabel(key){return 'Information about '+({plan:'Schedule',log:'Workout',muscle:'Gains',manualPreview:'Weekly Preview',trainingPreview:'Weekly Preview',projectedMap:'Projected Muscle Map'}[key]);}
+function updateWeeklyPreviewHelp(showing){
+  var nav=app.querySelector('.page-header-row.has-page-help');if(!nav)return;
+  var copy=nav.querySelector('.page-help-copy'),button=nav.querySelector('.page-info-button');
+  var key=showing?'projectedMap':tab;
+  if(!copy||!button||!PAGE_HELP[key])return;
+  populatePageHelp(copy,key);button.setAttribute('aria-label',pageHelpLabel(key));
+}
 function addPageHelp(nav,key){
   var id='page-help-'+key;
   nav.classList.add('has-page-help');
-  var button=h('button',{type:'button',class:'page-info-button','aria-label':'Information about '+({plan:'Schedule',log:'Workout',muscle:'Gains'}[key]),'aria-controls':id,'aria-expanded':String(pageHelpOpen)},[h('span',{class:'page-info-symbol','aria-hidden':'true',text:'i'})]);
+  var button=h('button',{type:'button',class:'page-info-button','aria-label':pageHelpLabel(key),'aria-controls':id,'aria-expanded':String(pageHelpOpen)},[h('span',{class:'page-info-symbol','aria-hidden':'true',text:'i'})]);
   var copy=h('div',{class:'page-help-copy'});
-  PAGE_HELP[key].forEach(function(item){var p=h('p');if(item[0])p.appendChild(h('strong',{text:item[0]}));p.appendChild(document.createTextNode(item[1]));copy.appendChild(p);});
+  populatePageHelp(copy,key);
   var panel=h('div',{class:'page-help-panel'+(pageHelpOpen?' open':''),id:id,role:'region','aria-label':'Page information','aria-hidden':String(!pageHelpOpen)},[h('div',{class:'page-help-clip'},[copy])]);
   panel.inert=!pageHelpOpen;
   button.addEventListener('click',function(){if(button.disabled||document.body.classList.contains('rest-timer-visible'))return;pageHelpOpen=!pageHelpOpen;button.setAttribute('aria-expanded',String(pageHelpOpen));panel.setAttribute('aria-hidden',String(!pageHelpOpen));panel.inert=!pageHelpOpen;panel.classList.toggle('open',pageHelpOpen);});
