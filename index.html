@@ -3262,7 +3262,7 @@ function viewTrainingPlan(){
   root.appendChild(card);
   requestAnimationFrame(function(){if(!root.isConnected)return;var duration=root.querySelector('.workout-timing .sg');if(duration)root.style.setProperty('--duration-button-height',duration.getBoundingClientRect().height+'px');});
   if(!d.days.length||(d.kind==='focus'&&!d.focus.length)){root.appendChild(h('div',{class:'note',text:'Choose at least one day and one focus area to continue.'}));return root;}
-  root.appendChild(h('button',{class:'training-action auto-plan-build',text:'BUILD TRAINING PLAN',onclick:function(){
+  root.appendChild(h('button',{class:'training-action auto-plan-build',text:'BUILD PLAN',onclick:function(){
     if(document.querySelector('.training-build-loading'))return;
     var signature=JSON.stringify([d.days.slice().sort(),d.startDay||null,d.duration||null,d.cardioMinutes||null,d.kind,d.kind==='preset'?d.preset:d.focus.slice().sort(),d.activeRecovery]);
     function reveal(){
