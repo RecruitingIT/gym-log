@@ -1464,7 +1464,7 @@ async function cloudPull(){
   if(deletingAccount||!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
-  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;if(d.doc_id==='appearance'&&(pendingAtStart.indexOf('appearance')>=0||appearanceAtStart!==lsGet('gl-web-appearance')))return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
+  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;if(d.doc_id==='appearance'&&(pendingAtStart.indexOf('appearance')>=0||appearanceAtStart!==lsGet('gl-web-appearance')))return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before||before===JSON.stringify(d.data)))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
   localIds().forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
   return changed;
 }
