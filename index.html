@@ -20,7 +20,8 @@
 @font-face{font-family:Alatsi;src:url("Alatsi-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
 :root{--g0:var(--appearance-base,#24497C);--g1:var(--appearance-base-dark,#1B385F);--acc:var(--appearance-accent,#FAA944);--accD:var(--appearance-accent,#FAA944);--cardA:var(--appearance-card,#305584);--cardB:var(--appearance-card-dark,#203F6C);--inp:var(--appearance-ink,#19365D);--line:var(--appearance-line,#6482A7);--txt:var(--appearance-text,#DCE6F1);--mut:var(--appearance-muted,#B9CCE1);--acc2:var(--appearance-accent,#FAA944);--peach:var(--appearance-base,#24497C);--ab3a:var(--appearance-card,#305584);--ab3b:var(--appearance-card-dark,#203F6C);--btnA:var(--appearance-card,#305584);--eff:var(--appearance-card,#305584);--txtA:rgba(220,230,241,.3);--g0a:rgba(36,73,124,.4);--ok:#3ddc97}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{touch-action:pan-x pan-y}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html[data-text-size="standard"]{--text-increase:0px}
 
 button:active:enabled{filter:brightness(1.12)}
 @media(prefers-reduced-motion:reduce){button:active:enabled{scale:none}}
@@ -994,16 +995,37 @@ function switchProfile(scope,migrate){
     }
   }catch(e){}}
   S.plan=clone(DEFAULT_PLAN);S.sessions={};S.settings=clone(DEF_SET);
-  loadLocal();applyScheme();
+  loadLocal();loadProfileAppearance(migrate);applyScheme();
 }
 
 /* ---------- theme ---------- */
 function hex2rgb(x){x=x.replace('#','');return [parseInt(x.slice(0,2),16),parseInt(x.slice(2,4),16),parseInt(x.slice(4,6),16)];}
 function mix(a,b,t){var p=hex2rgb(a),q=hex2rgb(b);return '#'+[0,1,2].map(function(i){var v=Math.round(p[i]+(q[i]-p[i])*t);return ('0'+Math.max(0,Math.min(255,v)).toString(16)).slice(-2);}).join('');}
 function rgba(x,a){return 'rgba('+hex2rgb(x).join(',')+','+a+')';}
-var webAppearance={theme:'classic',textSize:'standard'};
-try{var storedAppearance=JSON.parse(localStorage.getItem('gym-web-appearance')||'null');if(storedAppearance){if(['electric','pink'].includes(storedAppearance.theme))webAppearance.theme=storedAppearance.theme;if(['large','extra-large'].includes(storedAppearance.textSize))webAppearance.textSize=storedAppearance.textSize;}}catch(e){}
-function saveWebAppearance(){try{localStorage.setItem('gym-web-appearance',JSON.stringify(webAppearance));}catch(e){}applyScheme();render();}
+function normalizeWebAppearance(value){
+  value=value&&typeof value==='object'?value:{};
+  return {theme:['classic','electric','pink'].includes(value.theme)?value.theme:'classic',textSize:['standard','large','extra-large'].includes(value.textSize)?value.textSize:'standard'};
+}
+function parseWebAppearance(raw){try{return raw?JSON.parse(raw):null;}catch(e){return null;}}
+var legacyWebAppearance=null;
+try{if(!localStorage.getItem('gym-web-appearance-profile-migrated'))legacyWebAppearance=parseWebAppearance(localStorage.getItem('gym-web-appearance'));}catch(e){}
+var webAppearance=normalizeWebAppearance(legacyWebAppearance);
+try{webAppearance=normalizeWebAppearance(parseWebAppearance(localStorage.getItem('gym-web-appearance')));}catch(e){}
+function cacheWebAppearance(){try{localStorage.setItem('gym-web-appearance',JSON.stringify(webAppearance));}catch(e){}}
+function storeProfileAppearance(value){webAppearance=normalizeWebAppearance(value);lsSet('gl-web-appearance',JSON.stringify(webAppearance));cacheWebAppearance();}
+function loadProfileAppearance(migrate){
+  var stored=parseWebAppearance(lsGet('gl-web-appearance'));
+  if(migrate){
+    if(!stored&&legacyWebAppearance){storeProfileAppearance(legacyWebAppearance);stored=webAppearance;}
+    legacyWebAppearance=null;try{localStorage.setItem('gym-web-appearance-profile-migrated','1');}catch(e){}
+  }
+  webAppearance=normalizeWebAppearance(stored);cacheWebAppearance();
+}
+function saveWebAppearance(){
+  storeProfileAppearance(webAppearance);
+  if(cloud.user&&storageScope===cloud.user.id)cloudPush('appearance',webAppearance);
+  applyScheme();render();
+}
 var themeTurnInProgress=false;
 var themeBarFrame=0;
 function themeBarColour(theme){return theme==='electric'?'#3F066D':theme==='pink'?'#020106':SCHEMES.coffee.g0;}
@@ -1294,31 +1316,48 @@ var SB_URL='https://otglhbqbrvibsodoobvf.supabase.co', SB_KEY='sb_publishable_Vs
 var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
-function localDoc(id){if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
-var deletingAccount=false, activeCloudWrites=new Set();
+function localDoc(id){if(id==='appearance')return webAppearance;if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
+var deletingAccount=false, activeCloudWrites=new Set(), appearanceWrites=new Map();
 function cloudPush(id,data){
   if(deletingAccount||!sb||!cloud.user||!data)return;
-  var uid=cloud.user.id,snapshot=JSON.stringify(data);function current(){return cloud.user&&cloud.user.id===uid;}
+  var uid=cloud.user.id,snapshot=JSON.stringify(data);function current(){return cloud.user&&cloud.user.id===uid&&(id!=='appearance'||storageScope===uid);}
+  if(id==='appearance'){
+    if(!current())return;
+    var queued=pendingGet();if(queued.indexOf(id)<0){queued.push(id);pendingSet(queued);}
+    if(appearanceWrites.has(uid))return;
+    data=JSON.parse(snapshot);
+  }
   function fail(){if(!current())return;var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
   try{var write=sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
-    if(!current())return;if(r.error)fail();else{if(id.indexOf('s-')!==0||JSON.stringify(localDoc(id))===snapshot)pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
-  },fail);activeCloudWrites.add(write);write.then(function(){activeCloudWrites.delete(write);},function(){activeCloudWrites.delete(write);});}catch(e){fail();}
+    if(!current())return;if(r.error)fail();else{if((id.indexOf('s-')!==0&&id!=='appearance')||JSON.stringify(localDoc(id))===snapshot)pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
+  },fail);activeCloudWrites.add(write);
+    if(id==='appearance')appearanceWrites.set(uid,write);
+    function completeWrite(){
+      activeCloudWrites.delete(write);
+      if(id==='appearance'){
+        if(appearanceWrites.get(uid)===write)appearanceWrites.delete(uid);
+        if(!deletingAccount&&current()&&JSON.stringify(localDoc(id))!==snapshot)cloudPush(id,localDoc(id));
+      }
+    }
+    write.then(completeWrite,completeWrite);
+  }catch(e){fail();}
 }
 function applyRemote(id,data){
   if(id==='plan'&&data&&data.days){S.plan=data.days;lsSet('gl-plan',JSON.stringify(S.plan));if(data.implemented)lsSet('gl-implemented-plan',JSON.stringify(data.implemented));}
   else if(id==='settings'){mergeSettings(data);lsSet('gl-settings',JSON.stringify(S.settings));}
+  else if(id==='appearance'&&data&&typeof data==='object'){storeProfileAppearance(data);applyScheme();}
   else if(id.indexOf('s-')===0){S.sessions[id.slice(2)]=data;lsSet('gl-s-'+id.slice(2),JSON.stringify(data));}
 }
-function localIds(){var a=[];if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
+function localIds(){var a=[];if(lsGet('gl-web-appearance'))a.push('appearance');if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
 async function cloudPull(){
   var uid=cloud.user&&cloud.user.id;if(deletingAccount||!uid)return false;
-  var pendingAtStart=pendingGet(),sessionAtStart={};
+  var pendingAtStart=pendingGet(),sessionAtStart={},appearanceAtStart=lsGet('gl-web-appearance');
   Object.keys(S.sessions).forEach(function(k){sessionAtStart['s-'+k]=JSON.stringify(S.sessions[k]);});
   var r=await sb.from('gl_docs').select('doc_id,data').eq('user_id',uid);
   if(deletingAccount||!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
-  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
+  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;if(d.doc_id==='appearance'&&(pendingAtStart.indexOf('appearance')>=0||appearanceAtStart!==lsGet('gl-web-appearance')))return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
   localIds().forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
   return changed;
 }
