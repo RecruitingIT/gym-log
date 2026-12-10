@@ -4476,6 +4476,11 @@ function viewSettings(){
       enabled=!enabled;S.settings.seasonalFeatures=enabled;
       lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();
       seasonalSwitch.classList.toggle('on',enabled);
+      seasonalSwitch.classList.remove('bounce-on','bounce-off');
+      if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        void seasonalSwitch.offsetWidth;
+        seasonalSwitch.classList.add(enabled?'bounce-on':'bounce-off');
+      }
       seasonalSwitch.setAttribute('aria-checked',String(enabled));
       seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
     }},[h('span',{text:enabled?'On':'Off'})]);
