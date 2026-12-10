@@ -978,6 +978,12 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-file-choices>.btn{width:100%;white-space:normal}
 @keyframes schedule-file-open{from{opacity:0;transform:scaleY(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.schedule-file-choices{animation:none}}
+#app .history-session-list-heading{text-shadow:none}
+.history-set-grid>.history-set-group:not(:nth-child(3n)):has(+.history-set-group)::after{content:none}
+.history-set-group:has(.history-round-side){position:relative}
+.history-set-group:has(.history-round-side)::before{content:'';position:absolute;left:-2px;top:0;bottom:0;border-left:1px dotted rgb(250 169 68 / .45);pointer-events:none}
+.history-round-top{position:relative}
+.history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:-2px;border-top:1px dotted rgb(250 169 68 / .45);pointer-events:none}
 </style>
 </head>
 <body>
@@ -3944,10 +3950,17 @@ var historyEditing=false;
 function confirmHistoryDelete(key,s){
   var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});
   function close(){overlay.remove();}
-  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete session?'}),h('p',{text:(s.date||key.slice(0,10))+' · '+(s.title||s.day)+' — This will permanently remove the recorded workout.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){
+  var panel=h('div',{class:'card'});
+  function removeSession(){
     clearTimeout(timers[key]);var empty={day:s.day,date:s.date||key.slice(0,10),title:s.title,unit:s.unit,exercises:[],cardios:[],note:'',deleted:true};
     S.sessions[key]=empty;lsSet('gl-s-'+key,JSON.stringify(empty));var id='s-'+key,p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}if(col)col.doc(id).set(empty);delete openHist[key];close();render();
-  }}),h('button',{class:'btn',text:'No',onclick:close})])]));
+  }
+  function confirmAgain(){
+    panel.replaceChildren(h('h3',{text:'Really? You worked hard for this.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'DELETE',onclick:removeSession}),h('button',{class:'btn',text:'CANCEL',onclick:close})]));
+    panel.querySelector('.btn:last-child').focus();
+  }
+  panel.append(h('h3',{text:'Delete session?'}),h('p',{text:(s.date||key.slice(0,10))+' · '+(s.title||s.day)+' — This will permanently remove the recorded workout.'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:confirmAgain}),h('button',{class:'btn',text:'No',onclick:close})]));
+  overlay.appendChild(panel);
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
 function activityHistoryKeys(){
@@ -3963,7 +3976,7 @@ function viewHistory(){
   function historyTime(k){var s=S.sessions[k],m=k.match(/-completed-(\d+)$/);return m?Number(m[1]):Number(s.submittedAt)||Number(s.sessionSubmittedAt)||0;}
   function historyLabel(k){var d=new Date(historyDate(k)+'T12:00:00');if(isNaN(d.getTime()))return historyDate(k);return d.toLocaleDateString('en-GB',{weekday:'long'})+' '+d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});}
   var keys=activityHistoryKeys().sort(function(a,b){return historyDate(b).localeCompare(historyDate(a))||historyTime(b)-historyTime(a)||b.localeCompare(a);});
-  root.appendChild(h('h3',{text:'Session List',style:'margin:16px 0 10px'}));
+  root.appendChild(h('h3',{text:'Session List',class:'history-session-list-heading',style:'margin:16px 0 10px'}));
   if(!keys.length)root.appendChild(h('div',{class:'small',text:'Nothing logged yet. Your sessions will show up here.'}));
   keys.forEach(function(k){
     var s=S.sessions[k], card=h('div',{class:'card'});
@@ -3978,9 +3991,9 @@ function viewHistory(){
         if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600;color:var(--acc)'}),h('div',{class:'small',style:'color:#fff',text:parts.join(' - ')})]));
       });
-      var grouped=new Map(),supersets=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(!ss.length)return;if(e.supersetId){if(!supersets.has(e.supersetId))supersets.set(e.supersetId,[]);supersets.get(e.supersetId).push(e);return;}grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss));});
+      var grouped=new Map(),supersets=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(!ss.length)return;if(e.supersetId){if(!supersets.has(e.supersetId))supersets.set(e.supersetId,[]);supersets.get(e.supersetId).push(e);return;}grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss.map(function(set,i){return {set:set,roundStart:i===0};})));});
       supersets.forEach(function(exercises){card.appendChild(h('div',{style:'margin-top:10px'},[h('div',{class:'ex-n',text:'SUPERSET'}),h('div',{class:'superset-history'},exercises.map(function(ex){return h('div',{class:'superset-history-row'},[h('div',{class:'superset-history-name',text:exerciseDisplayName(ex.name)}),h('div',{class:'small',text:(ex.sets||[]).filter(function(x){return x.ok!==false;}).map(function(x,i){return 'R'+(i+1)+': '+fmtSet(x,s.unit||'kg',ex.name);}).join(' · ')})]);}))]));});
-      grouped.forEach(function(ss,name){card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:name,style:'font-weight:600;color:var(--acc)'}),h('div',{class:'history-set-grid'},Array.from({length:Math.ceil(ss.length/3)},function(_,i){return h('div',{class:'history-set-group small',style:'color:#fff'},ss.slice(i*3,i*3+3).flatMap(function(x){var timed=/\bplank\b/i.test(name),body=optionalCoreWeight(name)&&(!x.w||Number(x.w)===0),w=timed||body?'':(Number(x.w)<0?'Assisted '+Math.abs(Number(conv(x.w,s.unit||'kg',u))):conv(x.w,s.unit||'kg',u)||'?')+weightUnit(name,u);return [h('span',{text:w}),h('span',{text:(x.r||'?')+' '+repUnit(name)}),h('span',{text:x.e?EFF[x.e]||'':''})];}));}))]));});
+      grouped.forEach(function(ss,name){card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:name,style:'font-weight:600;color:var(--acc)'}),h('div',{class:'history-set-grid'},Array.from({length:Math.ceil(ss.length/3)},function(_,i){return h('div',{class:'history-set-group small',style:'color:#fff'},ss.slice(i*3,i*3+3).flatMap(function(entry,j){var x=entry.set,number=i*3+j+1,divider=entry.roundStart&&number>1?(j?' history-round-top':' history-round-side'):'',timed=/\bplank\b/i.test(name),body=optionalCoreWeight(name)&&(!x.w||Number(x.w)===0),w=timed||body?'':(Number(x.w)<0?'Assisted '+Math.abs(Number(conv(x.w,s.unit||'kg',u))):conv(x.w,s.unit||'kg',u)||'?')+weightUnit(name,u);return [h('span',{class:'history-set-number'+divider,text:number+'.'+(w?' '+w:'')}),h('span',{class:divider,text:(x.r||'?')+' '+repUnit(name)}),h('span',{class:divider,text:x.e?EFF[x.e]||'':''})];}));}))]));});
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
     root.appendChild(card);
