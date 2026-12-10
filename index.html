@@ -1002,9 +1002,12 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-page .schedule-file-actions>.schedule-file-menu>summary{
   padding-block:var(--schedule-file-padding,8px);
 }
-.mmap-panel{position:relative}
-.christmas-hat{position:absolute;z-index:2;left:50%;top:0;width:25%;height:7%;transform:translate(-47%,-22%) rotate(-9deg);pointer-events:none}
-.christmas-hat-female{width:23%;left:50%}
+.christmas-muscle-frame{position:relative;width:min(100%,174.48px);margin-inline:auto}
+.christmas-muscle-frame.female{width:min(100%,181.02px)}
+.christmas-hat{position:absolute;z-index:2;left:51.6%;top:5.1%;width:29%;height:7%;transform:translate(-41%,-83%) rotate(-3deg);pointer-events:none}
+.christmas-hat-back{left:49.7%;top:5.7%}
+.christmas-hat-female{left:52.7%;top:5.7%}
+.christmas-hat-female.christmas-hat-back{left:45%;top:6.2%}
 .christmas-hat>span{position:absolute;display:block}
 .christmas-hat-crown{inset:0 2% 16% 4%;background:linear-gradient(135deg,#ff655d,#b70f24 74%);clip-path:polygon(0 96%,14% 48%,34% 13%,57% 0,77% 9%,94% 36%,100% 65%,83% 57%,69% 47%,76% 100%)}
 .christmas-hat-brim{inset:68% 18% 3% 0;border-radius:45%;background:linear-gradient(#fff,#d8e5ef);box-shadow:0 1px 2px #0005}
@@ -3317,7 +3320,7 @@ function projectedMuscleMap(plan){
     var map=heat;if(unworked){map={__cool:true};names.forEach(function(x){if(!heat[x[0]])map[x[0]]=1;});}
     content.replaceChildren();
     var panels=h('div',{class:'mmap-views'});
-    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,map);p.appendChild(santaHat(selectedMuscleFigure()));p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
+    ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});appendChristmasMuscleFigure(p,side,map);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
     content.appendChild(panels);
 
     var list=names.filter(function(x){return unworked?!heat[x[0]]:heat[x[0]]>0;});
@@ -4231,8 +4234,14 @@ function femaleMuscleSvg(side,heat,options){
 }
 femaleMuscleSvg.serial=0;
 
-function santaHat(model){
-  return h('span',{class:'christmas-hat'+(model==='female'?' christmas-hat-female':''),'aria-hidden':'true'},[
+function appendChristmasMuscleFigure(panel,side,heat){
+  var model=selectedMuscleFigure();
+  var frame=h('div',{class:'christmas-muscle-frame'+(model==='female'?' female':'')});
+  frame.innerHTML=muscleSvg(side,heat);
+  frame.appendChild(santaHat(model,side));panel.appendChild(frame);
+}
+function santaHat(model,side){
+  return h('span',{class:'christmas-hat'+(model==='female'?' christmas-hat-female':'')+(side==='back'?' christmas-hat-back':''),'aria-hidden':'true'},[
     h('span',{class:'christmas-hat-crown'}),h('span',{class:'christmas-hat-brim'}),h('span',{class:'christmas-hat-pom'})
   ]);
 }
@@ -4296,7 +4305,7 @@ function viewMuscleMap(){
   var mapHeat=heat;
   if(muscleUnworked){mapHeat={__cool:true};ALLM.forEach(function(m){if(!(heat[m]>0))mapHeat[m]=1;});}
   var panels=h('div',{class:'mmap-views'});
-  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});p.innerHTML=muscleSvg(side,mapHeat);p.appendChild(santaHat(selectedMuscleFigure()));p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
+  ['front','back'].forEach(function(side){var p=h('div',{class:'mmap-panel'});appendChristmasMuscleFigure(p,side,mapHeat);p.setAttribute('role','img');p.setAttribute('aria-label',side==='front'?'Front muscle map':'Back muscle map');panels.appendChild(p);});
   root.appendChild(panels);
   root.appendChild(h('div',{class:'mmap-switch-wrap mmap-switch-below'},[h('button',{class:'training-recovery-switch mmap-mode-switch'+(!muscleUnworked?' on':''),role:'switch','aria-checked':String(!muscleUnworked),'aria-label':'Toggle worked and not worked muscles',onclick:function(){
       if(root.dataset.switching==='yes')return;
