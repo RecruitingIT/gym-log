@@ -29,7 +29,7 @@ html{background:var(--g0);color-scheme:dark}
 /* Paint the system gesture inset where Android supports edge-to-edge web content. */
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:env(safe-area-inset-bottom,0px);background:var(--g1);pointer-events:none;z-index:40}
 html,body{margin:0;min-height:100%;color:var(--txt);font:calc(16px + var(--text-increase, 0px))/1.4 Alatsi,sans-serif}
-body::before{content:'';position:fixed;inset:0;z-index:-1;background:linear-gradient(165deg,var(--g0) 0%,var(--g1) 55%,var(--acc) 140%)}
+body::before{content:'';position:fixed;inset:0;z-index:-1}body::before,.auto-week-footer::before{background-image:linear-gradient(165deg,var(--g0) 0%,var(--g1) 55%,var(--acc) 140%)}
 #app{max-width:560px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(90px + env(safe-area-inset-bottom))}
 h1{font-size:22px;margin:4px 0 2px}
 .sub{color:var(--mut);font-size:calc(16px + var(--text-increase, 0px));margin-bottom:12px}
@@ -227,7 +227,7 @@ button.tile {
 }
 .home-title{font-family:'Gerion',sans-serif;font-size:clamp(84px,29vw,136px);font-weight:400;line-height:.85;letter-spacing:0;text-align:center;margin-bottom:40px}
 /* Blue Snow palette */
-.blue-snow body::before{background:linear-gradient(165deg,var(--appearance-base,#24497C),var(--appearance-base-dark,#1B385F))}
+.blue-snow body::before,.blue-snow .auto-week-footer::before{background-image:linear-gradient(165deg,var(--appearance-base,#24497C),var(--appearance-base-dark,#1B385F))}
 .blue-snow .home-title{color:var(--appearance-text,#DCE6F1)}
 .blue-snow .home-title>div:first-child{color:var(--appearance-accent,#FAA944)}
 .blue-snow .c1,.blue-snow .c2,.blue-snow .c3{background:linear-gradient(135deg,var(--appearance-card,#305584),var(--appearance-card-dark,#203F6C))}
@@ -806,7 +806,7 @@ html[data-appearance] .superset-question button.superset-yes{color:var(--appeara
 
 /* Web-only appearance preferences. Classic is unchanged by default. */
 html[data-appearance="electric"]{--appearance-accent:#C3F53A;--appearance-accent-dark:#9BC42D;--appearance-accent-soft:#DDFB83;--appearance-base:#3F066D;--appearance-base-dark:#260441;--appearance-card:#542380;--appearance-card-dark:#35105A;--appearance-ink:#260441;--appearance-text:#F4F2F6;--appearance-line:#9878B6;--appearance-secondary:#D8C7EA;--appearance-muted:#D8C7EA}
-html[data-appearance="electric"] body::before{background:linear-gradient(165deg,var(--g0),var(--g1))}
+html[data-appearance="electric"] body::before,html[data-appearance="electric"] .auto-week-footer::before{background-image:linear-gradient(165deg,var(--g0),var(--g1))}
 html[data-appearance="electric"] .home-title{color:var(--txt)}
 html[data-appearance="electric"] .home-title>div:first-child{color:var(--acc)}
 /* Soft electric halo for the lime wordmark and main page headings. */
@@ -819,7 +819,7 @@ html[data-appearance="electric"] .rest #restT,html[data-appearance="electric"] .
 html[data-appearance="electric"] .training-build-spinner{background:conic-gradient(transparent 0deg,transparent 125deg,#C3F53A22 165deg,#C3F53A55 205deg,#9BC42D 245deg,#C3F53A 287deg,#DDFB83 323deg,transparent 360deg);filter:none}
 /* Hot Pink: near-black surfaces, warm white text and a restrained pink halo. */
 html[data-appearance="pink"]{--appearance-accent:#FF2E8A;--appearance-accent-dark:#D92170;--appearance-accent-soft:#FF92C2;--appearance-base:#020106;--appearance-base-dark:#120D15;--appearance-card:#29222D;--appearance-card-dark:#19141D;--appearance-ink:#120D15;--appearance-text:#F2EFEA;--appearance-line:#645766;--appearance-secondary:#C6BBC5;--appearance-muted:#C6BBC5}
-html[data-appearance="pink"] body::before{background:linear-gradient(165deg,var(--g0),var(--g1))}
+html[data-appearance="pink"] body::before,html[data-appearance="pink"] .auto-week-footer::before{background-image:linear-gradient(165deg,var(--g0),var(--g1))}
 html[data-appearance="pink"] .home-title{color:var(--txt)}
 html[data-appearance="pink"] .home-title>div:first-child{color:var(--acc)}
 html[data-appearance="pink"] .home-grid .c1,html[data-appearance="pink"] .home-grid .c2,html[data-appearance="pink"] .home-grid .c3{background:linear-gradient(135deg,var(--cardA),var(--cardB))}
@@ -1027,8 +1027,10 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-actions>.auto-week-file{flex:1;min-width:0;margin-top:6px;padding:8px 3px}
 .auto-week-actions>.schedule-clear{display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--appearance-accent,#FAA944);border-top:0;border-radius:0 0 12px 12px;padding:15px 4px 8px;background:var(--cardB);color:var(--txt)}
 .auto-week-actions>.schedule-clear[aria-pressed=true]{color:var(--acc)}
-.training-plan-preview-page:has(>.auto-week-implement){padding-bottom:calc(32px + var(--text-increase,0px))}
-.auto-week-implement{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 28px),532px);margin:0;box-shadow:0 3px 12px #0005}
+.training-plan-preview-page:has(>.auto-week-footer){padding-bottom:calc(32px + var(--text-increase,0px))}
+.auto-week-footer{position:fixed;z-index:30;inset:auto 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));pointer-events:none;isolation:isolate}
+.auto-week-footer::before{content:'';position:absolute;inset:-32px 0 0;z-index:-1;background-size:100% 100dvh;background-position:center bottom;-webkit-mask-image:linear-gradient(transparent,#000 32px);mask-image:linear-gradient(transparent,#000 32px)}
+.auto-week-implement{width:min(100%,532px);margin:0 auto;pointer-events:auto;box-shadow:0 3px 12px #0005}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(24px + var(--text-increase,0px));white-space:normal}
 </style>
 </head>
@@ -3612,7 +3614,7 @@ function viewTrainingPreview(){
   addWeeklyReorder(preview,days,plan,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
   },editWeek);
-  root.appendChild(h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
+  root.appendChild(h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
     var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
@@ -3622,7 +3624,7 @@ function viewTrainingPreview(){
     }});
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Implement this training plan?'}),h('div',{class:'note',text:'Any existing schedule will be lost.'}),h('div',{class:'row'},[yes,no])]));
     document.body.appendChild(overlay);no.focus();
-  }}));
+  }})]));
   return root;
 }
 
