@@ -1032,6 +1032,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-footer::before{content:'';position:absolute;inset:-32px 0 0;z-index:-1;background-size:100% 100dvh;background-position:center bottom;-webkit-mask-image:linear-gradient(transparent,#000 32px);mask-image:linear-gradient(transparent,#000 32px)}
 .auto-week-implement{width:min(100%,532px);margin:0 auto;pointer-events:auto;box-shadow:0 3px 12px #0005}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(24px + var(--text-increase,0px));white-space:normal}
+.auto-week-scroll{max-height:var(--weekly-preview-height,55dvh);overflow-y:auto;overscroll-behavior-y:contain}
 </style>
 </head>
 <body>
@@ -3556,7 +3557,7 @@ function viewTrainingPreview(){
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
   root.appendChild(h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'}));
   var state=trainingPreviewPlan(d), days=orderedTrainingWeek(d), order=trainingPreviewState.weekOrder||days;
-  var plan=Object.fromEntries(days.map(function(day,i){return [day,state.plan[order[i]]];})), preview=h('div',{class:'card training-preview'});
+  var plan=Object.fromEntries(days.map(function(day,i){return [day,state.plan[order[i]]];})), preview=h('div',{class:'card training-preview auto-week-scroll',tabindex:'0','aria-label':'Weekly preview'});
   var desired=d.kind==='focus'?d.focus.slice():d.preset==='upper'?['Chest','Back','Shoulders','Arms']:d.preset==='lower'?['Legs','Core']:Object.keys(TRAIN_GROUPS);
   var covered=new Set();
   DAYS.forEach(function(day){(state.base[day].ex||[]).forEach(function(ex){if(Number(ex[1])>0)desired.forEach(function(group){if(TRAIN_GROUPS[group].some(function(item){return item[0]===ex[0];}))covered.add(group);});});});
@@ -3614,7 +3615,7 @@ function viewTrainingPreview(){
   addWeeklyReorder(preview,days,plan,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
   },editWeek);
-  root.appendChild(h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
+  var footer=h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
     var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
@@ -3624,7 +3625,21 @@ function viewTrainingPreview(){
     }});
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Implement this training plan?'}),h('div',{class:'note',text:'Any existing schedule will be lost.'}),h('div',{class:'row'},[yes,no])]));
     document.body.appendChild(overlay);no.focus();
-  }})]));
+  }})]);
+  root.appendChild(footer);
+  requestAnimationFrame(function(){
+    if(!root.isConnected)return;
+    function fitPreview(){
+      if(preview.hidden)return;
+      var available=footer.getBoundingClientRect().top-preview.getBoundingClientRect().top-window.scrollY-weekActions.offsetHeight-16;
+      preview.style.setProperty('--weekly-preview-height',Math.max(120,available)+'px');
+    }
+    fitPreview();
+    if(window.ResizeObserver){
+      weeklyPreviewObserver=new ResizeObserver(fitPreview);
+      [root,footer,mapButton].forEach(function(el){weeklyPreviewObserver.observe(el);});
+    }
+  });
   return root;
 }
 
@@ -3726,8 +3741,11 @@ function enableScheduleReorder(list,onReorder){
   }
   function scrollLoop(){
     if(!drag)return;
-    var edge=70,dy=lastY<edge?-Math.min(12,(edge-lastY)/4):lastY>window.innerHeight-edge?Math.min(12,(lastY-window.innerHeight+edge)/4):0;
-    if(dy){window.scrollBy(0,dy);move(lastY);}
+    var scroller=list.closest('.auto-week-scroll');
+    var bounds=scroller?scroller.getBoundingClientRect():{top:0,bottom:window.innerHeight};
+    var edge=Math.min(70,(bounds.bottom-bounds.top)/4),top=bounds.top+edge,bottom=bounds.bottom-edge;
+    var dy=lastY<top?-Math.min(12,(top-lastY)/4):lastY>bottom?Math.min(12,(lastY-bottom)/4):0;
+    if(dy){(scroller||window).scrollBy(0,dy);move(lastY);}
     frame=requestAnimationFrame(scrollLoop);
   }
   function begin(row,y){clear();drag={row:row,original:Array.from(list.children)};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);if(navigator.vibrate)navigator.vibrate(20);}
@@ -4733,7 +4751,9 @@ function addPageHelp(nav,key){
   nav.appendChild(shade);nav.appendChild(button);nav.appendChild(panel);syncRestPageHelp();
 }
 
+var weeklyPreviewObserver=null;
 function render(){
+  if(weeklyPreviewObserver){weeklyPreviewObserver.disconnect();weeklyPreviewObserver=null;}
   if(closePageHelp)closePageHelp(false);
   syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
