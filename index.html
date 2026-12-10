@@ -859,7 +859,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) :is(.btn,.sg,.s
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .set{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(60px,1fr) 24px}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .lbl{grid-template-columns:20px minmax(0,1fr) minmax(0,1fr) minmax(60px,1fr) 24px}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .round-summary-set{font-size:calc(15px + var(--text-increase));white-space:normal;letter-spacing:normal}
-html:is([data-text-size="large"],[data-text-size="extra-large"]) .round-summary-grid.round-cols-3 .round-summary-set{font-size:calc(12px + var(--text-increase));white-space:normal;letter-spacing:normal}
+html:is([data-text-size="large"],[data-text-size="extra-large"]) .round-summary-grid.round-cols-3 .round-summary-set{font-size:calc(14px + var(--text-increase));white-space:normal;letter-spacing:-.2px}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .history-set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 html[data-text-size="extra-large"] .history-set-grid{grid-template-columns:1fr}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .history-set-grid>.history-set-group{padding:0 4px}
@@ -957,6 +957,8 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .weekly-preview-header>.training-preview-actions{margin:0;gap:5px}
 .weekly-preview-header .btn{flex:none;font-size:calc(12px + var(--text-increase,0px));padding:4px 8px;min-height:26px;white-space:nowrap}
 #app .projected-map-button,#app .projected-map h3{text-shadow:none}
+#app .grouped-rounds .round-cols-3 .round-summary-column{padding-inline:0}
+#app .grouped-rounds .round-cols-3 .round-summary-column .round-summary-set{left:auto;right:auto;width:100%;text-align:center}
 </style>
 </head>
 <body>
@@ -2158,7 +2160,14 @@ function exCard(root,ses,key,tk,u,day,ex){
               var el=node.cloneNode(true);
               el.style.cssText='position:fixed;z-index:1100;pointer-events:none;box-sizing:border-box;left:'+rect.left+'px;top:'+rect.top+'px;width:'+rect.width+'px;height:'+rect.height+'px;margin:0;overflow:visible';
               if(el.classList.contains('round-summary-column'))el.classList.add('round-merge-column');
-              document.body.appendChild(el);clones.push(el);return el;
+              document.body.appendChild(el);clones.push(el);
+              el.querySelectorAll('.round-summary-set').forEach(function(line,index){
+                var original=node.querySelectorAll('.round-summary-set')[index],style=getComputedStyle(original);
+                ['font-size','line-height','letter-spacing','text-align','position','left','right'].forEach(function(property){
+                  line.style.setProperty(property,style.getPropertyValue(property),'important');
+                });
+              });
+              return el;
             }
             // First, shift the previously saved round data into its new column.
             previous.forEach(function(old,i){
@@ -2194,11 +2203,11 @@ function exCard(root,ses,key,tk,u,day,ex){
               {opacity:0,offset:1}
             ],{duration:shiftDuration,easing:'ease-in-out',fill:'forwards'});
             // Once condensed and horizontally aligned, glide straight upwards.
-            arriving.animate([
+            var glide=arriving.animate([
               {transform:'translateY(0px)',opacity:1},
               {transform:'translateY('+(dest.top-compactTop)+'px)',opacity:1}
             ],{delay:glideDelay,duration:glideDuration,easing:'cubic-bezier(.22,.7,.18,1)',fill:'forwards'});
-            setTimeout(function(){
+            glide.finished.then(function(){
               cols.forEach(function(el){el.style.visibility='';});
               clones.forEach(function(el){el.remove();});
               // Pulse each round once, from oldest to newest, after the merge.
@@ -2208,10 +2217,10 @@ function exCard(root,ses,key,tk,u,day,ex){
                     {transform:'scale(1)',easing:'ease-out'},
                     {transform:'scale(1.08)',offset:0.5,easing:'ease-in'},
                     {transform:'scale(1)'}
-                  ],{duration:240,delay:i*250,iterations:1});
+                  ],{duration:240,delay:(cols.length===3?140:60)+i*250,iterations:1});
                 });
               }
-            },glideDelay+glideDuration+40);
+            });
           }
         }
       }
