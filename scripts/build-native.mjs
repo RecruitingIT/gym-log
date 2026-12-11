@@ -11,3 +11,37 @@ const patched = html.replaceAll("'serviceWorker' in navigator","false");
 if (patched === html) throw new Error('Expected PWA service worker checks not found; review native build.');
 await writeFile(resolve(out,'index.html'),patched);
 console.log('Native web bundle ready.');
+
+const android = resolve('android/app/src/main');
+const activity = resolve(android, 'java/fit/gymlog/app/MainActivity.java');
+const main = await readFile(activity, 'utf8').catch(error => {
+  if (error.code !== 'ENOENT') throw error;
+});
+if (main) {
+  await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
+  if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
+    const marker = 'extends BridgeActivity {';
+    if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
+    await writeFile(activity, main.replace(marker, marker + `
+    @Override public void onCreate(android.os.Bundle state) {
+        registerPlugin(GymHealthPlugin.class);
+        super.onCreate(state);
+    }
+`));
+  }
+  const manifest = resolve(android, 'AndroidManifest.xml');
+  let xml = await readFile(manifest, 'utf8');
+  if (!xml.includes('android.permission.health.READ_HEART_RATE')) {
+    xml = xml.replace(/<application\b/, '<uses-permission android:name="android.permission.health.READ_HEART_RATE" />\n    <application');
+    xml = xml.replace('</application>', `    <activity-alias android:name=".HealthPermissionUsage"
+            android:exported="true" android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+    </application>`);
+    await writeFile(manifest, xml);
+  }
+}
