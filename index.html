@@ -1038,7 +1038,10 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
   box-shadow:none;
 }
 #app .card.active-exercise{outline:2px solid var(--acc);outline-offset:-2px}
-#app{--tile-gap:16px}
+#app{
+  --tile-gap:clamp(10px,2vh,20px);
+  --tile-gap:clamp(10px,2dvh,20px);
+}
 #app .card,#app .stack .ab{margin-bottom:var(--tile-gap)}
 #app .card + .card.workout-exercise{margin-top:0}
 #app :is(.home-grid,.performance-menu){gap:var(--tile-gap)}
@@ -1046,10 +1049,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
   display:flex;
   flex-direction:column;
   gap:var(--tile-gap);
-  min-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
 }
 #app .training-plan-page > :is(h1,.card,.auto-plan-build){margin:0}
-#app .training-plan-page > .auto-plan-build{margin-top:auto;flex:none}
+#app .training-plan-page > .auto-plan-build{flex:none}
 
 </style>
 </head>
