@@ -392,7 +392,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 /* Responsive home: Pixel reference proportions, constrained by safe viewport height. */
 #app:has(.homewrap){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 .homewrap{--home-width:min(78vw,390px,calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 180px)*.64));--home-unit:calc(var(--home-width)/100);min-height:calc(100svh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
-.homewrap .home-title{font-size:calc(var(--home-unit)*34);margin-bottom:calc(var(--home-unit)*13);max-width:100%}
+.homewrap .home-title{font-size:calc(var(--home-unit)*30);margin-bottom:calc(var(--home-unit)*13);max-width:100%}
 .home-grid{width:var(--home-width);gap:calc(var(--home-unit)*3.6)}
 .home-grid .ab{border-radius:calc(var(--home-unit)*5);gap:16px}
 .home-grid .aic{font-size:calc(var(--home-unit)*12)}
@@ -481,7 +481,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .gym-lift-row{overflow:visible}
 .gym-lift-word{display:inline-block;position:relative;white-space:nowrap;transform-origin:center bottom}
 .gym-lift-y{display:inline-block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.gym-lift-bar{position:absolute;left:50%;bottom:var(--bar-bottom,88%);width:145%;transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
+.gym-lift-bar{position:absolute;left:50%;bottom:var(--bar-bottom,88%);width:min(143%, calc(100vw - 24px));transform:translateX(-50%);pointer-events:none;opacity:0;line-height:0}
 .gym-lift-bar svg{width:100%;height:auto;overflow:visible}
 .gym-lift-side{display:inline-block}
 .gym-lift-y{position:relative}
@@ -591,8 +591,8 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .schedule-clear-actions .schedule-clear{width:calc((100% - 10px)/2);background:var(--appearance-base,#24497C);color:#fff;border-color:var(--appearance-base,#24497C)}
 .schedule-clear-actions .schedule-clear:disabled{opacity:.45;filter:grayscale(1)}
 .schedule-page .schedule-mode-actions{grid-template-columns: minmax(0,46fr) minmax(0,54fr);margin-top:auto}
-.schedule-mode-switch{height:40px;font-size:calc(18px + var(--text-increase, 0px))}
-.schedule-mode-switch::after{width:30px;height:30px}
+.schedule-mode-switch{height:48px;font-size:clamp(13px, 4vw, 17px)}
+.schedule-mode-switch::after{top:calc(50% - 15px);width:30px;height:30px}
 .schedule-mode-switch.on::after{left:calc(100% - 35px)}
 .schedule-mode-switch span{left:37px;right:4px}
 .schedule-mode-switch.on span{left:4px;right:37px}
@@ -4278,7 +4278,7 @@ function viewPlan(){
     p.ex.forEach(function(x,i){
       if(isPlanSuperset(x)){exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{style:'flex:1;min-width:0'},[h('div',{class:'schedule-exercise-name',text:'SUPERSET'}),h('div',{class:'small schedule-superset-exercises',style:'color:var(--txt)',text:planSupersetNames(x).map(exerciseDisplayName).join(' · ')}),h('div',{class:'small',text:x[1]+' sets'})]),editing?h('button',{class:'schedule-more',text:'⋮','aria-label':'Edit superset',onclick:function(){scheduleSupersetEditor(x,function(value){S.plan[d].ex[i]=value;markCustom(d);savePlan();},function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();});}}):null]));return;}
       var manual=!((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});
-      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:(x[3]==='cardio'?cardioDisplayName(x[0]):x[0]).toUpperCase()+(p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length>1?' · Round '+p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length:'')}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),!editing&&!manualDay?null:h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'×':'⋮','aria-label':(manual?'Delete ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog schedule-delete-confirm',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Delete '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
+      exerciseList.appendChild(h('div',{class:'pe schedule-exercise','data-index':i},[h('div',{},[h('div',{class:'schedule-exercise-name',text:(x[3]==='cardio'?cardioDisplayName(x[0]):x[0]).toUpperCase()+(p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length>1?' · Round '+p.ex.slice(0,i+1).filter(function(e){return e[0]===x[0];}).length:'')}),((implementedPlan()[d]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);})?h('div',{class:'small',text:x[1]+' sets × '+x[2]+' reps'}):null]),!editing&&!manualDay?null:h('button',{class:'schedule-more'+(manual?' schedule-delete':''),text:manual?'×':'⋮','aria-label':(manual?'Remove ':'Options for ')+x[0],onclick:function(){if(!manual){scheduleExerciseOptions(d,i);return;}var overlay=h('div',{class:'training-confirm schedule-ex-dialog schedule-delete-confirm',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Remove '+x[0]+'?'}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'YES',onclick:function(){S.plan[d].ex.splice(i,1);markCustom(d);savePlan();close();render();}}),h('button',{class:'btn',text:'NO',onclick:close})])]));overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);}})]));
     });
     var weekDate=new Date(tk+'T12:00:00');weekDate.setDate(weekDate.getDate()+DAYS.indexOf(d)-DAYS.indexOf(todayDay()));var dateKey=weekDate.getFullYear()+'-'+String(weekDate.getMonth()+1).padStart(2,'0')+'-'+String(weekDate.getDate()).padStart(2,'0');
     var completed=Object.entries(S.sessions).filter(function(pair){var v=pair[1];return !v.deleted&&!isAdHoc(v)&&v.sessionSubmitted&&(v.date||pair[0].slice(0,10))===dateKey&&v.day===d;});
