@@ -4416,6 +4416,57 @@ function activityHistoryKeys(){
     return !!s.sessionSubmitted||/-completed-/.test(k)||(!s.source&&!/-scheduled-|-adhoc(?:-|$)/.test(k));
   }).sort();
 }
+function historyHeartRate(session,date,submittedAt){
+  var noon=new Date(date+'T12:00:00');
+  if(!Number.isFinite(+noon))return null;
+  var markers=[];
+  (session.exercises||[]).forEach(function(ex){
+    (ex.sets||[]).forEach(function(set,index){
+      if(set.ok!==false&&Number(set.completedAt)>0)markers.push({at:Number(set.completedAt),label:exerciseDisplayName(ex.name)+' · Set '+(index+1)});
+    });
+  });
+  var cardioTimes=cardioList(session).flatMap(function(c){return [Number(c.startedAt),Number(c.completedAt),Number(c.loggedAt)].filter(function(at){return at>0;});});
+  var timed=markers.map(function(marker){return marker.at;}).concat(cardioTimes);
+  var end=submittedAt>0?submittedAt:timed.length?Math.max(...timed)+60000:+new Date(date+'T23:59:00');
+  var start=timed.length?Math.min(...timed)-60000:submittedAt>0?end-3600000:+new Date(date+'T00:00:00');
+  function localValue(at){
+    var d=new Date(at);
+    return new Date(at-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
+  var from=h('input',{type:'datetime-local',value:localValue(start)});
+  var to=h('input',{type:'datetime-local',value:localValue(Math.max(end+60000,start+120000))});
+  var status=h('div',{class:'small',role:'status'}),results=h('div');
+  var read=h('button',{type:'button',class:'btn',text:'Read heart rate',onclick:async function(){
+    var begin=+new Date(from.value),finish=+new Date(to.value);
+    if(!Number.isFinite(begin)||!Number.isFinite(finish)||finish<=begin||finish-begin>172800000){
+      status.textContent='Choose a time window of up to 48 hours.';return;
+    }
+    read.disabled=true;results.replaceChildren();status.textContent='Reading Health Connect…';
+    try{
+      var bridge=window.Capacitor?.Plugins?.GymHealth;
+      if(!bridge)throw new Error('Install the Android build with Health Connect support.');
+      var data=await bridge.readHeartRate({from:begin,to:finish});
+      var samples=(data.samples||[]).sort(function(a,b){return a.at-b.at;});
+      if(!samples.length){status.textContent='No heart-rate readings were found in this window. Check the time range and whether your watch app has shared heart rate with Health Connect.';return;}
+      var low=Infinity,high=0,sources=new Set();
+      samples.forEach(function(sample){low=Math.min(low,sample.bpm);high=Math.max(high,sample.bpm);sources.add(sample.source);});
+      status.textContent=samples.length+' readings · '+low+'–'+high+' BPM';
+      results.appendChild(h('p',{class:'small',text:'Sources: '+Array.from(sources).join(', ')+(sources.size>1?' · Readings from multiple sources are pooled.':'')}));
+      markers.sort(function(a,b){return a.at-b.at;}).forEach(function(marker){
+        if(marker.at<begin||marker.at>=finish)return;
+        var closest=null;
+        samples.forEach(function(sample){if(Math.abs(sample.at-marker.at)<=15000&&(!closest||Math.abs(sample.at-marker.at)<Math.abs(closest.at-marker.at)))closest=sample;});
+        results.appendChild(h('div',{class:'small',text:marker.label+' · '+(closest?closest.bpm+' BPM nearest reading':'No reading within 15 seconds')}));
+      });
+    }catch(error){status.textContent=error.message||'Could not read Health Connect.';}
+    finally{read.disabled=false;}
+  }});
+  return h('details',{class:'card',style:'margin-top:12px'},[
+    h('summary',{text:'Heart rate · Health Connect trial'}),
+    h('p',{class:'small',text:timed.length?'Adjust the time window if needed. Readings stay on this phone and are only shown for this check.':'This workout has no detailed timings. Check the estimated time window before reading. Readings stay on this phone.'}),
+    fld('From',from),fld('To',to),read,status,results
+  ]);
+}
 function viewHistory(){
   var root=h('div'), u=U();
   root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),h('button',{class:'btn history-edit',text:historyEditing?'Done':'Edit',onclick:function(){historyEditing=!historyEditing;render();}})]));
@@ -4431,6 +4482,10 @@ function viewHistory(){
     card.appendChild(hd);
     if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}}));
     if(openHist[k]){
+      if(androidPageHistory()){
+        var heartRate=historyHeartRate(s,historyDate(k),historyTime(k));
+        if(heartRate)card.appendChild(heartRate);
+      }
       cardioList(s).forEach(function(c){
         var parts=[],unit=cardioUnit(c);
         if(c.min)parts.push(c.min+'mins');
