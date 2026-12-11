@@ -5252,11 +5252,39 @@ function addPageHelp(nav,key){
 }
 
 var weeklyPreviewObserver=null;
+function androidPageHistory(){
+  return window.Capacitor?.getPlatform() === 'android';
+}
+function syncAndroidPageHistory(){
+  if(!androidPageHistory())return;
+  var current=history.state;
+  if(!current?.gymLogPage){
+    history.replaceState({gymLogPage:tab,previousPage:null},'');
+  }else if(current.gymLogPage!==tab){
+    history.pushState({gymLogPage:tab,previousPage:current.gymLogPage},'');
+  }
+}
+window.addEventListener('popstate',function(event){
+  if(!androidPageHistory()||!event.state?.gymLogPage)return;
+  tab=event.state.gymLogPage;
+  render();
+  window.scrollTo(0,0);
+});
+function goToParentPage(parent){
+  if(androidPageHistory()&&history.state?.previousPage===parent){
+    history.back();
+    return;
+  }
+  tab=parent;
+  render();
+  window.scrollTo(0,0);
+}
 function render(){
   if(weeklyPreviewObserver){weeklyPreviewObserver.disconnect();weeklyPreviewObserver=null;}
   if(closePageHelp)closePageHelp(false);
   syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
+  if(ready)syncAndroidPageHistory();
   document.querySelector('.weekly-edit-menu')?.dispatchEvent(new Event('weekly-preview-close'));
   if(pageHelpTab!==tab){pageHelpTab=tab;weeklyExerciseEditing=false;}
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
@@ -5265,8 +5293,8 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):tab==='exerciseLibrary'?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){tab=backTab();if(tab==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';render();window.scrollTo(0,0);}}));
-    if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();tab='plan';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):tab==='exerciseLibrary'?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
+    if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();goToParentPage('plan');}}));
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(e){if(e.currentTarget.getAttribute('aria-disabled')==='true'){showScheduleWorkoutTip(e.currentTarget);return;}scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});scheduleWorkoutUnavailable(workoutLink,!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));nav.appendChild(workoutLink);}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
