@@ -3552,29 +3552,25 @@ function addWeeklyReorder(preview,days,apply,editWeek,mapButton,editExercises){
     enableScheduleReorder(list,function(){},true);
     editWeek.disabled=false;editWeek.focus();
   }
-  async function finishReorder(){
+  function finishReorder(){
     editWeek.disabled=true;
-    var tiles=Array.from(list.children),order=tiles.map(function(tile){return Number(tile.dataset.index);});
-    var bounds=preview.getBoundingClientRect();
-    var old=reorder.getBoundingClientRect();
-    // Keep the floating tiles in their original place while the summaries return.
-    if(!reduced){
-      reorder.style.position='absolute';
-      reorder.style.left=(old.left-bounds.left)+'px';
-      reorder.style.top=(old.top-bounds.top+preview.scrollTop)+'px';
-      reorder.style.width=old.width+'px';
-      rows.forEach(function(row){row.hidden=false;row.style.visibility='hidden';});
-      await Promise.all(tiles.map(function(tile,index){
-        var label=tile.firstElementChild,from=label.getBoundingClientRect(),to=summaries[index].getBoundingClientRect();
-        tile.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards',pseudoElement:'::before'});
-        return label.animate([{transform:'none'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px)'}],{duration:260,easing:'ease-in-out',fill:'forwards'}).finished.catch(function(){});
-      }));
-    }
-    if(!preview.isConnected)return;
+    var tiles=Array.from(list.children);
+    var order=tiles.map(function(tile){return Number(tile.dataset.index);});
+    var offsets=reduced?[]:tiles.map(function(tile){return tile.firstElementChild.getBoundingClientRect();});
     var scroll=preview.scrollTop;
     apply(order);render();
     var replacement=app.querySelector('.weekly-preview-scroll');
-    if(replacement)replacement.scrollTop=scroll;
+    if(replacement){
+      replacement.scrollTop=scroll;
+      if(!reduced)replacement.querySelectorAll('.weekly-summary-text').forEach(function(label,index){
+        var from=offsets[index],to=label.getBoundingClientRect();
+        if(!from)return;
+        label.animate([
+          {transform:'translate('+(from.left-to.left)+'px,'+(from.top-to.top)+'px)'},
+          {transform:'none'}
+        ],{duration:270,easing:'ease-in-out'});
+      });
+    }
     var button=app.querySelector('.weekly-preview-actions-row .schedule-clear');
     if(button)button.focus({preventScroll:true});
   }
