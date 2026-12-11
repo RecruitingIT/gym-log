@@ -34,7 +34,7 @@ jobs:
       - run: npm run build:web
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
-          npx cap sync android
+          npm run android:sync
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
