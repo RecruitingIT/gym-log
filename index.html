@@ -4010,14 +4010,18 @@ function markScheduleEntryAdded(day){scheduleAddedEntry={day:day,index:S.plan[da
 function savedPlans(){return Array.isArray(S.settings.savedPlans)?S.settings.savedPlans:[];}
 function persistSavedPlans(list){S.settings.savedPlans=list;lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();}
 function showSavedSupersetPicker(list,onLoad){
-  savedPlanDialog('Load superset',function(panel,close){
+  showSavedWorkoutPicker('Load superset',list,function(item){return item.exercises.map(exerciseDisplayName);},onLoad);
+}
+function showSavedWorkoutPicker(title,list,exerciseLabels,onLoad,emptyText){
+  savedPlanDialog(title,function(panel,close){
     panel.classList.add('superset-load-panel');
     var entries=h('div',{class:'superset-load-entries'});
     var openTile=null;
+    if(!list.length&&emptyText)entries.appendChild(h('p',{text:emptyText}));
     list.forEach(function(item){
       var tile=h('details',{class:'superset-load-tile'},[
         h('summary',{text:item.name}),
-        h('ul',{},item.exercises.map(function(name){return h('li',{text:exerciseDisplayName(name)});})),
+        h('ul',{},exerciseLabels(item).map(function(label){return h('li',{text:label});})),
         h('button',{type:'button',class:'btn pri',text:'LOAD',onclick:function(){
           close();
           onLoad(item);
@@ -4120,15 +4124,14 @@ function editSavedPlan(item,source){
   });
 }
 function loadSavedPlan(day,ses,key){
-  savedPlanDialog('Load saved plan',function(card,close){
-    var list=savedPlans();if(!list.length)card.appendChild(h('p',{text:'No saved sessions yet.'}));
-    list.forEach(function(item){card.appendChild(h('button',{class:'btn saved-load-choice',text:item.name,onclick:function(){
-      close();savedPlanDialog('Apply saved session?',function(panel,done){
+  showSavedWorkoutPicker(ses?'Load saved plan':'Load day',savedPlans(),function(item){
+    return item.plan.ex.map(planExerciseLabel);
+  },function(item){
+      savedPlanDialog('Apply saved session?',function(panel,done){
         panel.appendChild(h('p',{text:ses?'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.':'Replace the schedule for '+FULL[day]+' with '+item.name+'? Recorded workouts will be kept.'}));
         panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){if(ses){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);}else{S.plan[day]=clone(item.plan);savePlan();scheduleEditDay=null;scheduleAddOpen=false;}done();render();}})]));
       });
-    }}));});card.appendChild(h('button',{class:'btn',text:'Cancel',onclick:close}));
-  });
+  },'No saved sessions yet.');
 }
 function savedWorkoutTime(item){
   if(Number.isFinite(item.savedAt)&&item.savedAt>0)return item.savedAt;
