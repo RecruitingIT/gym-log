@@ -4452,11 +4452,27 @@ function historyHeartRate(session,date,submittedAt){
       samples.forEach(function(sample){low=Math.min(low,sample.bpm);high=Math.max(high,sample.bpm);sources.add(sample.source);});
       status.textContent=samples.length+' readings · '+low+'–'+high+' BPM';
       results.appendChild(h('p',{class:'small',text:'Sources: '+Array.from(sources).join(', ')+(sources.size>1?' · Readings from multiple sources are pooled.':'')}));
+      var readings=h('details',{},[h('summary',{text:'Individual readings ('+samples.length+')'})]);
+      var table=h('table',{style:'width:100%;text-align:left'},[
+        h('thead',{},[h('tr',{},['Time','BPM','Source'].map(function(label){return h('th',{scope:'col',text:label});}))])
+      ]);
+      var timeFormat=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      var rows=h('tbody');
+      samples.forEach(function(sample){
+        rows.appendChild(h('tr',{},[
+          h('td',{text:timeFormat.format(sample.at)}),
+          h('td',{text:String(sample.bpm)}),
+          h('td',{style:'overflow-wrap:anywhere',text:sample.source})
+        ]));
+      });
+      table.appendChild(rows);
+      readings.appendChild(table);
+      results.appendChild(readings);
       markers.sort(function(a,b){return a.at-b.at;}).forEach(function(marker){
         if(marker.at<begin||marker.at>=finish)return;
         var closest=null;
         samples.forEach(function(sample){if(Math.abs(sample.at-marker.at)<=15000&&(!closest||Math.abs(sample.at-marker.at)<Math.abs(closest.at-marker.at)))closest=sample;});
-        results.appendChild(h('div',{class:'small',text:marker.label+' · '+(closest?closest.bpm+' BPM nearest reading':'No reading within 15 seconds')}));
+        results.appendChild(h('div',{class:'small',text:marker.label+' · '+(closest?closest.bpm+' BPM · '+Math.round((closest.at-marker.at)/1000)+'s from set marker':'No reading within 15 seconds')}));
       });
     }catch(error){status.textContent=error.message||'Could not read Health Connect.';}
     finally{read.disabled=false;}
