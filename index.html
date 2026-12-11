@@ -1065,6 +1065,8 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .custom-workout-duration{margin-bottom:10px}
 #app .custom-workout-duration[hidden]{display:none}
 #app .custom-workout-duration input{min-width:0;flex:1}
+.training-confirm .schedule-superset-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+.schedule-superset-actions>.btn{min-width:0;width:100%;padding-inline:4px}
 </style>
 </head>
 <body>
@@ -3725,15 +3727,23 @@ function scheduleSupersetEditor(item,onSave,onRemove){
     }
     enableScheduleReorder(rows,function(order){names=order.map(function(index){return names[index];});draw();});
     var templates=(Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]).filter(function(t){return t&&Array.isArray(t.exercises)&&t.exercises.length>=2&&t.exercises.length<=12&&t.exercises.every(function(n){return typeof n==='string'&&n.trim()&&!CARDIO.includes(n);})&&new Set(t.exercises).size===t.exercises.length;});
+    var loadTrigger=h('button',{type:'button',class:'btn','aria-haspopup':'dialog','aria-expanded':'false',text:'Load'});
+    loadTrigger.disabled=!templates.length;
     if(templates.length){
-      var label='Load a Saved Superset',load=h('select',{});
+      var load=h('select',{});
       templates.forEach(function(t,i){load.appendChild(h('option',{value:String(i),text:t.name}));});
       load.selectedIndex=-1;
-      var loadTrigger=h('button',{type:'button',class:'sel','aria-haspopup':'dialog','aria-expanded':'false',text:label});
-      attachExerciseWheel(load,loadTrigger,label,function(){names=templates[Number(load.value)].exercises.slice();draw();});
-      panel.appendChild(loadTrigger);
+      attachExerciseWheel(load,loadTrigger,'Load a Saved Superset',function(){
+        names=templates[Number(load.value)].exercises.slice();
+        loadTrigger.textContent='Load';draw();
+      });
     }
-    panel.appendChild(rows);panel.appendChild(addRow);panel.appendChild(error);var actions=h('div',{class:'row',style:'justify-content:center'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]);if(onRemove)actions.appendChild(h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete superset?',function(confirm,done){confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){onRemove();done();close();render();}}),h('button',{class:'btn',text:'No',onclick:done})]));});}}));panel.appendChild(actions);draw();
+    panel.appendChild(rows);panel.appendChild(addRow);panel.appendChild(error);
+    if(onRemove)panel.appendChild(h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete superset?',function(confirm,done){confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){onRemove();done();close();render();}}),h('button',{class:'btn',text:'No',onclick:done})]));});}}));
+    panel.appendChild(h('div',{class:'row schedule-superset-actions'},[
+      loadTrigger,save,h('button',{class:'btn',text:'Cancel',onclick:close})
+    ]));
+    draw();
   });
 }
 function scheduleExerciseOptions(day,index){
