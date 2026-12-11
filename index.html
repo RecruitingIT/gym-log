@@ -4332,7 +4332,7 @@ function viewPlan(){
       panel.replaceChildren(h('h3',{text:'Are you sure?',style:'text-align:center'}),h('div',{class:'row',style:'justify-content:center;gap:12px'},[h('button',{class:'btn pri',text:label,onclick:function(){clear(days);}}),h('button',{class:'btn',text:'Cancel',onclick:close})]));
     }
     var clearDayButton=h('button',{class:'btn pri',text:'Clear day',style:'flex:1;min-width:0',onclick:function(){askClear('Clear day',[planDay]);}});clearDayButton.disabled=!planFor(planDay).ex.length&&!(planFor(planDay).cardioMinutes>0);if(clearDayButton.disabled){clearDayButton.style.filter='grayscale(1)';clearDayButton.style.opacity='.38';}
-    panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px'},[clearDayButton,h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
+    panel.appendChild(h('div',{class:'row',style:'justify-content:center;gap:12px;margin-top:0'},[clearDayButton,h('button',{class:'btn pri',text:'Clear week',style:'flex:1;min-width:0',onclick:function(){askClear('Clear week',DAYS.slice());}})]));
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
     overlay.appendChild(panel);
     overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
