@@ -1012,13 +1012,12 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
 .progression-exercise{width:100%;text-align:start;color:inherit;background:transparent;font:inherit;border:0;cursor:pointer;gap:12px}
-.progression-exercise .small{text-align:end}
+.progression-loads{text-align:end;min-width:0}
+.progression-current-load{color:#57b97a;font-weight:700;white-space:nowrap}
 .progression-graph{width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg,#142742);color:#fff}
 .progression-graph::backdrop{background:rgb(0 0 0 / .65)}
 .progression-graph h3{margin:0 0 8px}
 .progression-graph canvas{display:block;width:100%;height:auto}
-.weights-progression-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
-.weights-progression-tabs>.sg{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .training-recovery-switch.mmap-mode-switch.seasonal-features-switch{--mmap-switch-width:calc(84px + var(--text-increase,0px)*2)}
 #app .projected-stage>.training-preview:has(+.weekly-preview-actions-row){margin-bottom:0}
 .projected-stage>.training-preview[hidden]+.weekly-preview-actions-row{display:none}
@@ -4319,31 +4318,16 @@ function viewPerformance(){
 function viewAchievements(){
   return h('div',{},[h('h1',{text:'Achievements'}),h('div',{class:'card performance-placeholder'},[h('div',{class:'ex-n',text:'Coming soon'}),h('p',{text:'Badges, milestones and workout streaks will appear here.'})])]);
 }
-var weightsProgressionTab='current';
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
-  var tabs=h('div',{class:'seg weights-progression-tabs',role:'group','aria-label':'Weights Progression views'});
-  [['current','Weights'],['top','Progression']].forEach(function(option){
-    var selected=weightsProgressionTab===option[0];
-    tabs.appendChild(h('button',{type:'button',class:'sg'+(selected?' on':''),'aria-pressed':String(selected),text:option[1],onclick:function(){
-      weightsProgressionTab=option[0];render();
-      app.querySelector('.weights-progression-tabs [aria-pressed="true"]').focus({preventScroll:true});
-    }}));
-  });
-  root.appendChild(tabs);
-  if(weightsProgressionTab==='current')root.appendChild(currentPerformance());
-  else root.appendChild(topWeightProgress());
-  return root;
-
-  function currentPerformance(){
     function historyDate(k){var s=S.sessions[k];return String(s.date||k.slice(0,10)).slice(0,10);}
     function historyTime(k){var s=S.sessions[k],m=k.match(/-completed-(\d+)$/);return m?Number(m[1]):Number(s.submittedAt)||Number(s.sessionSubmittedAt)||0;}
     var keys=activityHistoryKeys().sort(function(a,b){return historyDate(b).localeCompare(historyDate(a))||historyTime(b)-historyTime(a)||b.localeCompare(a);});
-    var current=new Map();
+    var history=new Map();
     keys.forEach(function(k){
       var ses=S.sessions[k], session=new Map();
       (ses.exercises||[]).forEach(function(e){
-        if(current.has(e.name)||/\bplank\b/i.test(e.name))return;
+        if(/\bplank\b/i.test(e.name))return;
         var values=(e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;}).map(function(s){
           if(String(s.w??'').trim()==='')return optionalCoreWeight(e.name)?0:NaN;
           return Number(s.w);
@@ -4354,52 +4338,33 @@ function viewWeightsProgression(){
         var counts=new Map();values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
         var max=Math.max.apply(null,Array.from(counts.values()));
         var modes=Array.from(counts.keys()).filter(function(w){return counts.get(w)===max;}).sort(function(a,b){return a-b;});
-        current.set(name,{modes:modes,unit:ses.unit||'kg'});
+        if(!history.has(name))history.set(name,[]);
+        history.get(name).push({modes:modes,unit:ses.unit||'kg',peak:Math.max(...values)});
       });
     });
-    var performance=h('div',{class:'card'});
-    performance.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Most frequently used weight in your latest session for each exercise.'}));
-    if(!current.size)performance.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
-    Array.from(current.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
-      var p=current.get(name), label=p.modes.map(function(w){return w===0&&optionalCoreWeight(name)?'Bodyweight':w<0&&assistedExercise(name)?'Assisted '+Math.abs(Number(conv(w,p.unit,u)))+' '+u:conv(w,p.unit,u)+' '+weightUnit(name,u);}).join(' / ');
-      performance.appendChild(h('div',{class:'pe'},[h('div',{text:exerciseDisplayName(name)}),h('div',{style:'color:var(--acc);font-weight:700;text-align:right',text:label})]));
-    });
-    return performance;
-  }
-  function topWeightProgress(){
-    var progression=new Map();
-    var keys=activityHistoryKeys().sort(function(a,b){
-      function date(k){return String(S.sessions[k].date||k).slice(0,10);}
-      function time(k){var session=S.sessions[k],match=k.match(/-completed-(\d+)$/);return match?Number(match[1]):Number(session.submittedAt||session.sessionSubmittedAt)||0;}
-      return date(a).localeCompare(date(b))||time(a)-time(b)||a.localeCompare(b);
-    });
-    keys.forEach(function(k){
-      var session=S.sessions[k],peaks=new Map();
-      (session.exercises||[]).forEach(function(exercise){
-        if(/\bplank\b/i.test(exercise.name))return;
-        (exercise.sets||[]).forEach(function(set){
-          if(set.ok===false||!Number(set.r))return;
-          var kg=Number(conv(set.w,session.unit||'kg','kg'));
-          if(!Number.isFinite(kg)||kg<=0)return;
-          peaks.set(exercise.name,Math.max(peaks.get(exercise.name)||0,kg));
-        });
-      });
-      peaks.forEach(function(kg,name){
-        if(!progression.has(name))progression.set(name,[]);
-        progression.get(name).push(kg);
-      });
-    });
-    var card=h('div',{class:'card'});
-    card.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Tap for progression graphs'}));
-    if(!progression.size)card.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
-    progression.forEach(function(weights,name){
-      var label=exerciseDisplayName(name);
-      card.appendChild(h('button',{type:'button',class:'pe progression-exercise','aria-haspopup':'dialog',onclick:function(){
-        showProgressionGraph(label,weights);
-      }},[h('span',{text:label}),h('span',{class:'small',text:weights.slice(-5).map(function(kg){return conv(kg,'kg',u);}).join(' → ')+u+(weights[weights.length-1]>weights[0]?'  ▲':'')})]));
-    });
-    return card;
-  }
+  var card=h('div',{class:'card'});
+  card.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Tap for progression graphs'}));
+  if(!history.size)card.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
+  Array.from(history.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
+    var sessions=history.get(name),label=exerciseDisplayName(name);
+    function format(session){
+      return session.modes.map(function(w){
+        if(w===0&&optionalCoreWeight(name))return 'Bodyweight';
+        var load=conv(w,session.unit,u);
+        return (w<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
+      }).join(' / ');
+    }
+    var recent=sessions.slice(1,5).reverse().map(format);
+    card.appendChild(h('button',{type:'button',class:'pe progression-exercise','aria-haspopup':'dialog',onclick:function(){
+      showProgressionGraph(label,sessions.slice().reverse().map(function(session){return Number(conv(session.peak,session.unit,'kg'));}));
+    }},[h('span',{text:label}),h('span',{class:'progression-loads'},[
+      recent.length?h('span',{class:'small',text:recent.join(' → ')+' → '}):null,
+      h('span',{class:'progression-current-load',text:format(sessions[0])})
+    ])]));
+  });
+  root.appendChild(card);
+  return root;
+
   function showProgressionGraph(name,weights){
     var heading=h('h3',{id:'progression-graph-title',text:name});
     var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':name+' peak loads by session in kg: '+weights.join(', ')});
@@ -4415,7 +4380,7 @@ function viewWeightsProgression(){
     var ctx=canvas.getContext('2d'),style=getComputedStyle(dialog);
     var min=Math.min.apply(null,weights),max=Math.max.apply(null,weights);
     var step=Math.max(.5,Math.ceil((max-min)/2)/2);
-    var low=Math.max(0,Math.floor(min/step)*step-step);
+    var low=min<0?Math.floor(min/step)*step-step:Math.max(0,Math.floor(min/step)*step-step);
     var high=Math.ceil(max/step)*step+step;
     var left=55,right=342,top=26,bottom=199;
     function y(kg){return bottom-(kg-low)/(high-low)*(bottom-top);}
