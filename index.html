@@ -1985,7 +1985,17 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
     overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);trigger.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape);window.addEventListener('resize',close);
     if(grouped){wheel.style.height='auto';fitGroups();wheel.scrollTop=0;}
     entries.forEach(function(e){e.center=e.el.offsetTop+step/2;});
-    var initial=entries.find(function(e){return e.option.value===n.value;})||entries[0];if(initial){if(!grouped)wheel.scrollTop=Math.max(0,initial.el.offsetTop-pad);paint();if(trigger.classList.contains('adhoc-ex-picker')){var wr=wheel.getBoundingClientRect();wheel.animate([{transform:'translate('+(rect.left+rect.width/2-wr.left-wr.width/2)+'px,'+(rect.top+rect.height/2-wr.top-wr.height/2)+'px) scale('+rect.width/wr.width+','+rect.height/wr.height+')'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});}else wheel.animate([{opacity:0,transform:'scaleY(.86)'},{opacity:1,transform:'scaleY(1)'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});}
+    var initial=entries.find(function(e){return e.option.value===n.value;})||entries[0];if(initial){if(!grouped)wheel.scrollTop=Math.max(0,initial.el.offsetTop-pad);
+      if(trigger.dataset.alignCardio==='true'){
+        var bike=entries.find(function(entry){return entry.option.value===CARDIO[0];});
+        if(bike){
+          wheel.scrollTop=0;
+          var option=bike.el.getBoundingClientRect(),menu=wheel.getBoundingClientRect();
+          var top=rect.top+rect.height/2-(option.top-menu.top+option.height/2);
+          wheel.style.top=Math.max(safeTop,Math.min(top,window.innerHeight-menu.height-8))+'px';
+        }
+      }
+      paint();if(trigger.classList.contains('adhoc-ex-picker')){var wr=wheel.getBoundingClientRect();wheel.animate([{transform:'translate('+(rect.left+rect.width/2-wr.left-wr.width/2)+'px,'+(rect.top+rect.height/2-wr.top-wr.height/2)+'px) scale('+rect.width/wr.width+','+rect.height/wr.height+')'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'});}else wheel.animate([{opacity:0,transform:'scaleY(.86)'},{opacity:1,transform:'scaleY(1)'}],{duration:180,easing:'cubic-bezier(.2,.8,.2,1)'});}
   });
 }
 /* shared Session Tracker pieces (used by Workouts and Log a Session) */
@@ -2589,7 +2599,7 @@ function separateCardioTiles(root,ses,key,tk){
     if(!c.type){
       tile=h('div',{class:'card extra-cardio-pending workout-picker-tile'});
       var ct=h('select',{});ct.appendChild(h('option',{value:'',text:'Cardio'}));CARDIO.forEach(function(n){ct.appendChild(h('option',{value:n,text:cardioDisplayName(n)}));});
-      var trigger=h('button',{class:'sel adhoc-ex-picker',text:'Cardio',style:'width:50%;display:block;margin:0 auto;border:1px solid var(--acc)'});
+      var trigger=h('button',{class:'sel adhoc-ex-picker',text:'Cardio','data-align-cardio':'true',style:'width:50%;display:block;margin:0 auto;border:1px solid var(--acc)'});
       attachExerciseWheel(ct,trigger,'Cardio',function(){c.type=ct.value;sync();render();});
       tile.appendChild(trigger);
     }else{
@@ -3091,7 +3101,7 @@ function logCardioTile(ses,key,tk){
     ct.appendChild(h('option',{value:'',text:'Cardio'}));
     CARDIO.forEach(function(nm){ct.appendChild(h('option',{value:nm,text:cardioDisplayName(nm)}));});
     ct.appendChild(h('option',{value:'__no',text:'No Cardio'}));
-    var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Cardio','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid var(--acc);white-space:normal;text-align:center;cursor:pointer'});
+    var trigger=h('button',{class:'sel adhoc-ex-picker',type:'button',text:'Cardio','data-align-cardio':'true','aria-haspopup':'dialog','aria-expanded':'false',style:'width:50%;display:block;margin:0 auto;border:1px solid var(--acc);white-space:normal;text-align:center;cursor:pointer'});
     attachExerciseWheel(ct,trigger,'Cardio',function(){
       if(ct.value==='__no'){pick('no');return;}
       var selected=ct.value;
