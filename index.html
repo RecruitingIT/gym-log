@@ -1259,12 +1259,21 @@ function unlockRestAudio(){
   try{
     var AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(!AudioCtx)return;
-    if(!restAudioContext)restAudioContext=new AudioCtx();
-    if(restAudioContext.state==='suspended')restAudioContext.resume().then(function(){if(restEnd&&!restScheduledTones.size)scheduleRestWarnings();}).catch(function(){});
+    if(!restAudioContext){
+      restAudioContext=new AudioCtx();
+      restAudioContext.addEventListener('statechange',function(){
+        if(restEnd>Date.now())scheduleRestWarnings();
+      });
+    }
+    if(restAudioContext.state!=='running')restAudioContext.resume().catch(function(){});
   }catch(e){}
 }
 document.addEventListener('pointerdown',unlockRestAudio,{passive:true});
+document.addEventListener('pointerup',unlockRestAudio,{passive:true});
 document.addEventListener('keydown',unlockRestAudio);
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&restEnd>Date.now())unlockRestAudio();
+});
 // Two-tone rest alerts: slightly louder and easier to distinguish from music.
 // Web Audio volume is still limited by the device/headphone volume and browser audio policy.
 function playRestTone(ctx,at,duration,low,high){
