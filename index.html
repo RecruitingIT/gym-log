@@ -982,7 +982,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .history-set-grid>.history-set-group:not(:nth-child(3n)):has(+.history-set-group)::after{content:none}
 .history-round-top{position:relative}
 .history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:-2px;border-top:1px dotted rgb(250 169 68 / .45);pointer-events:none}
-.schedule-page .schedule-workout:has(+.schedule-file-actions){margin-bottom:0}
+#app .schedule-page .schedule-workout:has(+.schedule-file-actions){margin-bottom:0}
 .schedule-page .schedule-file-actions{margin-top:-1px}
 .schedule-page .schedule-file-actions>.schedule-file-menu{margin-top:6px}
 .schedule-page .schedule-file-actions>.schedule-clear{
@@ -1053,6 +1053,11 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .training-plan-page > :is(h1,.card,.auto-plan-build){margin:0}
 #app .training-plan-page > .auto-plan-build{flex:none}
 
+#app .schedule-workout+.schedule-file-actions>.schedule-clear::before{
+  content:'';position:absolute;inset:0 0 auto;height:5px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.18),transparent);
+  pointer-events:none;
+}
 </style>
 </head>
 <body>
