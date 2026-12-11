@@ -1082,6 +1082,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .saved-exercise-menu>summary::-webkit-details-marker{display:none}
 .saved-exercise-menu>div{position:absolute;right:0;z-index:2;display:grid;gap:4px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .saved-week-edit-day{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px}.saved-week-edit-day>summary{cursor:pointer}
+.history-superset-scroll{margin-top:10px;overflow-x:auto}
+.history-superset-grid{width:100%;border-collapse:collapse;font-size:calc(14px + var(--text-increase,0px))}
+.history-superset-grid th,.history-superset-grid td{padding:2px 6px;text-align:center}
+.history-superset-grid th{color:var(--acc);font-weight:600}
+.history-superset-grid th:first-child{text-align:left;padding-left:0}
+.history-superset-grid thead th:first-child,.history-superset-grid td{color:var(--txt)}
+.history-superset-grid td{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -4272,9 +4279,27 @@ function viewHistory(){
       }
       var grouped=new Map(),supersets=new Map();(s.exercises||[]).forEach(function(e){var ss=(e.sets||[]).filter(function(x){return x.ok!==false&&(x.w||x.r);});if(!ss.length)return;if(e.supersetId){if(!supersets.has(e.supersetId))supersets.set(e.supersetId,[]);supersets.get(e.supersetId).push({name:e.name,sets:ss});return;}grouped.set(e.name,(grouped.get(e.name)||[]).concat(ss.map(function(set,i){return {set:set,roundStart:i===0};})));});
       supersets.forEach(function(exercises){
-        card.appendChild(h('div',{style:'margin-top:10px'},[h('div',{class:'ex-n',text:'SUPERSET'})].concat(exercises.map(function(ex){
-          return historyExercise(ex.name,ex.sets.map(function(set){return {set:set,roundStart:false};}),exerciseDisplayName(ex.name));
-        }))));
+        var count=Math.max(...exercises.map(function(ex){return ex.sets.length;}));
+        var table=h('div',{class:'history-superset-scroll',tabindex:'0','aria-label':'Superset sets'});
+        var grid=h('table',{class:'history-superset-grid'});
+        var headings=['SUPERSET',u.toUpperCase()].concat(Array.from({length:count},function(_,i){return 'S'+(i+1);}));
+        grid.appendChild(h('thead',{},[h('tr',{},headings.map(function(label){return h('th',{scope:'col',text:label});}))]));
+        var body=h('tbody');
+        exercises.forEach(function(ex){
+          var loads=ex.sets.map(function(set){return conv(set.w,s.unit||'kg',u);});
+          var sameLoad=loads.every(function(load){return load===loads[0];});
+          var cells=[h('th',{scope:'row',text:exerciseDisplayName(ex.name)}),h('td',{text:sameLoad&&loads[0]!==''?loads[0]+' '+u:'—'})];
+          for(var i=0;i<count;i++){
+            var set=ex.sets[i];
+            var reps=set?String(set.r||'—'):'—';
+            if(set&&!sameLoad&&loads[i]!=='')reps=loads[i]+' '+u+' × '+reps;
+            cells.push(h('td',{text:reps}));
+          }
+          body.appendChild(h('tr',{},cells));
+        });
+        grid.appendChild(body);
+        table.appendChild(grid);
+        card.appendChild(table);
       });
       grouped.forEach(function(ss,name){card.appendChild(historyExercise(name,ss,name));});
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
