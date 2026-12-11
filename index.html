@@ -1089,6 +1089,14 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .history-superset-grid th:first-child{text-align:left;padding-left:0}
 .history-superset-grid thead th:first-child,.history-superset-grid td{color:var(--txt)}
 .history-superset-grid td{white-space:nowrap}
+.weekly-preview-scroll{position:relative}
+.weekly-edit-menu{position:fixed;z-index:1000;display:grid;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--cardA)}
+.manual-week-reorder{grid-template-columns:var(--week-label-width,max-content) minmax(0,1fr)}
+.manual-week-tiles>.week-reorder-tile{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px 4px 0;cursor:default}
+.weekly-tile-text{min-width:0;overflow-wrap:anywhere}
+.weekly-day-grip.schedule-drag-handle{position:static;transform:none;flex:0 0 32px;min-height:40px;padding:0;border:0;background:none;box-shadow:none;color:var(--mut);font-size:18px;cursor:grab;touch-action:none}
+.weekly-day-grip::before,.weekly-day-grip::after{display:none}
+.weekly-edit-day[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -3490,47 +3498,116 @@ function fitWeeklyPreview(root,preview,weekActions,mapButton,footer){
     }
   });
 }
-var weeklyEditMode='',weeklyReorderMode=false,manualReorderOffsets=null;
-function addWeeklyReorder(preview,days,plan,apply,editWeek){
-  var editing=weeklyEditMode===tab;
-  var reordering=editing&&weeklyReorderMode;
-  var edit=h('button',{class:'btn weekly-edit-button',text:editing?'Done':'Edit',onclick:function(){
-    weeklyEditMode=editing?'':tab;weeklyReorderMode=false;render();
-  }});
-  if(editWeek){editWeek.onclick=edit.onclick;editWeek.setAttribute('aria-pressed',String(editing));}
-  var actions=h('div',{class:'row training-preview-actions'},editWeek?[]:[edit]);
-  if(editing)actions.appendChild(h('button',{class:'btn',text:reordering?'Finish reorder':'Reorder',onclick:function(){weeklyReorderMode=!reordering;manualReorderOffsets=tab==='manualPreview'&&weeklyReorderMode?Array.from(preview.querySelectorAll('.weekly-summary-text'),function(label){return label.getBoundingClientRect().left;}):null;render();}}));
-  if(!editWeek||editing){
-    var heading=preview.querySelector('.weekly-preview-heading');
-    var header=h('div',{class:'weekly-preview-header'});
-    preview.insertBefore(header,heading);
-    header.appendChild(heading);header.appendChild(actions);
+function addWeeklyReorder(preview,days,apply,editWeek,mapButton,editExercises){
+  var rows=Array.from(preview.querySelectorAll('details.training-preview'));
+  var summaries=rows.map(function(row){return row.querySelector('.weekly-summary-text');});
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mode='',menu=null,reorder=null,list=null;
+  editWeek.type='button';
+  editWeek.setAttribute('aria-expanded','false');
+
+  function closeMenu(){
+    if(!menu)return;
+    menu.remove();menu=null;editWeek.setAttribute('aria-expanded','false');
+    document.removeEventListener('pointerdown',outsideMenu,true);
+    document.removeEventListener('keydown',escapeMenu);
   }
-  if(!reordering)return;
-  var manual=tab==='manualPreview', offsets=manualReorderOffsets;
-  var animate=manual&&offsets&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  manualReorderOffsets=null;
-  var detailsRows=Array.from(preview.querySelectorAll('details.training-preview'));
-  detailsRows.forEach(function(details){details.hidden=true;});
-  var list=h('div',{class:manual?'manual-week-tiles':''});
-  days.forEach(function(day,index){
-    var tile=h('div',{class:'schedule-exercise week-reorder-tile',text:manual?detailsRows[index].querySelector('.weekly-summary-text').textContent:plan[day].title||'Rest day'});
-    tile.dataset.index=index;
-    list.appendChild(tile);
-  });
-  if(manual){
+  function outsideMenu(event){
+    if(!menu.contains(event.target)&&!editWeek.contains(event.target))closeMenu();
+  }
+  function escapeMenu(event){
+    if(event.key==='Escape'){closeMenu();editWeek.focus();}
+  }
+  function setMode(next){
+    mode=next;editWeek.textContent=mode?'DONE':'Edit Week';
+    mapButton.disabled=!!mode;
+  }
+  async function collapseDays(){
+    await Promise.all(rows.filter(function(row){return row.open;}).map(async function(row){
+      if(!reduced){
+        var height=row.offsetHeight,end=row.querySelector('summary').offsetHeight;
+        row.style.overflow='hidden';
+        await row.animate([{height:height+'px'},{height:end+'px'}],{duration:170,easing:'ease-in-out'}).finished.catch(function(){});
+        row.style.overflow='';
+      }
+      row.open=false;
+    }));
+  }
+  async function reorderDays(){
+    closeMenu();setMode('reorder');editWeek.disabled=true;
+    await collapseDays();
+    if(!preview.isConnected)return;
+    var offsets=summaries.map(function(summary){return summary.getBoundingClientRect();});
+    rows.forEach(function(row){row.hidden=true;});
+    list=h('div',{class:'manual-week-tiles'});
     var labels=h('div',{class:'manual-week-days'},days.map(function(day){return h('div',{text:FULL[day]});}));
-    preview.appendChild(h('div',{class:'manual-week-reorder'},[labels,list]));
-    if(animate)Array.from(list.children).forEach(function(tile,index){
-      var distance=Math.max(0,offsets[days.indexOf('Wed')]-offsets[index]);
-      tile.animate([{transform:'translateX(-'+distance+'px)'},{transform:'none'}],{duration:280,easing:'ease-out'});
-      tile.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:460,pseudoElement:'::before'});
+    reorder=h('div',{class:'manual-week-reorder'},[labels,list]);
+    var wednesday=days.indexOf('Wed');
+    if(wednesday>=0)reorder.style.setProperty('--week-label-width',Math.max(0,offsets[wednesday].left-preview.getBoundingClientRect().left-parseFloat(getComputedStyle(preview).paddingLeft)-10)+'px');
+    summaries.forEach(function(summary,index){
+      var grip=h('button',{type:'button',class:'schedule-drag-handle weekly-day-grip','aria-label':'Reorder '+FULL[days[index]],text:'☰'});
+      var tile=h('div',{class:'schedule-exercise week-reorder-tile'},[h('span',{class:'weekly-tile-text',text:summary.textContent}),grip]);
+      tile.dataset.index=index;list.appendChild(tile);
+      grip.addEventListener('keydown',function(event){
+        if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
+        var previous=tile.previousElementSibling,next=tile.nextElementSibling;
+        event.preventDefault();
+        if(event.key==='ArrowUp'&&previous)list.insertBefore(tile,previous);
+        if(event.key==='ArrowDown'&&next)list.insertBefore(next,tile);
+        grip.focus();
+      });
     });
-  }else preview.appendChild(list);
-  enableScheduleReorder(list,function(order){
-    var y=window.scrollY;
-    apply(order);render();window.scrollTo(0,y);
-  });
+    preview.appendChild(reorder);
+    if(!reduced)Array.from(list.children).forEach(function(tile,index){
+      var label=tile.firstElementChild,rect=label.getBoundingClientRect(),from=offsets[index];
+      label.animate([{transform:'translate('+(from.left-rect.left)+'px,'+(from.top-rect.top)+'px)'},{transform:'none'}],{duration:270,easing:'ease-in-out'});
+      tile.animate([{opacity:0},{opacity:1}],{delay:110,duration:220,fill:'backwards',pseudoElement:'::before'});
+    });
+    enableScheduleReorder(list,function(){},true);
+    editWeek.disabled=false;editWeek.focus();
+  }
+  async function finishReorder(){
+    editWeek.disabled=true;
+    var tiles=Array.from(list.children),order=tiles.map(function(tile){return Number(tile.dataset.index);});
+    var bounds=preview.getBoundingClientRect();
+    var old=reorder.getBoundingClientRect();
+    // Keep the floating tiles in their original place while the summaries return.
+    if(!reduced){
+      reorder.style.position='absolute';
+      reorder.style.left=(old.left-bounds.left)+'px';
+      reorder.style.top=(old.top-bounds.top+preview.scrollTop)+'px';
+      reorder.style.width=old.width+'px';
+      rows.forEach(function(row){row.hidden=false;row.style.visibility='hidden';});
+      await Promise.all(tiles.map(function(tile,index){
+        var label=tile.firstElementChild,from=label.getBoundingClientRect(),to=summaries[index].getBoundingClientRect();
+        tile.animate([{opacity:1},{opacity:0}],{duration:150,fill:'forwards',pseudoElement:'::before'});
+        return label.animate([{transform:'none'},{transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px)'}],{duration:260,easing:'ease-in-out',fill:'forwards'}).finished.catch(function(){});
+      }));
+    }
+    if(!preview.isConnected)return;
+    var scroll=preview.scrollTop;
+    apply(order);render();
+    var replacement=app.querySelector('.weekly-preview-scroll');
+    if(replacement)replacement.scrollTop=scroll;
+    var button=app.querySelector('.weekly-preview-actions-row .schedule-clear');
+    if(button)button.focus({preventScroll:true});
+  }
+  editWeek.onclick=function(){
+    if(mode==='reorder'){finishReorder();return;}
+    if(mode==='exercises'){editExercises(false);setMode('');return;}
+    if(menu){closeMenu();return;}
+    menu=h('div',{class:'weekly-edit-menu'},[
+      h('button',{type:'button',class:'btn',text:'Reorder days',onclick:reorderDays}),
+      h('button',{type:'button',class:'btn',text:'Edit exercises',onclick:function(){closeMenu();setMode('exercises');editExercises(true);editWeek.focus();}})
+    ]);
+    menu.addEventListener('weekly-preview-close',closeMenu);
+    document.body.appendChild(menu);
+    var rect=editWeek.getBoundingClientRect(),size=menu.getBoundingClientRect();
+    menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-size.width-8))+'px';
+    menu.style.top=(rect.bottom+size.height+12<=window.innerHeight?rect.bottom+5:Math.max(8,rect.top-size.height-5))+'px';
+    editWeek.setAttribute('aria-expanded','true');menu.firstElementChild.focus();
+    document.addEventListener('pointerdown',outsideMenu,true);document.addEventListener('keydown',escapeMenu);
+  };
 }
 function viewManualPreview(){
   var root=h('div',{class:'training-plan-preview-page'}),plan={},preview=h('div',{class:'card training-preview weekly-preview-scroll',tabindex:'0','aria-label':'Weekly preview'});
@@ -3542,6 +3619,8 @@ function viewManualPreview(){
     if(p.duration!=null)details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:'No scheduled weights.'}));
     p.ex.forEach(function(x){if(x[3]!=='cardio')details.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
+    details.appendChild(h('button',{type:'button',class:'btn weekly-edit-day',onclick:function(){tab='plan';planDay=day;render();},text:'Edit '+FULL[day]}));
+    details.lastElementChild.hidden=true;
     preview.appendChild(details);
   });
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
@@ -3555,10 +3634,13 @@ function viewManualPreview(){
   }});
   root.appendChild(mapButton);root.appendChild(stage);
   var weekActions=weeklyPreviewActions(stage,plan,true);
-  addWeeklyReorder(preview,DAYS,plan,function(order){
+  addWeeklyReorder(preview,DAYS,function(order){
     S.plan=Object.fromEntries(DAYS.map(function(day,i){return [day,clone(plan[DAYS[order[i]]])];}));
     savePlan();
-  },weekActions.children[1]);
+  },weekActions.children[1],mapButton,function(editing){
+    preview.querySelectorAll('.weekly-edit-day').forEach(function(button){button.hidden=!editing;});
+    if(editing)preview.querySelectorAll('details.training-preview').forEach(function(row){row.open=true;});
+  });
   fitWeeklyPreview(root,preview,weekActions,mapButton);
   return root;
 }
@@ -3678,7 +3760,7 @@ function viewTrainingPreview(){
   if(standardDay)preview.appendChild(h('div',{class:'weekly-preview-timing',text:timingText(standardDay)+(recoveryOn?' · Rest days':'')}));
   days.forEach(function(day,position){
     var p=plan[day], details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
-    details.appendChild(h('summary',{text:FULL[day]+' · '+p.title}));
+    details.appendChild(h('summary',{},[FULL[day]+' · ',h('span',{class:'weekly-summary-text',text:p.title})]));
     if(p.title==='Active recovery')details.appendChild(h('div',{class:'small',text:timingText(p)}));
     if(!p.ex.length)details.appendChild(h('div',{class:'note',text:p.title==='Active recovery'?'Easy walking or mobility; no scheduled weights.':'No scheduled weights.'}));
     details.dataset.previewDay=day;
@@ -3707,10 +3789,11 @@ function viewTrainingPreview(){
   }});
   root.appendChild(mapButton);root.appendChild(stage);
   var weekActions=weeklyPreviewActions(stage,plan,false),editWeek=weekActions.firstElementChild;
-  addWeeklyReorder(preview,days,plan,function(next){
+  addWeeklyReorder(preview,days,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
-  },editWeek);
-  var footer=h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
+  },editWeek,mapButton,function(editing){
+    if(editing)preview.querySelectorAll('details.training-preview').forEach(function(row){row.open=true;});
+  });h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
     var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
     var no=h('button',{class:'btn',text:'Cancel',onclick:function(){overlay.remove();}});
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
@@ -3827,6 +3910,11 @@ function enableScheduleReorder(list,onReorder,handleOnly){
         if(offset)row.animate([{transform:'translateY('+offset+'px)'},{transform:'none'}],{duration:140,easing:'ease-out'});
       });
     }
+    if(drag.row.classList.contains('week-reorder-tile')){
+      var bounds=drag.row.getBoundingClientRect();
+      var offset=y-drag.grabOffset-(bounds.top-(drag.offset||0));
+      drag.row.style.translate='0 '+offset+'px';drag.offset=offset;
+    }
   }
   function scrollLoop(){
     if(!drag)return;
@@ -3837,10 +3925,10 @@ function enableScheduleReorder(list,onReorder,handleOnly){
     if(dy){(scroller||window).scrollBy(0,dy);move(lastY);}
     frame=requestAnimationFrame(scrollLoop);
   }
-  function begin(row,y){clear();drag={row:row,original:Array.from(list.children)};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);if(navigator.vibrate)navigator.vibrate(20);}
+  function begin(row,y){clear();drag={row:row,original:Array.from(list.children),grabOffset:y-row.getBoundingClientRect().top};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);if(navigator.vibrate)navigator.vibrate(20);}
   function finish(cancel){
     clear();if(!drag)return;
-    cancelAnimationFrame(frame);var current=drag;drag=null;current.row.classList.remove('schedule-dragging');
+    cancelAnimationFrame(frame);var current=drag;drag=null;current.row.classList.remove('schedule-dragging');current.row.style.translate='';
     if(cancel){current.original.forEach(function(el){list.appendChild(el);});return;}
     var order=Array.from(list.children).map(function(el){return Number(el.dataset.index);});
     if(order.some(function(n,i){return n!==i;}))onReorder(order);
@@ -5020,7 +5108,8 @@ function render(){
   if(closePageHelp)closePageHelp(false);
   syncRestMute();
   if(ready&&(needsPin()||cloud.user&&cloud.step==='pinSetup'))tab='login';
-  if(pageHelpTab!==tab){pageHelpTab=tab;weeklyEditMode='';weeklyReorderMode=false;}
+  document.querySelector('.weekly-edit-menu')?.dispatchEvent(new Event('weekly-preview-close'));
+  if(pageHelpTab!==tab)pageHelpTab=tab;
   if(tab!=='plan'){scheduleEditDay=null;scheduleAddOpen=false;}
   var y=window.scrollY;
   if(ready)
