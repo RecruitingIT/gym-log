@@ -1030,6 +1030,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-implement{width:min(100%,532px);margin:0 auto;pointer-events:auto;box-shadow:0 3px 12px #0005}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(24px + var(--text-increase,0px));white-space:normal}
 .weekly-preview-scroll{max-height:var(--weekly-preview-height,55dvh);overflow-y:auto;overscroll-behavior-y:contain}
+.weekly-preview-scroll.has-more-below{mask-image:linear-gradient(to bottom,#000 calc(100% - 24px),transparent 100%)}
 /* Use the Appearance tile fill across the app. */
 #app{--tile-fill:linear-gradient(145deg,color-mix(in srgb,var(--cardA) 94%,var(--txt)),var(--cardA))}
 #app .card:not(.active-exercise),#app .ab,#app .schedule-file-actions>.schedule-clear{
@@ -3471,15 +3472,21 @@ function weeklyPreviewActions(stage,plan,showLoad){
 function fitWeeklyPreview(root,preview,weekActions,mapButton,footer){
   requestAnimationFrame(function(){
     if(!root.isConnected)return;
+    function syncBottomFade(){
+      preview.classList.toggle('has-more-below',preview.scrollHeight-preview.clientHeight-preview.scrollTop>1);
+    }
+    preview.addEventListener('scroll',syncBottomFade,{passive:true});
+    preview.addEventListener('toggle',syncBottomFade,true);
     function fitPreview(){
       if(preview.hidden)return;
       var available=(footer?footer.getBoundingClientRect().top:window.innerHeight)-preview.getBoundingClientRect().top-window.scrollY-weekActions.offsetHeight-16;
       preview.style.setProperty('--weekly-preview-height',Math.max(120,available)+'px');
+      syncBottomFade();
     }
     fitPreview();
     if(window.ResizeObserver){
       weeklyPreviewObserver=new ResizeObserver(fitPreview);
-      [root,footer,mapButton].filter(Boolean).forEach(function(el){weeklyPreviewObserver.observe(el);});
+      [root,preview,footer,mapButton].filter(Boolean).forEach(function(el){weeklyPreviewObserver.observe(el);});
     }
   });
 }
