@@ -3261,11 +3261,11 @@ function viewTrainingPlan(){
   if(d.kind==='preset'){
     var planButtons=seg([['full','Full Body'],['upper','Upper Body'],['lower','Lower Body'],['ppl','Push / Pull / Legs']],d.preset,function(v){d.preset=v;redraw();});
     planButtons.classList.add('training-grid','training-grid-two');
-    card.appendChild(fld('Choose a plan',planButtons));
+    card.appendChild(h('div',{class:'fld'},[h('label',{'aria-hidden':'true',style:'visibility:hidden'},['\u00a0']),planButtons]));
   }else{
     var areas=h('div',{class:'seg training-grid training-grid-three'});
     Object.keys(TRAIN_GROUPS).forEach(function(g){var on=d.focus.indexOf(g)>=0;areas.appendChild(h('button',{class:'sg'+(on?' on':''),'aria-pressed':String(on),text:g,onclick:function(){if(on)d.focus=d.focus.filter(function(x){return x!==g;});else d.focus.push(g);redraw();}}));});
-    card.appendChild(fld('Choose focus areas',areas));
+    card.appendChild(h('div',{class:'fld'},[h('label',{'aria-hidden':'true',style:'visibility:hidden'},['\u00a0']),areas]));
   }
   root.appendChild(card);
   requestAnimationFrame(function(){if(!root.isConnected)return;var duration=root.querySelector('.workout-timing .sg');if(duration)root.style.setProperty('--duration-button-height',duration.getBoundingClientRect().height+'px');});
