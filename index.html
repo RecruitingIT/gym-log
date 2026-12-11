@@ -1780,7 +1780,7 @@ function lastFor(name,beforeKey,round){
 }
 function assistedExercise(name){return /^(pull-ups|dips)$/i.test(name);}
 function repUnit(name){return /dumbbell lunge/i.test(name)?'reps/leg':/dumbbell row/i.test(name)?'reps/arm':/russian twist/i.test(name)?'reps/side':/side plank/i.test(name)?'sec/side':/\bplank\b/i.test(name)?'sec':'reps';}
-function weightUnit(name,u){return /dumbbell|hammer curl/i.test(name)?u+'/DB':u;}
+function weightUnit(name,u){return u;}
 function optionalCoreWeight(name){return /^(hanging leg raise|russian twist|ab wheel rollout|push-ups|dips|pull-ups)$/i.test(name);}
 function fmtSet(s,from,name){if(/\bplank\b/i.test(name||''))return (s.r||'?')+' '+repUnit(name)+(s.e?' ('+EFF[s.e]+')':'');if(optionalCoreWeight(name)&&(!s.w||Number(s.w)===0))return (s.r||'?')+' '+repUnit(name)+(s.e?' ('+EFF[s.e]+')':'');var u=U();return (Number(s.w)<0?'Assisted '+Math.abs(Number(conv(s.w,from||'kg',u))):conv(s.w,from||'kg',u)||'?')+' '+weightUnit(name,u)+' × '+(s.r||'?')+' '+repUnit(name)+(s.e?' ('+EFF[s.e]+')':'');}
 function suggest(last,tgt){
@@ -2222,7 +2222,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         if(group.length>1)col.appendChild(h('div',{class:'round-summary-title',text:'ROUND '+(roundEx.round||1)}));
         roundEx.sets.filter(function(x){return x.ok!==false&&(x.w||x.r);}).forEach(function(x){
           var detail=fmtSet(x,ses.unit||'kg',roundEx.name).replace(/ \((Easy|Good|Hard|Grind|Fail)\)$/,' – $1');
-          if(group.length>=3)detail=detail.replace(/\s+reps\b/gi,'').replace(/\s+(kg|lb|lbs)\/DB\b/gi,'$1/DB').replace(/\s*×\s*/g,' × ').replace(/\s*[–-]\s*/g,' – ');
+          if(group.length>=3)detail=detail.replace(/\s+reps\b/gi,'').replace(/\s*×\s*/g,' × ').replace(/\s*[–-]\s*/g,' – ');
           col.appendChild(h('div',{class:'round-summary-set',text:detail}));
         });
         summary.appendChild(col);
@@ -2462,7 +2462,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     card.appendChild(submitBtn);
     ex.sets.forEach(function(s,i){
       if(ex.awaitAnother&&s.ok===false)return;
-      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?(assisted&&Number(s.w)<0?'Assist '+Math.abs(Number(s.w))+' '+u:assisted&&Number(s.w)===0?'Bodyweight':String(s.w)+' '+weightUnit(ex.name,u)):(assisted?'Load':optionalWeight?'Weight (optional)':/dumbbell|hammer curl/i.test(ex.name)?u+'/DB':u==='kg'?'KGs':'Lbs')});
+      var kg=h('button',{class:'set-value',text:String(s.w??'')!==''?(assisted&&Number(s.w)<0?'Assist '+Math.abs(Number(s.w))+' '+u:assisted&&Number(s.w)===0?'Bodyweight':String(s.w)+' '+weightUnit(ex.name,u)):(assisted?'Load':optionalWeight?'Weight (optional)':u==='kg'?'KGs':'Lbs')});
       var rp=h('button',{class:'set-value',text:String(s.r??'')!==''?String(s.r)+' '+repUnit(ex.name):(repUnit(ex.name)==='sec'?'Seconds':repUnit(ex.name)==='reps'?'Reps':repUnit(ex.name))});
       var nEl=h('div',{class:'n',text:String(i+1)});
       var rowEl=h('div',{class:'set'},[nEl]),editingEnteredSet=false;
