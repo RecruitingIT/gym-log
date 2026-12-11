@@ -2952,32 +2952,12 @@ function supersetTile(ses,key,u){
       delete group.pendingAnotherRow;delete group.waitingForRound;group.addAnotherDecision=false;group.openRounds=1;
       table.scrollLeft=0;save();drawSuperset();
     }
-    savedPlanDialog('Load superset',function(panel,close){
-      panel.classList.add('superset-load-panel');
-      var entries=h('div',{class:'superset-load-entries'});
-      var openTile=null;
-      list.forEach(function(item){
-        var tile=h('details',{class:'superset-load-tile'},[
-          h('summary',{text:item.name}),
-          h('ul',{},item.exercises.map(function(name){return h('li',{text:exerciseDisplayName(name)});})),
-          h('button',{type:'button',class:'btn pri',text:'LOAD',onclick:function(){
-            close();
-            if(!selectedNames().length){apply(item);return;}
-            savedPlanDialog('Replace current superset?',function(confirm,done){
-              confirm.appendChild(h('p',{text:'Loading this superset will replace the current exercises and any entered sets.'}));
-              confirm.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){done();apply(item);}}),h('button',{class:'btn',text:'No',onclick:done})]));
-            });
-          }})
-        ]);
-        tile.addEventListener('toggle',function(){
-          if(!tile.open)return;
-          if(openTile&&openTile!==tile)openTile.open=false;
-          openTile=tile;
-        });
-        entries.appendChild(tile);
-      });
-      panel.appendChild(entries);
-      panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
+    showSavedSupersetPicker(list,function(item){
+    if(!selectedNames().length){apply(item);return;}
+    savedPlanDialog('Replace current superset?',function(confirm,done){
+      confirm.appendChild(h('p',{text:'Loading this superset will replace the current exercises and any entered sets.'}));
+      confirm.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){done();apply(item);}}),h('button',{class:'btn',text:'No',onclick:done})]));
+    });
     });
   }
   var templateMenu=h('div',{class:'superset-template-menu'}),templateOptions=h('div',{class:'superset-template-options','aria-hidden':'true'});
@@ -3764,15 +3744,13 @@ function scheduleSupersetEditor(item,onSave,onRemove){
     var templates=(Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]).filter(function(t){return t&&Array.isArray(t.exercises)&&t.exercises.length>=2&&t.exercises.length<=12&&t.exercises.every(function(n){return typeof n==='string'&&n.trim()&&!CARDIO.includes(n);})&&new Set(t.exercises).size===t.exercises.length;});
     var loadTrigger=h('button',{type:'button',class:'btn','aria-haspopup':'dialog','aria-expanded':'false',text:'Load'});
     loadTrigger.disabled=!templates.length;
-    if(templates.length){
-      var load=h('select',{});
-      templates.forEach(function(t,i){load.appendChild(h('option',{value:String(i),text:t.name}));});
-      load.selectedIndex=-1;
-      attachExerciseWheel(load,loadTrigger,'Load a Saved Superset',function(){
-        names=templates[Number(load.value)].exercises.slice();
-        loadTrigger.textContent='Load';draw();
+    loadTrigger.addEventListener('click',function(){
+      showSavedSupersetPicker(templates,function(template){
+        names=template.exercises.slice();
+        error.textContent='';
+        draw();
       });
-    }
+    });
     panel.appendChild(rows);panel.appendChild(addRow);panel.appendChild(error);
     if(onRemove)panel.appendChild(h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete superset?',function(confirm,done){confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){onRemove();done();close();render();}}),h('button',{class:'btn',text:'No',onclick:done})]));});}}));
     panel.appendChild(h('div',{class:'row schedule-superset-actions'},[
@@ -3867,6 +3845,31 @@ var scheduleEditDay=null,scheduleAddOpen=false,scheduleAddedEntry=null;
 function markScheduleEntryAdded(day){scheduleAddedEntry={day:day,index:S.plan[day].ex.length-1};}
 function savedPlans(){return Array.isArray(S.settings.savedPlans)?S.settings.savedPlans:[];}
 function persistSavedPlans(list){S.settings.savedPlans=list;lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();}
+function showSavedSupersetPicker(list,onLoad){
+  savedPlanDialog('Load superset',function(panel,close){
+    panel.classList.add('superset-load-panel');
+    var entries=h('div',{class:'superset-load-entries'});
+    var openTile=null;
+    list.forEach(function(item){
+      var tile=h('details',{class:'superset-load-tile'},[
+        h('summary',{text:item.name}),
+        h('ul',{},item.exercises.map(function(name){return h('li',{text:exerciseDisplayName(name)});})),
+        h('button',{type:'button',class:'btn pri',text:'LOAD',onclick:function(){
+          close();
+          onLoad(item);
+        }})
+      ]);
+      tile.addEventListener('toggle',function(){
+        if(!tile.open)return;
+        if(openTile&&openTile!==tile)openTile.open=false;
+        openTile=tile;
+      });
+      entries.appendChild(tile);
+    });
+    panel.appendChild(entries);
+    panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
+  });
+}
 function savedPlanDialog(title,build){
   var overlay=h('div',{class:'training-confirm saved-plan-dialog'+(!title?' save-daily-dialog':''),role:'dialog','aria-modal':'true','aria-label':title||'Save daily plan'});
   var card=h('div',{class:'card'}),vv=!title?window.visualViewport:null;
