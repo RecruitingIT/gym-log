@@ -247,7 +247,7 @@ button.tile {
 .gs-figure svg{mix-blend-mode:color;animation:gsActivate 4.7s both}
 .gs-figure.gs-female{aspect-ratio:569/1383}.gs-figure.gs-female img{width:200%;max-width:none;right:auto;object-fit:fill;clip-path:inset(0 50% 0 0)}.gs-figure.gs-female svg{mix-blend-mode:normal}
 .gs-scan{position:absolute;left:-12%;width:124%;height:2px;background:var(--appearance-accent,#FAA944);box-shadow:0 0 14px 3px var(--appearance-accent,#FAA944);animation:gsScan 4.7s both}
-.gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:min(36vw,220px);font-weight:400;line-height:.85;letter-spacing:0}
+.gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:min(28vw,180px);font-weight:400;line-height:.85;letter-spacing:0}
 .gs-gym{color:var(--appearance-accent,#FAA944);animation:gsGym 4.7s both}.gs-log{color:var(--appearance-text,#DCE6F1);animation:gsLog 4.7s both}
 @keyframes gsFigure{0%{opacity:0;transform:scale(.94)}8%,63.64%{opacity:1;transform:scale(1) translateX(0)}77.66%,100%{opacity:1;transform:translateX(130vw)}}
 @keyframes gsActivate{0%,8%{clip-path:inset(0 0 100% 0);animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,100%{clip-path:inset(0 0 0 0)}}
@@ -5349,18 +5349,16 @@ function showGymSplash(){
     var target=app.querySelector('.home-title'),brand=layer.querySelector('.gs-brand');
     if(reduced||!target||!brand){finish();return;}
     var from=brand.getBoundingClientRect(),to=target.getBoundingClientRect(),style=getComputedStyle(target);
-    var initialSize=parseFloat(getComputedStyle(brand).fontSize),finalSize=parseFloat(style.fontSize),scale=initialSize/finalSize;
-    var dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;
-    brand.style.position='fixed';brand.style.left=to.left+'px';brand.style.top=to.top+'px';brand.style.width=to.width+'px';brand.style.margin='0';
-    brand.style.fontSize=style.fontSize;brand.style.lineHeight=style.lineHeight;
-    brand.style.transformOrigin='center center';brand.style.transition='none';
-    brand.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
+    var initialSize=parseFloat(getComputedStyle(brand).fontSize);
+    var scale=parseFloat(style.fontSize)/initialSize;
+    var dx=to.left+to.width/2-from.left-from.width/2;
+    var dy=to.top+to.height/2-from.top-from.height/2;
+    brand.style.transformOrigin='center center';
     brand.style.willChange='transform';
-    brand.getBoundingClientRect();
-    requestAnimationFrame(function(){requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
       brand.style.transition='transform 1s cubic-bezier(.65,0,.35,1)';
-      brand.style.transform='translate3d(0,0,0) scale(1)';
-    });});
+      brand.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
+    });
     setTimeout(function(){
       document.body.classList.add('gs-reveal');
       layer.style.background='transparent';layer.style.pointerEvents='none';
