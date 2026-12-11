@@ -4125,7 +4125,7 @@ function appendSavedExerciseEditor(card,p,namesOnly,editing){
 
 }
 function editSavedPlan(item,source){
-  var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Workout name',maxlength:'80'});
+  var snapshot=clone(source), workoutName=h('input',{type:'text',style:'border-color:var(--acc)',placeholder:'Workout name',maxlength:'80'});
   savedPlanDialog('',function(card,close){
     card.appendChild(fld('Workout name',workoutName));
     snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
