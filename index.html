@@ -1067,7 +1067,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .custom-workout-duration input{min-width:0;flex:1}
 .training-confirm .schedule-superset-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
 .schedule-superset-actions>.btn{min-width:0;width:100%;padding-inline:4px}
-#app .history-heading .history-edit{text-transform:none}
+#app .history-edit{text-transform:none}
+#app .page-header-row .history-edit{position:relative}
+#app .history-edit::after{content:'';position:absolute;inset:-6px 0 -6px -8px}
 </style>
 </head>
 <body>
