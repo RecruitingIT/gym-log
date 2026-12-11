@@ -3672,7 +3672,7 @@ function setWeeklyExerciseEditing(root,editing){
     else{row.removeAttribute('role');row.removeAttribute('tabindex');}
   });
   var heading=root.querySelector('h1');
-  if(editing)heading.replaceChildren(h('span',{class:'weekly-exercise-instructions',text:'Tap and hold to replace an exercise but still target the same muscle group'}));
+  if(editing)heading.replaceChildren(h('span',{class:'weekly-exercise-instructions',text:'tap and hold to swap an exercise targeting the same muscle group'}));
   else heading.textContent='Weekly Training Plan';
 }
 function viewManualPreview(){
