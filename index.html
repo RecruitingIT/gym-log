@@ -1019,7 +1019,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .weights-progression-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
 .weights-progression-tabs>.sg{white-space:normal;min-width:0;overflow-wrap:anywhere}
 .training-recovery-switch.mmap-mode-switch.seasonal-features-switch{--mmap-switch-width:calc(84px + var(--text-increase,0px)*2)}
-.projected-stage>.training-preview:has(+.weekly-preview-actions-row){margin-bottom:0}
+#app .projected-stage>.training-preview:has(+.weekly-preview-actions-row){margin-bottom:0}
 .projected-stage>.training-preview[hidden]+.weekly-preview-actions-row{display:none}
 .weekly-preview-actions-row{margin-top:-1px;gap:6px;align-items:stretch}
 .weekly-preview-actions-row>.weekly-preview-file{flex:1;min-width:0;margin-top:6px;padding:8px 3px}
@@ -1053,7 +1053,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .training-plan-page > :is(h1,.card,.auto-plan-build){margin:0}
 #app .training-plan-page > .auto-plan-build{flex:none}
 
-#app .schedule-workout+.schedule-file-actions>.schedule-clear::before{
+#app .weekly-preview-actions-row>.schedule-clear{position:relative}
+#app .schedule-workout+.schedule-file-actions>.schedule-clear::before,
+#app .training-preview+.weekly-preview-actions-row>.schedule-clear::before{
   content:'';position:absolute;inset:0 0 auto;height:5px;
   background:linear-gradient(to bottom,rgba(0,0,0,.18),transparent);
   pointer-events:none;
