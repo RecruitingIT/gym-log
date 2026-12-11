@@ -3665,19 +3665,19 @@ function weeklyExerciseTiles(details,preview,state,day,manual){
   },true);
   details.appendChild(list);
 }
-function setWeeklyExerciseEditing(root,editing){
+function setWeeklyExerciseEditing(root,heading,editing){
   root.classList.toggle('weekly-exercises-editing',editing);
   root.querySelectorAll('[data-replaceable]').forEach(function(row){
     if(editing){row.setAttribute('role','button');row.tabIndex=0;}
     else{row.removeAttribute('role');row.removeAttribute('tabindex');}
   });
-  var heading=root.querySelector('h1');
-  if(editing)heading.replaceChildren(h('span',{class:'weekly-exercise-instructions',text:'tap and hold to swap an exercise targeting the same muscle group'}));
+  if(editing)heading.replaceChildren(h('span',{class:'weekly-exercise-instructions',text:'tap and hold to swap for an exercise targeting the same muscle group'}));
   else heading.textContent='Weekly Training Plan';
 }
 function viewManualPreview(){
   var root=h('div',{class:'training-plan-preview-page'}),plan={},preview=h('div',{class:'card training-preview weekly-preview-scroll',tabindex:'0','aria-label':'Weekly preview'});
-  root.appendChild(h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'}));
+  var heading=h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'});
+  root.appendChild(heading);
   preview.appendChild(h('h3',{class:'weekly-preview-heading',text:'Weekly preview'}));
   DAYS.forEach(function(day){var p=plan[day]=planFor(day),details=h('details',{class:'training-preview'+(!p.ex.length&&!p.cardioMinutes&&p.title!=='Active recovery'?' empty-training-day':'')});
     var groups=Array.from(new Set(planMuscleExercises(p.ex).map(function(x){return muscleGroup(x[0]);}).filter(function(g){return g&&g!=='Other'&&g!=='Custom';})));
@@ -3703,7 +3703,7 @@ function viewManualPreview(){
     S.plan=Object.fromEntries(DAYS.map(function(day,i){return [day,clone(plan[DAYS[order[i]]])];}));
     savePlan();
   },weekActions.children[1],mapButton,function(editing){
-    setWeeklyExerciseEditing(root,editing);
+    setWeeklyExerciseEditing(root,heading,editing);
   });
   fitWeeklyPreview(root,preview,weekActions,mapButton);
   return root;
@@ -3806,7 +3806,8 @@ function bindPreviewExerciseHold(row,open){
 function viewTrainingPreview(){
   var d=trainingDraft, root=h('div',{class:'training-plan-preview-page'});
   var recoveryOn=d.days.length===7&&d.activeRecovery!==false;
-  root.appendChild(h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'}));
+  var heading=h('h1',{class:'plan-heading-size',text:'Weekly Training Plan'});
+  root.appendChild(heading);
   var state=trainingPreviewPlan(d), days=orderedTrainingWeek(d), order=trainingPreviewState.weekOrder||days;
   var plan=Object.fromEntries(days.map(function(day,i){return [day,state.plan[order[i]]];})), preview=h('div',{class:'card training-preview weekly-preview-scroll',tabindex:'0','aria-label':'Weekly preview'});
   var desired=d.kind==='focus'?d.focus.slice():d.preset==='upper'?['Chest','Back','Shoulders','Arms']:d.preset==='lower'?['Legs','Core']:Object.keys(TRAIN_GROUPS);
@@ -3852,7 +3853,7 @@ function viewTrainingPreview(){
   addWeeklyReorder(preview,days,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
   },editWeek,mapButton,function(editing){
-    setWeeklyExerciseEditing(root,editing);
+    setWeeklyExerciseEditing(root,heading,editing);
   });
   var footer=h('div',{class:'auto-week-footer'},[h('button',{class:'training-action training-implement auto-week-implement',text:'Implement Plan',onclick:function(){
     var overlay=h('div',{class:'training-confirm active-switch-dialog implement-plan-dialog',role:'dialog','aria-modal':'true','aria-label':'Confirm training plan'});
