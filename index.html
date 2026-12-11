@@ -3456,14 +3456,15 @@ function loadWeek(){
     panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
   });
 }
-function weeklyPreviewActions(stage,plan){
+function weeklyPreviewActions(stage,plan,showLoad){
+  var load=showLoad?h('button',{class:'btn weekly-preview-file',text:'LOAD',onclick:loadWeek,}):null;
+  if(load)load.disabled=!savedWeeks().length;
   var editWeek=h('button',{class:'btn schedule-clear',text:'Edit Week'});
   var weekActions=h('div',{class:'row schedule-clear-actions schedule-file-actions weekly-preview-actions-row'},[
-    h('button',{class:'btn weekly-preview-file',text:'LOAD',onclick:loadWeek}),
+    load,
     editWeek,
     h('button',{class:'btn weekly-preview-file',text:'SAVE',onclick:function(){saveWeek(plan);}})
   ]);
-  weekActions.firstElementChild.disabled=!savedWeeks().length;
   stage.appendChild(weekActions);
   return weekActions;
 }
@@ -3546,7 +3547,7 @@ function viewManualPreview(){
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
-  var weekActions=weeklyPreviewActions(stage,plan);
+  var weekActions=weeklyPreviewActions(stage,plan,true);
   addWeeklyReorder(preview,DAYS,plan,function(order){
     S.plan=Object.fromEntries(DAYS.map(function(day,i){return [day,clone(plan[DAYS[order[i]]])];}));
     savePlan();
@@ -3698,7 +3699,7 @@ function viewTrainingPreview(){
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
-  var weekActions=weeklyPreviewActions(stage,plan),editWeek=weekActions.children[1];
+  var weekActions=weeklyPreviewActions(stage,plan,false),editWeek=weekActions.firstElementChild;
   addWeeklyReorder(preview,days,plan,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
   },editWeek);
