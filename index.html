@@ -4525,12 +4525,11 @@ function viewSettings(){
       seasonalSwitch.setAttribute('aria-checked',String(enabled));
       seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
     }},[h('span',{text:enabled?'On':'Off'})]);
-    seasonal.appendChild(seasonalSwitch);root.appendChild(seasonal);
+    seasonal.appendChild(seasonalSwitch);
     card.appendChild(h('h2',{class:'appearance-section-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
     card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
-    card.appendChild(h('p',{class:'small',text:'Example: Bench Press · 12 reps · 45 kg'}));
   }else{
     function dataTile(title,summary,label,dest){
       var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
@@ -4582,6 +4581,7 @@ function viewSettings(){
     card.appendChild(h('div',{class:'row data-tile-actions'},[refreshBtn]));
   }
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);
+  if(seasonal)root.appendChild(seasonal);
   if(setTab==='train'){var edit=h('div',{class:'card',style:'margin-top:14px'});edit.appendChild(h('button',{class:'btn pri',text:'Edit exercise list',onclick:function(){tab='exerciseLibrary';render();window.scrollTo(0,0);}}));root.appendChild(edit);}
   return root;
 }
