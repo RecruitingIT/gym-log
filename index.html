@@ -3875,7 +3875,7 @@ function savedPlanDialog(title,build){
   function close(){if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit);}overlay.remove();}
   card.appendChild(h('h3',{text:title}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
-function appendSavedExerciseEditor(card,p,namesOnly){
+function appendSavedExerciseEditor(card,p,namesOnly,editing){
   var rows=h('div');
   function moveExercise(from,to){
     if(to<0||to>=p.ex.length)return;
@@ -3884,38 +3884,46 @@ function appendSavedExerciseEditor(card,p,namesOnly){
     rows.children[to].querySelector('.schedule-drag-handle').focus({preventScroll:true});
   }
   function chooseExercise(index){
+    draw();
+    var content=rows.children[index].children[1];
     var previous=p.ex[index];
-    savedPlanDialog(previous?'Replace exercise':'Add exercise',function(panel,done){
-      var picker=exPicker();
-      var message=h('div',{class:'note',role:'alert'});
-      panel.append(picker.sel,picker.cust,message,h('div',{class:'row'},[
-        h('button',{class:'btn',text:'Cancel',onclick:done}),
-        h('button',{class:'btn pri',text:previous?'Replace':'Add',onclick:function(){
-          var exercise=picker.get();
-          if(!exercise){message.textContent='Choose an exercise.';return;}
-          if(namesOnly&&p.ex.some(function(row,i){return i!==index&&row[0]===exercise;})){message.textContent='This exercise is already in the superset.';return;}
-          p.ex[index]=namesOnly?[exercise]:previous&&!isPlanSuperset(previous)?[exercise,previous[1],previous[2],...previous.slice(3)]:[exercise,3,'8-12'];
-          done();draw();
-        }})
-      ]));
-    });
+    var select=h('select',{class:'sel','aria-label':'Replacement exercise'},[h('option',{value:'',text:'Choose exercise'})]);
+    exOptions(select);
+    if(namesOnly){
+      Array.from(select.options).forEach(function(option){if(CARDIO.includes(option.value)||option.parentElement.label==='Cardio')option.remove();});
+    }
+    select.appendChild(h('option',{value:'__other',text:'Other (custom)'}));
+    var custom=h('input',{hidden:'',placeholder:'Exercise name','aria-label':'Custom exercise'});
+    select.addEventListener('change',function(){custom.hidden=select.value!=='__other';if(!custom.hidden)custom.focus();});
+    var message=h('div',{class:'small',role:'alert'});
+    content.replaceChildren(select,custom,message,h('div',{class:'row'},[
+      h('button',{class:'btn',text:'Cancel',onclick:draw}),
+      h('button',{class:'btn pri',text:'Replace',onclick:function(){
+        var name=(select.value==='__other'?custom.value:select.value).trim();
+        if(!name){message.textContent='Choose an exercise.';return;}
+        if(namesOnly&&p.ex.some(function(row,i){return i!==index&&row[0]===name;})){message.textContent='Choose a different exercise.';return;}
+        if(namesOnly&&CARDIO.includes(name)){message.textContent='Choose a weights exercise.';return;}
+        var cardio=CARDIO.includes(name);
+        p.ex[index]=namesOnly?[name]:cardio?[name,1,'','cardio']:isPlanSuperset(previous)||previous[3]==='cardio'?[name,3,'8-12']:[name,previous[1],previous[2]];
+        draw();
+      }})
+    ]));
+    select.focus();
   }
   function draw(){
     rows.replaceChildren();
     p.ex.forEach(function(x,i){
+      var label=namesOnly?exerciseDisplayName(x[0]):planExerciseLabel(x);
+      if(!editing){
+        rows.appendChild(h('div',{class:'pe'},[h('div',{text:label}),namesOnly?null:h('div',{class:'small',text:x[1]+' × '+x[2]})]));
+        return;
+      }
       var grip=h('button',{class:'workout-drag-handle schedule-drag-handle',type:'button',text:'☰','aria-label':'Reorder '+(namesOnly?exerciseDisplayName(x[0]):planExerciseLabel(x)),onkeydown:function(event){
         if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
         event.preventDefault();
         moveExercise(i,i+(event.key==='ArrowUp'?-1:1));
       }});
-      var content=h('div',{},[h('div',{text:namesOnly?exerciseDisplayName(x[0]):planExerciseLabel(x)})]);
-      if(!namesOnly&&!isPlanSuperset(x)){
-        var sets=h('input',{type:'number',min:'1',value:x[1],'aria-label':'Sets'});
-        var reps=h('input',{value:x[2],'aria-label':'Reps'});
-        sets.addEventListener('input',function(){x[1]=Number(sets.value);});
-        reps.addEventListener('input',function(){x[2]=reps.value;});
-        content.appendChild(h('div',{class:'row'},[sets,reps]));
-      }
+      var content=h('div',{},[h('div',{text:label}),namesOnly?null:h('div',{class:'small',text:x[1]+' × '+x[2]})]);
       var menu=h('details',{class:'schedule-file-menu saved-exercise-menu'},[
         h('summary',{'aria-label':'Exercise options',text:'⋮'}),
         h('div',{},[
@@ -3926,72 +3934,22 @@ function appendSavedExerciseEditor(card,p,namesOnly){
       rows.appendChild(h('div',{class:'saved-exercise-editor schedule-exercise','data-index':String(i)},[grip,content,menu]));
     });
   }
-  enableScheduleReorder(rows,function(order){p.ex=order.map(function(index){return p.ex[index];});draw();},true);
+  if(editing)enableScheduleReorder(rows,function(order){p.ex=order.map(function(index){return p.ex[index];});draw();},true);
   draw();card.appendChild(rows);
-  card.appendChild(h('button',{class:'btn',text:'Add exercise',onclick:function(){chooseExercise(p.ex.length);}}));
-}
-function validSavedExercises(plan){
-  return plan.ex.every(function(x){return isPlanSuperset(x)||!!(x[0].trim()&&Number.isInteger(x[1])&&x[1]>=1&&String(x[2]).trim());});
-}
-function editSavedWorkoutLibraryItem(item,index,isWeek,key){
-  var draft=clone(item);
-  savedPlanDialog(isWeek?'Edit saved week':'Edit saved superset',function(panel,close){
-    var superset;
-    if(isWeek){
-      DAYS.forEach(function(day){
-        var section=h('details',{class:'saved-week-edit-day'},[h('summary',{text:FULL[day]+' · '+draft.plan[day].title})]);
-        appendSavedExerciseEditor(section,draft.plan[day],false);
-        panel.appendChild(section);
-      });
-    }else{
-      superset={ex:draft.exercises.map(function(name){return [name];})};
-      appendSavedExerciseEditor(panel,superset,true);
-    }
-    var error=h('div',{class:'note',role:'alert'});
-    panel.append(error,h('div',{class:'row'},[
-      h('button',{class:'btn',text:'Cancel',onclick:close}),
-      h('button',{class:'btn pri',text:'Save',onclick:function(){
-        if(isWeek&&!DAYS.every(function(day){return validSavedExercises(draft.plan[day]);})){error.textContent='Enter valid sets and reps for each exercise.';return;}
-        if(!isWeek){
-          if(superset.ex.length<2){error.textContent='Keep at least two exercises in the superset.';return;}
-          draft.exercises=superset.ex.map(function(row){return row[0];});
-        }
-        var items=S.settings[key];
-        var current=items.findIndex(function(entry,i){return item.id?entry.id===item.id:i===index&&entry.name===item.name;});
-        if(current<0){error.textContent='This saved workout is no longer available.';return;}
-        var updated=items.slice();updated[current]=draft;
-        persistWorkoutLibrary(key,updated);close();render();
-      }})
-    ]));
-  });
+
 }
 function editSavedPlan(item,source){
-  if(!item){
-    var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Workout name',maxlength:'80'});
-    savedPlanDialog('',function(card,close){
-      card.appendChild(fld('Workout name',workoutName));
-      snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
-      var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
-        var name=workoutName.value.trim();if(!name)return;
-        snapshot.title=name;delete snapshot.cleared;
-        var list=savedPlans().slice();list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name,savedAt:Date.now(),plan:snapshot});persistSavedPlans(list);close();render();
-      }});
-      function check(){save.disabled=!workoutName.value.trim();}workoutName.addEventListener('input',check);check();
-      card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
-    });return;
-  }
-  var p=clone(item?item.plan:source), name=h('input',{type:'text',value:item?item.name:p.title,placeholder:'Session name',maxlength:'80'});
-  savedPlanDialog(item?'Edit saved session':'Save daily plan',function(card,close){
-    card.appendChild(fld('Session name',name));
-    var title=h('input',{type:'text',value:p.title});card.appendChild(fld('Workout title',title));
-    card.appendChild(workoutTiming(p,function(t,c){p.duration=t;p.cardioMinutes=c;}));
-    appendSavedExerciseEditor(card,p,false);
-    var error=h('div',{class:'note',role:'alert'});
-    card.appendChild(error);card.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Save',onclick:function(){
-      if(!name.value.trim()||!title.value.trim()||!validSavedExercises(p)){error.textContent='Enter a name, title and valid exercises, sets and reps.';return;}
-      p.title=title.value.trim();delete p.cleared;var list=savedPlans().slice(),entry={id:item?item.id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),savedAt:item?savedWorkoutTime(item):Date.now(),plan:p};
-      if(item)list=list.map(function(x){return x.id===item.id?entry:x;});else list.push(entry);persistSavedPlans(list);close();render();
-    }})]));
+  var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Workout name',maxlength:'80'});
+  savedPlanDialog('',function(card,close){
+    card.appendChild(fld('Workout name',workoutName));
+    snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
+    var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
+      var name=workoutName.value.trim();if(!name)return;
+      snapshot.title=name;delete snapshot.cleared;
+      var list=savedPlans().slice();list.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name,savedAt:Date.now(),plan:snapshot});persistSavedPlans(list);close();render();
+    }});
+    function check(){save.disabled=!workoutName.value.trim();}workoutName.addEventListener('input',check);check();
+    card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   });
 }
 function loadSavedPlan(day,ses,key){
@@ -4025,30 +3983,75 @@ function viewSavedPlans(){
   root.appendChild(h('div',{class:'row saved-plan-actions','aria-label':'Saved workout types'},['Supersets','Days','Weeks'].map(function(label){
     return h('button',{class:'btn'+(savedWorkoutTab===label?' pri':''),text:label,'aria-pressed':String(savedWorkoutTab===label),onclick:function(){savedWorkoutTab=label;render();}});
   })));
-  if(savedWorkoutTab!=='Days'){
-    var isWeek=savedWorkoutTab==='Weeks', key=isWeek?'savedWeeks':'savedSupersets';
-    var items=isWeek?savedWeeks():(Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]);
-    if(!items.length)root.appendChild(h('div',{class:'card',text:isWeek?'No saved weeks yet.':'No saved supersets yet.'}));
-    items.forEach(function(item,index){
-      var card=savedWorkoutTile(item);
-      (isWeek?DAYS.map(function(day){return FULL[day]+' · '+item.plan[day].title;}):item.exercises.map(exerciseDisplayName)).forEach(function(label){card.appendChild(h('div',{class:'pe',text:label}));});
-      card.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Edit',onclick:function(){editSavedWorkoutLibraryItem(item,index,isWeek,key);}}),h('button',{class:'btn',text:'Delete',onclick:function(){
-        savedPlanDialog(isWeek?'Delete saved week?':'Delete saved superset?',function(panel,close){
-          panel.appendChild(h('p',{text:item.name}));
-          panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Delete',onclick:function(){
-            persistWorkoutLibrary(key,items.filter(function(_,i){return i!==index;}));close();render();
-          }})]));
+  var isWeek=savedWorkoutTab==='Weeks',isSuperset=savedWorkoutTab==='Supersets';
+  var key=isWeek?'savedWeeks':isSuperset?'savedSupersets':'savedPlans';
+  var label=isWeek?'week':isSuperset?'superset':'session';
+  function items(){return isWeek?savedWeeks():isSuperset?(Array.isArray(S.settings[key])?S.settings[key]:[]):savedPlans();}
+  function persist(list){if(key==='savedPlans')persistSavedPlans(list);else persistWorkoutLibrary(key,list);}
+  if(!items().length)root.appendChild(h('div',{class:'card',text:isWeek?'No saved weeks yet.':isSuperset?'No saved supersets yet.':'No saved sessions yet. Save a daily plan from Schedule.'}));
+  items().forEach(function(item,index){
+    var card=savedWorkoutTile(item),body=h('div',{class:'saved-workout-body'});
+    card.appendChild(body);root.appendChild(card);
+    var draft=null,expandedDays=new Set();
+    function currentIndex(list){return list.findIndex(function(entry,i){return item.id?entry.id===item.id:i===index&&entry.name===item.name;});}
+    function draw(){
+      body.replaceChildren();
+      var workout=draft||item,editing=!!draft;
+      if(isWeek){
+        DAYS.forEach(function(day){
+          var plan=workout.plan[day];
+          var section=h('details',{class:'saved-week-edit-day'},[h('summary',{text:FULL[day]+' · '+plan.title})]);
+          section.open=expandedDays.has(day);
+          section.addEventListener('toggle',function(){if(section.open)expandedDays.add(day);else expandedDays.delete(day);});
+          appendSavedExerciseEditor(section,plan,false,editing);
+          body.appendChild(section);
         });
-      }})]));
-      root.appendChild(card);
-    });
-    return root;
-  }
-  if(!savedPlans().length)root.appendChild(h('div',{class:'card',text:'No saved sessions yet. Save a daily plan from Schedule.'}));
-  savedPlans().forEach(function(item){var card=savedWorkoutTile(item);card.appendChild(h('div',{class:'small',text:timingText(item.plan)}));
-    item.plan.ex.forEach(function(x){card.appendChild(h('div',{class:'pe'},[h('div',{text:planExerciseLabel(x)}),h('div',{class:'small',text:x[1]+' × '+x[2]})]));});
-    card.appendChild(h('div',{class:'row',style:'margin-top:12px'},[h('button',{class:'btn',text:'Edit',onclick:function(){editSavedPlan(item);}}),h('button',{class:'btn',text:'Delete',onclick:function(){savedPlanDialog('Delete saved session?',function(panel,close){panel.appendChild(h('p',{text:item.name}));panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close}),h('button',{class:'btn pri',text:'Delete',onclick:function(){persistSavedPlans(savedPlans().filter(function(x){return x.id!==item.id;}));close();render();}})]));});}})]));root.appendChild(card);
-  });return root;
+      }else if(isSuperset){
+        appendSavedExerciseEditor(body,editing?draft.exerciseRows:{ex:workout.exercises.map(function(name){return [name];})},true,editing);
+      }else{
+        body.appendChild(h('div',{class:'small',text:timingText(workout.plan)}));
+        appendSavedExerciseEditor(body,workout.plan,false,editing);
+      }
+      var actions=h('div',{class:'row',style:'margin-top:12px'});
+      if(editing){
+        var error=h('div',{class:'small',role:'alert'});
+        body.appendChild(error);
+        actions.append(
+          h('button',{class:'btn',text:'Cancel',onclick:function(){draft=null;draw();}}),
+          h('button',{class:'btn pri',text:'Save',onclick:function(){
+            if(isSuperset&&draft.exerciseRows.ex.length<2){error.textContent='Keep at least two exercises in the superset.';return;}
+            var list=items().slice(),i=currentIndex(list);
+            if(i<0){error.textContent='This saved workout is no longer available.';return;}
+            if(isSuperset){draft.exercises=draft.exerciseRows.ex.map(function(row){return row[0];});delete draft.exerciseRows;}
+            list[i]=draft;persist(list);item=draft;draft=null;draw();
+          }})
+        );
+      }else{
+        actions.append(
+          h('button',{class:'btn',text:'Edit',onclick:function(){
+            draft=clone(item);
+            if(isSuperset)draft.exerciseRows={ex:draft.exercises.map(function(name){return [name];})};
+            draw();
+          }}),
+          h('button',{class:'btn',text:'Delete',onclick:function(){
+            savedPlanDialog('Delete saved '+label+'?',function(panel,close){
+              panel.append(h('p',{text:item.name}),h('div',{class:'row'},[
+                h('button',{class:'btn',text:'Cancel',onclick:close}),
+                h('button',{class:'btn pri',text:'Delete',onclick:function(){
+                  var list=items(),i=currentIndex(list);
+                  if(i>=0)persist(list.filter(function(_,position){return position!==i;}));
+                  close();render();
+                }})
+              ]));
+            });
+          }})
+        );
+      }
+      body.appendChild(actions);
+    }
+    draw();
+  });
+  return root;
 }
 document.addEventListener('pointerdown',function(event){
   document.querySelectorAll('.schedule-file-menu[open]').forEach(function(menu){
