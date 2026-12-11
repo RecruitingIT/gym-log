@@ -1070,10 +1070,10 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .history-edit::after{content:'';position:absolute;inset:-6px 0 -6px -8px}
 .saved-plan-dialog>.superset-load-panel{border:1px solid var(--acc);padding:12px}
 .superset-load-panel>h3{color:var(--acc);margin:0 0 8px}
-body:has(#app .schedule-page) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card{border:1px solid var(--acc);padding:12px;text-align:left}
-body:has(#app .schedule-page) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>:is(h2,h3){color:var(--acc);text-transform:uppercase;margin:0 0 8px}
-body:has(#app .schedule-page) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>.row{margin-top:8px}
-body:has(#app .schedule-page) .save-daily-dialog .card>.row:last-child{padding-bottom:0}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card{border:1px solid var(--acc);padding:12px;text-align:left}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>:is(h2,h3){color:var(--acc);text-transform:uppercase;margin:0 0 8px}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>.row{margin-top:8px}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .card>.row:last-child{padding-bottom:0}
 
 .superset-load-entries{display:grid;gap:5px;margin-bottom:8px}
 .superset-load-tile{border:1px solid var(--line);border-radius:8px;padding:0 9px}
@@ -3460,7 +3460,7 @@ function applyWeek(plan){
 function saveWeek(plan){
   var snapshot=clone(plan);
   savedPlanDialog('Save week',function(panel,close){
-    var name=h('input',{type:'text',placeholder:'Week name','aria-label':'Week name',maxlength:'80'});
+    var name=h('input',{type:'text',placeholder:'Week name','aria-label':'Week name',maxlength:'80',style:'border-color:var(--acc)'});
     var save=h('button',{class:'btn pri',text:'Save',disabled:true,onclick:function(){
       if(!name.value.trim())return;
       persistWorkoutLibrary('savedWeeks',savedWeeks().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2),name:name.value.trim(),savedAt:Date.now(),plan:snapshot}));
@@ -4064,7 +4064,7 @@ function savedPlanDialog(title,build){
   function fit(){if(vv){overlay.style.top=vv.offsetTop+'px';overlay.style.height=vv.height+'px';overlay.style.bottom='auto';}}
   if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
   function close(){if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit);}overlay.remove();}
-  card.appendChild(h('h3',{text:title||(app.querySelector('.schedule-page')?'Save day':'')}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+  card.appendChild(h('h3',{text:title||(app.querySelector('.schedule-page,.weekly-preview-scroll')?'Save day':'')}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
 function appendSavedExerciseEditor(card,p,namesOnly,editing){
   var rows=h('div');
