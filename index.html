@@ -852,6 +852,8 @@ html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 850ms 
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .settings-page>.seg .sg{min-width:0;white-space:normal;overflow-wrap:anywhere}
+html:not([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg{grid-template-columns:minmax(max-content,1fr) minmax(max-content,1fr) minmax(max-content,1.3fr) minmax(max-content,.8fr)}
+html:not([data-text-size="large"],[data-text-size="extra-large"]) .settings-page>.seg>.sg{padding-inline:4px;white-space:nowrap}
 html[data-text-size="large"]{--text-increase:2px}
 html[data-text-size="extra-large"]{--text-increase:4px}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) :is(.note,.small,.sub,.tgt,.ex-n,.btn,.sg,.set-value,.sel,.eff){overflow-wrap:anywhere}
