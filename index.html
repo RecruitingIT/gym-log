@@ -1030,6 +1030,14 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .auto-week-implement{width:min(100%,532px);margin:0 auto;pointer-events:auto;box-shadow:0 3px 12px #0005}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(24px + var(--text-increase,0px));white-space:normal}
 .weekly-preview-scroll{max-height:var(--weekly-preview-height,55dvh);overflow-y:auto;overscroll-behavior-y:contain}
+/* Settings tiles use theme-relative fills for separation. */
+#app .settings-page>.card{border-color:transparent;box-shadow:none}
+#app .settings-account>.card{background:var(--cardA)}
+#app .settings-train>.card{background:var(--cardA)}
+#app .settings-train>.card:nth-of-type(even){background:color-mix(in srgb,var(--cardA) 92%,var(--txt))}
+#app .settings-appearance>.card{background:linear-gradient(145deg,color-mix(in srgb,var(--cardA) 94%,var(--txt)),var(--cardA))}
+#app .settings-data>.card{background:var(--cardA)}
+#app .settings-data>.data-tile:nth-of-type(even){background:var(--cardB)}
 </style>
 </head>
 <body>
