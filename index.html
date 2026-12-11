@@ -1253,27 +1253,18 @@ function conv(v,from,to){
 }
 
 /* ---------- rest timer ---------- */
-var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0,restScheduledTones=new Set();
+var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0,restWarningPlayed=false,restTenPlayed=false,restWarningTimers=[];
 var restAudioContext=null,restAudioBus=null;
 function unlockRestAudio(){
   try{
     var AudioCtx=window.AudioContext||window.webkitAudioContext;
     if(!AudioCtx)return;
-    if(!restAudioContext){
-      restAudioContext=new AudioCtx();
-      restAudioContext.addEventListener('statechange',function(){
-        if(restEnd>Date.now())scheduleRestWarnings();
-      });
-    }
-    if(restAudioContext.state!=='running')restAudioContext.resume().catch(function(){});
+    if(!restAudioContext)restAudioContext=new AudioCtx();
+    if(restAudioContext.state==='suspended')restAudioContext.resume().catch(function(){});
   }catch(e){}
 }
 document.addEventListener('pointerdown',unlockRestAudio,{passive:true});
-document.addEventListener('pointerup',unlockRestAudio,{passive:true});
 document.addEventListener('keydown',unlockRestAudio);
-document.addEventListener('visibilitychange',function(){
-  if(!document.hidden&&restEnd>Date.now())unlockRestAudio();
-});
 // Two-tone rest alerts: slightly louder and easier to distinguish from music.
 // Web Audio volume is still limited by the device/headphone volume and browser audio policy.
 function playRestTone(ctx,at,duration,low,high){
@@ -1290,10 +1281,32 @@ function playRestTone(ctx,at,duration,low,high){
     osc.frequency.setValueAtTime(frequency,at);
     mix.gain.value=i===0?0.36:0.64;
     osc.connect(mix);mix.connect(gain);
-    restScheduledTones.add(osc);
-    osc.onended=function(){restScheduledTones.delete(osc);osc.disconnect();mix.disconnect();if(i===1)gain.disconnect();};
     osc.start(at);osc.stop(at+duration+0.02);
   });
+}
+function playRestTenBeep(){
+  if(S.settings.restMuted)return;
+  try{if(restAudioContext&&restAudioContext.state==='running')playRestTone(restAudioContext,restAudioContext.currentTime+0.02,0.10,740,1110);}catch(e){}
+}
+function playRestWarningBeeps(){
+  if(S.settings.restMuted)return;
+  try{
+    if(!restAudioContext||restAudioContext.state!=='running')return;
+    var ctx=restAudioContext,now=ctx.currentTime+0.02;
+    [0,1].forEach(function(i){
+      playRestTone(ctx,now+i*0.15,0.10,740,1110);
+    });
+  }catch(e){}
+}
+function playRestCompleteBeeps(){
+  if(S.settings.restMuted)return;
+  try{
+    if(!restAudioContext||restAudioContext.state!=='running')return;
+    var ctx=restAudioContext,now=ctx.currentTime+0.02;
+    [0,1,2,3].forEach(function(i){
+      playRestTone(ctx,now+i*0.13,i===3?0.32:0.085,i===3?988:784,i===3?1480:1175);
+    });
+  }catch(e){}
 }
 function syncRestMute(){
   var muted=!!S.settings.restMuted;
@@ -1331,24 +1344,22 @@ restGlowOverlay.className='rest-completion-glow';
 restGlowOverlay.style.display='none';
 document.body.appendChild(restGlowOverlay);
 var restFinishTimeout=null,restOnClose=null;
-function clearRestWarnings(){
-  restScheduledTones.forEach(function(osc){try{osc.stop();}catch(error){}});
-  restScheduledTones.clear();
+function clearRestWarnings(){restWarningTimers.forEach(clearTimeout);restWarningTimers=[];}
+function checkRestWarnings(){
+  if(!restEnd)return;
+  var left=restEnd-Date.now();
+  if(left<=0)return;
+  if(!restTenPlayed&&restTotal>10000&&left<=10000){restTenPlayed=true;if(left>5000)playRestTenBeep();}
+  if(!restWarningPlayed&&restTotal>5000&&left<=5000){restWarningPlayed=true;playRestWarningBeeps();}
 }
 function scheduleRestWarnings(){
   clearRestWarnings();
-  var ctx=restAudioContext;
-  if(!restEnd||!ctx||ctx.state!=='running')return;
-  var remaining=(restEnd-Date.now())/1000;
-  var now=ctx.currentTime, end=now+Math.max(.02,remaining);
-  // Queue audio on Web Audio's clock before page timers can be throttled.
-  if(restTotal>10000&&remaining>=10)playRestTone(ctx,end-10,.10,740,1110);
-  if(restTotal>5000&&remaining>=5){
-    [0,.15].forEach(function(offset){playRestTone(ctx,end-5+offset,.10,740,1110);});
-  }
-  [0,1,2,3].forEach(function(i){
-    playRestTone(ctx,end+i*.13,i===3?.32:.085,i===3?988:784,i===3?1480:1175);
+  var end=restEnd;
+  [10000,5000].forEach(function(ms){
+    if(restTotal<=ms||end-Date.now()<=ms)return;
+    restWarningTimers.push(setTimeout(function(){if(restEnd===end)checkRestWarnings();},Math.max(0,end-Date.now()-ms)));
   });
+  checkRestWarnings();
 }
 function syncRestPageHelp(){
   var visible=document.body.classList.contains('rest-timer-visible');
@@ -1363,7 +1374,7 @@ function startRest(onClose){
   restOnClose=typeof onClose==='function'?onClose:null;
   restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();
-  cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;
+  cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;restTenPlayed=false;
   var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';syncRestMute();restControls.style.display='flex';
   restAlarm=setTimeout(updRest,restTotal);scheduleRestWarnings();updRest();requestAnimationFrame(revealRestExercise);
 }
@@ -1371,7 +1382,7 @@ function updRest(){
   if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
   if(left<=0){
-    cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;restEnd=0;
+    cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;clearRestWarnings();restEnd=0;
     document.getElementById('restT').textContent='0:00';
     document.getElementById('rest').style.setProperty('--rest-progress','0');
     var restBox=document.getElementById('rest').getBoundingClientRect();
@@ -1380,10 +1391,12 @@ function updRest(){
     restGlowOverlay.style.display='block';
     restGlowOverlay.style.animation='none';void restGlowOverlay.offsetWidth;restGlowOverlay.style.animation='';
     document.getElementById('rest').classList.add('rest-finished');
+    playRestCompleteBeeps();
     try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
     restFinishTimeout=setTimeout(stopRest,750);
     return;
   }
+  checkRestWarnings();
   document.getElementById('rest').classList.toggle('rest-final',left<=5000);
   var sec=Math.ceil(left/1000);
   if(sec!==restLastSec){restLastSec=sec;document.getElementById('restT').textContent=Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2);}
