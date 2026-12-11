@@ -1030,8 +1030,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-plan-preview-page:has(>.auto-week-footer){padding-bottom:calc(32px + var(--text-increase,0px))}
 .auto-week-footer{position:fixed;z-index:30;inset:auto 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));pointer-events:none}
 .training-plan-preview-page:has(.projected-map:not([hidden])):has(>.auto-week-footer){padding-bottom:calc(100px + var(--text-increase,0px) + env(safe-area-inset-bottom))}
-.training-plan-preview-page:has(.projected-map:not([hidden]))>.auto-week-footer::before{content:'';position:absolute;inset:-24px 0 0;z-index:-1;background:linear-gradient(165deg,var(--g0) 0%,var(--g1) 55%,var(--acc) 140%) center bottom/100vw 100dvh no-repeat;mask-image:linear-gradient(to bottom,transparent,#000 34px)}
-html:is([data-appearance="electric"],[data-appearance="pink"]) .auto-week-footer::before{background-image:linear-gradient(165deg,var(--g0),var(--g1))}
+.training-plan-preview-page:has(.projected-map:not([hidden]))>.auto-week-footer::before{content:'';position:absolute;inset:-24px 0 0;z-index:-1;background:var(--g1);mask-image:linear-gradient(to bottom,transparent,#000 34px)}
 .auto-week-implement{width:min(100%,532px);margin:0 auto;pointer-events:auto;box-shadow:0 3px 12px #0005}
 #app .auto-plan-build,#app .auto-week-implement{font-size:calc(24px + var(--text-increase,0px));white-space:normal}
 .weekly-preview-scroll{max-height:var(--weekly-preview-height,55dvh);overflow-y:auto;overscroll-behavior-y:contain}
