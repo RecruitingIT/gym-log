@@ -3753,14 +3753,14 @@ function scheduleSupersetEditor(item,onSave,onRemove){
       rows.replaceChildren();addRow.replaceChildren();
       names.forEach(function(name,index){
         var exercise=picker(name,index);
-        exercise.classList.add('schedule-drag-handle');
-        var row=h('div',{class:'row schedule-exercise',style:'margin:6px 0;flex-wrap:nowrap'},[exercise,h('button',{class:'btn',text:'×','aria-label':'Remove '+name,onclick:function(){names.splice(index,1);draw();}})]);
+        var grip=h('button',{class:'workout-drag-handle schedule-drag-handle',type:'button',text:'☰','aria-label':'Drag to reorder '+exerciseDisplayName(name)});
+        var row=h('div',{class:'row schedule-exercise schedule-has-handle',style:'margin:6px 0;flex-wrap:nowrap'},[grip,exercise,h('button',{class:'btn',text:'×','aria-label':'Remove '+name,onclick:function(){names.splice(index,1);draw();}})]);
         row.dataset.index=index;rows.appendChild(row);
       });
       if(names.length<12)addRow.appendChild(picker('',names.length));
       save.disabled=names.length<2;
     }
-    enableScheduleReorder(rows,function(order){names=order.map(function(index){return names[index];});draw();});
+    enableScheduleReorder(rows,function(order){names=order.map(function(index){return names[index];});draw();},true);
     var templates=(Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]).filter(function(t){return t&&Array.isArray(t.exercises)&&t.exercises.length>=2&&t.exercises.length<=12&&t.exercises.every(function(n){return typeof n==='string'&&n.trim()&&!CARDIO.includes(n);})&&new Set(t.exercises).size===t.exercises.length;});
     var loadTrigger=h('button',{type:'button',class:'btn','aria-haspopup':'dialog','aria-expanded':'false',text:'Load'});
     loadTrigger.disabled=!templates.length;
