@@ -3192,9 +3192,10 @@ function workoutTiming(p,onChange,hideSplitHeading){
       button.classList.toggle('on',active);
       button.setAttribute('aria-pressed',String(active));
     });
+    choices.lastElementChild.textContent=selected<0?total+' min':'Custom';
     onChange(total,cardio);
   }
-  var choices=seg(presets.map(function(value){return [value,value+' min'];}).concat([['custom','Custom']]),presets.includes(String(total))?String(total):'custom',function(value){
+  var choices=seg(presets.map(function(value){return [value,value+' min'];}).concat([['custom',presets.includes(String(total))?'Custom':total+' min']]),presets.includes(String(total))?String(total):'custom',function(value){
     if(value==='custom'){
       openAnchoredNumberWheel(choices.lastElementChild,5,180,5,75,'Custom workout duration',function(minutes){return minutes+' min';},setDuration);
       return;
