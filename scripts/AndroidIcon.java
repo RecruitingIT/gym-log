@@ -8,7 +8,8 @@ import javax.imageio.ImageIO;
 
 class AndroidIcon {
     public static void main(String[] args) throws Exception {
-        var image = ImageIO.read(Path.of("gym-log-android-icon.png").toFile());
+        // Use the current branded artwork shared with the web app.
+        var image = ImageIO.read(Path.of("icon-512.png").toFile());
         var resources = Path.of("android/app/src/main/res");
         String[] densities = {"mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"};
         int[] sizes = {48, 72, 96, 144, 192};
