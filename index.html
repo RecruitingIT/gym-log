@@ -3477,7 +3477,7 @@ function weeklyPreviewActions(stage,plan,showLoad){
   if(load)load.disabled=!savedWeeks().length;
   var editWeek=h('button',{class:'btn schedule-clear',text:'Edit'});
   var weekActions=h('div',{class:'row schedule-clear-actions schedule-file-actions weekly-preview-actions-row'},[
-    load,
+    load||h('span',{class:'weekly-preview-file','aria-hidden':'true'}),
     editWeek,
     h('button',{class:'btn weekly-preview-file',text:'SAVE',onclick:function(){saveWeek(plan);}})
   ]);
@@ -3848,7 +3848,7 @@ function viewTrainingPreview(){
     else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
-  var weekActions=weeklyPreviewActions(stage,plan,false),editWeek=weekActions.firstElementChild;
+  var weekActions=weeklyPreviewActions(stage,plan,false),editWeek=weekActions.children[1];
   addWeeklyReorder(preview,days,function(next){
     trainingPreviewState.weekOrder=next.map(function(index){return order[index];});
   },editWeek,mapButton,function(editing){
