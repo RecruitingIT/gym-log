@@ -4200,7 +4200,6 @@ function viewWeightsProgression(){
       });
     });
     var performance=h('div',{class:'card'});
-    performance.appendChild(h('div',{class:'ex-n',text:'Current Performance'}));
     performance.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Most frequently used weight in your latest session for each exercise.'}));
     if(!current.size)performance.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
     Array.from(current.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
@@ -4217,7 +4216,6 @@ function viewWeightsProgression(){
     });});
     var names=Object.keys(prog);
     var pc=h('div',{class:'card'});
-    pc.appendChild(h('div',{class:'ex-n',text:'Top Weight Progress'}));
     if(!names.length)pc.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
       names.forEach(function(n){
         var a=prog[n];
