@@ -1071,6 +1071,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .history-edit{text-transform:none}
 #app .page-header-row .history-edit{position:relative}
 #app .history-edit::after{content:'';position:absolute;inset:-6px 0 -6px -8px}
+.saved-plan-dialog>.superset-load-panel{border:1px solid var(--acc);padding:12px}
+.superset-load-panel>h3{color:var(--acc);margin:0 0 8px}
+.superset-load-entries{display:grid;gap:5px;margin-bottom:8px}
+.superset-load-tile{border:1px solid var(--line);border-radius:8px;padding:0 9px}
+.superset-load-tile>summary{cursor:pointer;padding:8px 0;overflow-wrap:anywhere}
+.superset-load-tile[open]{padding-bottom:8px}
+.superset-load-tile>ul{margin:0 0 8px;padding-inline-start:20px}
 </style>
 </head>
 <body>
@@ -2942,16 +2949,30 @@ function supersetTile(ses,key,u){
       table.scrollLeft=0;save();drawSuperset();
     }
     savedPlanDialog('Load superset',function(panel,close){
+      panel.classList.add('superset-load-panel');
+      var entries=h('div',{class:'superset-load-entries'});
+      var openTile=null;
       list.forEach(function(item){
-        panel.appendChild(h('button',{type:'button',class:'btn superset-template-choice',onclick:function(){
-          close();
-          if(!selectedNames().length){apply(item);return;}
-          savedPlanDialog('Replace current superset?',function(confirm,done){
-            confirm.appendChild(h('p',{text:'Loading this superset will replace the current exercises and any entered sets.'}));
-            confirm.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){done();apply(item);}}),h('button',{class:'btn',text:'No',onclick:done})]));
-          });
-        }},[h('span',{text:item.name}),h('span',{class:'small',text:item.exercises.map(exerciseDisplayName).join(' · ')})]));
+        var tile=h('details',{class:'superset-load-tile'},[
+          h('summary',{text:item.name}),
+          h('ul',{},item.exercises.map(function(name){return h('li',{text:exerciseDisplayName(name)});})),
+          h('button',{type:'button',class:'btn pri',text:'LOAD',onclick:function(){
+            close();
+            if(!selectedNames().length){apply(item);return;}
+            savedPlanDialog('Replace current superset?',function(confirm,done){
+              confirm.appendChild(h('p',{text:'Loading this superset will replace the current exercises and any entered sets.'}));
+              confirm.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){done();apply(item);}}),h('button',{class:'btn',text:'No',onclick:done})]));
+            });
+          }})
+        ]);
+        tile.addEventListener('toggle',function(){
+          if(!tile.open)return;
+          if(openTile&&openTile!==tile)openTile.open=false;
+          openTile=tile;
+        });
+        entries.appendChild(tile);
       });
+      panel.appendChild(entries);
       panel.appendChild(h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
     });
   }
