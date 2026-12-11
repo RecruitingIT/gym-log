@@ -4165,7 +4165,7 @@ var weightsProgressionTab='current';
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
   var tabs=h('div',{class:'seg weights-progression-tabs',role:'group','aria-label':'Weights Progression views'});
-  [['current','Current Performance'],['top','Top Weight Progress']].forEach(function(option){
+  [['current','Weights'],['top','Progression']].forEach(function(option){
     var selected=weightsProgressionTab===option[0];
     tabs.appendChild(h('button',{type:'button',class:'sg'+(selected?' on':''),'aria-pressed':String(selected),text:option[1],onclick:function(){
       weightsProgressionTab=option[0];render();
@@ -4196,7 +4196,7 @@ function viewWeightsProgression(){
         var counts=new Map();values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
         var max=Math.max.apply(null,Array.from(counts.values()));
         var modes=Array.from(counts.keys()).filter(function(w){return counts.get(w)===max;}).sort(function(a,b){return a-b;});
-        current.set(name,{modes:modes,unit:ses.unit||'kg',date:ses.date||k.slice(0,10)});
+        current.set(name,{modes:modes,unit:ses.unit||'kg'});
       });
     });
     var performance=h('div',{class:'card'});
@@ -4204,7 +4204,7 @@ function viewWeightsProgression(){
     if(!current.size)performance.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
     Array.from(current.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
       var p=current.get(name), label=p.modes.map(function(w){return w===0&&optionalCoreWeight(name)?'Bodyweight':w<0&&assistedExercise(name)?'Assisted '+Math.abs(Number(conv(w,p.unit,u)))+' '+u:conv(w,p.unit,u)+' '+weightUnit(name,u);}).join(' / ');
-      performance.appendChild(h('div',{class:'pe'},[h('div',{},[h('div',{text:exerciseDisplayName(name)}),h('div',{class:'small',text:p.date})]),h('div',{style:'color:var(--acc);font-weight:700;text-align:right',text:label})]));
+      performance.appendChild(h('div',{class:'pe'},[h('div',{text:exerciseDisplayName(name)}),h('div',{style:'color:var(--acc);font-weight:700;text-align:right',text:label})]));
     });
     return performance;
   }
