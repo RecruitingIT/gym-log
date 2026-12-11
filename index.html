@@ -1063,9 +1063,6 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 }
 #app .workout-duration-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 #app .workout-duration-choices>.sg{min-width:0;padding-inline:2px;text-transform:none;line-height:1.1}
-#app .custom-workout-duration{margin-bottom:10px}
-#app .custom-workout-duration[hidden]{display:none}
-#app .custom-workout-duration input{min-width:0;flex:1}
 .training-confirm .schedule-superset-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
 .schedule-superset-actions>.btn{min-width:0;width:100%;padding-inline:4px}
 #app .history-edit{text-transform:none}
@@ -3057,27 +3054,10 @@ function supersetTile(ses,key,u){
         if(kind==='reps'){btn.dataset.ssRow=i;btn.dataset.ssRep=round;}else btn.dataset.ssLoad=i;
         btn.addEventListener('click',function(){
           if(btn.disabled)return;
-          var rect=btn.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9));
           var min=kind==='load'?(assistedExercise(row.name)?-150:0):5,max=kind==='load'?300:20,inc=kind==='load'?.5:1;
           var initial=kind==='load'?(Number(row.weight)||0):(Number(row.reps[round])||10);
           if(initial>max)max=Math.ceil(initial+20);if(initial<min)min=Math.floor(initial);
-          var count=Math.round((max-min)/inc),overlay=h('div',{class:'effort-anchor-overlay'});
-          var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',role:'group','aria-label':'Select '+kind});
-          wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-4*step,window.innerHeight-9*step-4))+'px;width:'+rect.width+'px;height:'+9*step+'px;padding:'+4*step+'px 0';
-          var frame=0,drag=null,lastTick=null,lastHaptic=0;
-          function close(){cancelAnimationFrame(frame);overlay.remove();window.removeEventListener('resize',close);}
-          function index(){return Math.max(0,Math.min(count,Math.round(wheel.scrollTop/step)));}
-          function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');if(wheel.children[j])wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j;}
-          function snap(){var from=wheel.scrollTop,to=index()*step,start=performance.now();function settle(now){var t=Math.min(1,(now-start)/240);wheel.scrollTop=from+(to-from)*(1-Math.pow(1-t,2));if(t<1)frame=requestAnimationFrame(settle);}frame=requestAnimationFrame(settle);}
-          function choose(v){var wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();close();updateAvailability();if(kind==='reps'&&!wasComplete&&roundComplete(round))finishRound(round);}
-          for(var n=0;n<=count;n++){let v=min+n*inc;var opt=h('button',{class:'weight-wheel-option',text:String(v),onclick:function(){choose(v);}});opt.style.height=step+'px';wheel.appendChild(opt);}
-          wheel.addEventListener('scroll',paint,{passive:true});
-          wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
-          wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2;drag.v=dy*2/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
-          wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var raw=performance.now()-d.t>90?0:d.v,boost=Math.max(0,Math.min(1,(Math.abs(raw)-.8)/2.7)),v=Math.max(-3.5,Math.min(3.5,raw))*(1+.8*boost),decay=.94+.024*boost;function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=decay;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
-          wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-          overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)choose(min+index()*inc);});document.body.appendChild(overlay);window.addEventListener('resize',close);
-          wheel.scrollTop=Math.round((initial-min)/inc)*step;paint();
+          openAnchoredNumberWheel(btn,min,max,inc,initial,'Select '+kind,String,function(v){var wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else row.reps[round]=String(v);btn.textContent=String(v);save();updateAvailability();if(kind==='reps'&&!wasComplete&&roundComplete(round))finishRound(round);});
         });
         return btn;
       }
@@ -3197,30 +3177,53 @@ var TRAIN_GROUPS={
  Legs:[['Leg press',3,'8-12'],['Leg curl',3,'10-12'],['Quad extension',2,'12-15'],['Calf extension',2,'12-15'],['Romanian deadlift',3,'8-12'],['Dumbbell lunge',2,'8-12'],['Hip thrust',3,'8-12']],
  Core:[['Plank',2,'30-45 sec'],['Side plank',2,'30-45 sec'],['Cable crunch',2,'12-15'],['Hanging leg raise',2,'8-12'],['Russian twist',2,'12-15'],['Ab wheel rollout',2,'8-12']]
 };
+function openAnchoredNumberWheel(btn,min,max,inc,initial,label,format,onChoose){
+  var rect=btn.getBoundingClientRect(),step=Math.min(44,Math.floor((window.innerHeight-8)/9));
+  var count=Math.round((max-min)/inc),overlay=h('div',{class:'effort-anchor-overlay'});
+  var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',role:'group','aria-label':label});
+  wheel.style.cssText='left:'+rect.left+'px;top:'+Math.max(4,Math.min(rect.top-4*step,window.innerHeight-9*step-4))+'px;width:'+rect.width+'px;height:'+9*step+'px;padding:'+4*step+'px 0';
+  var frame=0,drag=null,lastTick=null,lastHaptic=0;
+  function close(){cancelAnimationFrame(frame);overlay.remove();window.removeEventListener('resize',close);}
+  function index(){return Math.max(0,Math.min(count,Math.round(wheel.scrollTop/step)));}
+  function paint(){var j=index(),old=wheel.querySelector('.selected');if(old)old.classList.remove('selected');if(wheel.children[j])wheel.children[j].classList.add('selected');var now=performance.now();if(lastTick!==null&&j!==lastTick&&now-lastHaptic>=45){if(navigator.vibrate)navigator.vibrate(3);lastHaptic=now;}lastTick=j;}
+  function snap(){var from=wheel.scrollTop,to=index()*step,start=performance.now();function settle(now){var t=Math.min(1,(now-start)/240);wheel.scrollTop=from+(to-from)*(1-Math.pow(1-t,2));if(t<1)frame=requestAnimationFrame(settle);}frame=requestAnimationFrame(settle);}
+  function choose(v){close();onChoose(v);}
+  for(var n=0;n<=count;n++){let v=min+n*inc;var opt=h('button',{class:'weight-wheel-option',text:format(v),onclick:function(){choose(v);}});opt.style.height=step+'px';wheel.appendChild(opt);}
+  wheel.addEventListener('scroll',paint,{passive:true});
+  wheel.addEventListener('pointerdown',function(e){cancelAnimationFrame(frame);drag={y:e.clientY,last:e.clientY,t:performance.now(),v:0,moved:false};});
+  wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2;drag.v=dy*2/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
+  wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var raw=performance.now()-d.t>90?0:d.v,boost=Math.max(0,Math.min(1,(Math.abs(raw)-.8)/2.7)),v=Math.max(-3.5,Math.min(3.5,raw))*(1+.8*boost),decay=.94+.024*boost;function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=decay;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
+  wheel.addEventListener('pointercancel',function(){drag=null;snap();});
+  overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)choose(min+index()*inc);});document.body.appendChild(overlay);window.addEventListener('resize',close);
+  wheel.scrollTop=Math.round((initial-min)/inc)*step;paint();
+}
 function workoutTiming(p,onChange,hideSplitHeading){
   var total=p.duration==null?60:p.duration, cardio=p.cardioMinutes==null?20:p.cardioMinutes;
   var label=h('div',{class:'row timing-label'}), split=h('input',{type:'range',min:0,max:total,step:0.1,value:cardio,'aria-label':'Cardio minutes'});
   function paint(){var shownCardio=Math.min(total,Math.round(cardio/5)*5);label.textContent='';label.appendChild(h('span',{text:'Cardio '+shownCardio+' min'}));label.appendChild(h('span',{text:'Weights '+(total-shownCardio)+' min'}));split.max=total;split.value=cardio;split.style.setProperty('--split',(100*cardio/total)+'%');var bias=total?Math.pow(Math.abs(2*cardio/total-1),0.55):0;var dark=webAppearance.theme==='electric'?'#759B19':webAppearance.theme==='pink'?'#D92170':'#BD590D',light=webAppearance.theme==='electric'?'#C3F53A':webAppearance.theme==='pink'?'#FF2E8A':'#FAA944';var mix=function(a,b,t){var x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);return '#'+[16,8,0].map(function(s){return Math.round(((x>>s)&255)*(1-t)+((y>>s)&255)*t).toString(16).padStart(2,'0');}).join('');};var cardioColor=mix(light,dark,cardio>total/2?bias:0),weightsColor=mix(light,dark,cardio<total/2?bias:0);split.style.setProperty('--cardio-orange',cardioColor);split.style.setProperty('--weights-orange',weightsColor);label.style.setProperty('--cardio-orange',cardioColor);label.style.setProperty('--weights-orange',weightsColor);}
   var presets=['30','45','60','90'];
-  var minutes=h('input',{type:'number',min:'1',step:'1',inputmode:'numeric',required:'',value:total,'aria-label':'Custom workout duration in minutes'});
-  var custom=h('form',{class:'row custom-workout-duration',hidden:''},[
-    minutes,h('button',{type:'submit',class:'btn',text:'Apply'})
-  ]);
   function setDuration(next){
     cardio=Math.min(next,Math.round(cardio/total*next/5)*5);
-    total=next;onChange(total,cardio);
+    total=next;
+    paint();
+    var selected=presets.indexOf(String(total));
+    Array.from(choices.children).forEach(function(button,index){
+      var active=index===(selected<0?presets.length:selected);
+      button.classList.toggle('on',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+    onChange(total,cardio);
   }
   var choices=seg(presets.map(function(value){return [value,value+' min'];}).concat([['custom','Custom']]),presets.includes(String(total))?String(total):'custom',function(value){
-    if(value==='custom'){custom.hidden=!custom.hidden;if(!custom.hidden)minutes.focus();return;}
+    if(value==='custom'){
+      openAnchoredNumberWheel(choices.lastElementChild,5,180,5,75,'Custom workout duration',function(minutes){return minutes+' min';},setDuration);
+      return;
+    }
     setDuration(Number(value));
   });
   choices.classList.add('workout-duration-choices');
-  custom.addEventListener('submit',function(event){
-    event.preventDefault();
-    if(minutes.reportValidity())setDuration(minutes.valueAsNumber);
-  });
   split.addEventListener('input',function(){cardio=+split.value;paint();});split.addEventListener('change',function(){cardio=Math.max(0,Math.min(total,Math.round(cardio/5)*5));paint();onChange(total,cardio);});paint();
-  return h('div',{class:'workout-timing'},[fld('Workout duration',choices),custom,hideSplitHeading?h('div',{class:'fld'},[h('div',{},[label,split])]):fld('Cardio / Weights split',h('div',{},[label,split]))]);
+  return h('div',{class:'workout-timing'},[fld('Workout duration',choices),hideSplitHeading?h('div',{class:'fld'},[h('div',{},[label,split])]):fld('Cardio / Weights split',h('div',{},[label,split]))]);
 }
 function timingText(p){return p.duration==null?'':p.duration+' min · Cardio '+p.cardioMinutes+' min · Weights '+(p.duration-p.cardioMinutes)+' min';}
 function orderedTrainingWeek(d){var start=Math.max(0,DAYS.indexOf(d.startDay||'Mon'));return DAYS.slice(start).concat(DAYS.slice(0,start));}
