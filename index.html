@@ -1119,6 +1119,10 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .ca
 .weekly-preview-panel .weekly-preview-heading{margin-top:0;margin-bottom:5px}
 #app .home-grid .home-performance{container-type:inline-size}
 #app .home-grid .home-performance .alb{font-size:min(calc(var(--home-unit)*5.4 + var(--text-increase,0px)),12cqw)}
+.achievement-reward{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;padding-block:9px}
+.achievement-medal{display:grid;place-items:center;width:48px;aspect-ratio:1;border-radius:50%;box-sizing:border-box;border:2px solid var(--medal);background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--medal) 34%,var(--cardA)),var(--cardB) 75%);box-shadow:inset 0 0 0 3px var(--cardB),0 2px 5px #0005;color:var(--medal);font-size:22px;line-height:1}
+.achievement-medal-number{font-size:17px;font-weight:700}
+.achievement-reward-locked .achievement-medal{filter:grayscale(1);opacity:.55}
 </style>
 </head>
 <body>
@@ -4529,26 +4533,29 @@ function viewAchievements(){
   var keys=activityHistoryKeys(),earned=workoutAchievements(S.sessions,keys);
   var root=h('div',{},[h('h1',{text:'Achievements'})]);
   var badges=h('section',{class:'card'},[h('h3',{text:'Badges'})]);
-  function reward(title,description,unlocked){
-    return h('div',{class:'pe'},[
-      h('div',{class:unlocked?'ex-n':'',text:title}),
-      h('div',{class:'small',text:(unlocked?'Earned · ':'Locked · ')+description})
+  function reward(title,description,unlocked,symbol,colour,numbered){
+    return h('div',{class:'pe achievement-reward'+(unlocked?'':' achievement-reward-locked')},[
+      h('span',{class:'achievement-medal'+(numbered?' achievement-medal-number':''),'aria-hidden':'true',style:'--medal:'+colour,text:String(symbol)}),
+      h('div',{},[
+        h('div',{class:unlocked?'ex-n':'',text:title}),
+        h('div',{class:'small',text:(unlocked?'Earned · ':'Locked · ')+description})
+      ])
     ]);
   }
   [
-    ['First Session','Submit your first workout.'],
-    ['Double Up','Complete a superset.'],
-    ['Best Yet','Beat your previous best weight for the same exercise and rep count.'],
-    ['One More Rep','Beat your previous best rep count at the same weight.'],
-    ['Balanced Week','Train chest, back, shoulders, arms, core and legs within seven days.'],
-    ['Back at It','Log a workout at least 14 days after your previous session.']
-  ].forEach(function(badge){badges.appendChild(reward(badge[0],badge[1],earned.has(badge[0])));});
+    ['First Session','Submit your first workout.','⚡','#FFC768'],
+    ['Double Up','Complete a superset.','🔗','#9CC6FF'],
+    ['Best Yet','Beat your previous best weight for the same exercise and rep count.','🏆','#FFD15C'],
+    ['One More Rep','Beat your previous best rep count at the same weight.','➕','#E6A7FF'],
+    ['Balanced Week','Train chest, back, shoulders, arms, core and legs within seven days.','⚖️','#8FE0B2'],
+    ['Back at It','Log a workout at least 14 days after your previous session.','🔥','#FFA575']
+  ].forEach(function(badge){badges.appendChild(reward(badge[0],badge[1],earned.has(badge[0]),badge[2],badge[3]));});
   var milestones=h('section',{class:'card'},[
     h('h3',{text:'Workouts logged'}),
     h('p',{class:'small',text:keys.length+' '+(keys.length===1?'workout':'workouts')+' logged'})
   ]);
-  [10,25,50,100,250,500].forEach(function(goal){
-    milestones.appendChild(reward(goal+' workouts',Math.min(keys.length,goal)+' / '+goal,keys.length>=goal));
+  [10,25,50,100,250,500].forEach(function(goal,index){
+    milestones.appendChild(reward(goal+' workouts',Math.min(keys.length,goal)+' / '+goal,keys.length>=goal,goal,['#DBA57D','#D1E0EB','#FFD15C','#B2EAF4','#E6A7FF','#FFF0A5'][index],true));
   });
   root.append(badges,milestones);
   return root;
