@@ -4470,8 +4470,88 @@ function viewPerformance(){
   });
   root.appendChild(stack);return root;
 }
+function workoutAchievements(sessions,keys){
+  function day(key){return Date.parse(String(sessions[key].date||key.slice(0,10)).slice(0,10)+'T00:00:00Z')/86400000;}
+  function time(key){
+    var session=sessions[key], completed=key.match(/-completed-(\d+)$/);
+    return completed?Number(completed[1]):Number(session.submittedAt||session.sessionSubmittedAt)||0;
+  }
+  var earned=new Set(keys.length?['First Session']:[]), bestLoads=new Map(),bestReps=new Map();
+  var groups={
+    chest:'chest',chestUpper:'chest',chestMid:'chest',chestLower:'chest',chestInner:'chest',
+    shoulders:'shoulders',rearDelts:'shoulders',upperBack:'back',lowerBack:'back',lats:'back',traps:'back',
+    biceps:'arms',triceps:'arms',forearms:'arms',abs:'core',obliques:'core',
+    quads:'legs',hamstrings:'legs',glutes:'legs',calves:'legs'
+  };
+  var recent=new Map(),previousDay=null;
+  keys.slice().sort(function(a,b){return (day(a)||0)-(day(b)||0)||time(a)-time(b)||a.localeCompare(b);}).forEach(function(key){
+    var session=sessions[key],date=day(key),covered=new Set(),supersets=new Map(),records=[];
+    (session.exercises||[]).forEach(function(ex){
+      var sets=(ex.sets||[]).filter(function(set){return set.ok!==false&&(Number(set.r)>0||Number(set.w)!==0&&String(set.w??'').trim()!=='');});
+      if(!sets.length||!ex.name)return;
+      if(ex.supersetId){
+        if(!supersets.has(ex.supersetId))supersets.set(ex.supersetId,new Set());
+        supersets.get(ex.supersetId).add(ex.name);
+      }
+      muscleTargets(ex.name,muscleGroup(ex.name),ex.muscleTargets).forEach(function(muscle){
+        if(groups[muscle])covered.add(groups[muscle]);
+      });
+      if(/\bplank\b/i.test(ex.name))return;
+      sets.forEach(function(set){
+        var reps=Number(set.r),raw=String(set.w??'').trim();
+        if(!(reps>0)||(!raw&&!optionalCoreWeight(ex.name)))return;
+        var load=Number(raw);
+        if(!Number.isFinite(load))return;
+        var kg=Math.round(load*(session.unit==='lb'?0.45359237:1)*10)/10;
+        records.push({exercise:ex.name,reps:reps,kg:kg});
+      });
+    });
+    if(Array.from(supersets.values()).some(function(group){return group.size>=2;}))earned.add('Double Up');
+    records.forEach(function(record){
+      var loadKey=JSON.stringify([record.exercise,record.reps]),repKey=JSON.stringify([record.exercise,record.kg]);
+      if(bestLoads.has(loadKey)&&record.kg>bestLoads.get(loadKey))earned.add('Best Yet');
+      if(bestReps.has(repKey)&&record.reps>bestReps.get(repKey))earned.add('One More Rep');
+    });
+    records.forEach(function(record){
+      var loadKey=JSON.stringify([record.exercise,record.reps]),repKey=JSON.stringify([record.exercise,record.kg]);
+      bestLoads.set(loadKey,Math.max(record.kg,bestLoads.get(loadKey)??-Infinity));
+      bestReps.set(repKey,Math.max(record.reps,bestReps.get(repKey)??0));
+    });
+    if(!Number.isFinite(date))return;
+    if(previousDay!==null&&date-previousDay>=14)earned.add('Back at It');
+    previousDay=date;
+    covered.forEach(function(group){recent.set(group,date);});
+    if(['chest','back','shoulders','arms','core','legs'].every(function(group){return recent.has(group)&&date-recent.get(group)<=6;}))earned.add('Balanced Week');
+  });
+  return earned;
+}
 function viewAchievements(){
-  return h('div',{},[h('h1',{text:'Achievements'}),h('div',{class:'card performance-placeholder'},[h('div',{class:'ex-n',text:'Coming soon'}),h('p',{text:'Badges, milestones and workout streaks will appear here.'})])]);
+  var keys=activityHistoryKeys(),earned=workoutAchievements(S.sessions,keys);
+  var root=h('div',{},[h('h1',{text:'Achievements'})]);
+  var badges=h('section',{class:'card'},[h('h3',{text:'Badges'})]);
+  function reward(title,description,unlocked){
+    return h('div',{class:'pe'},[
+      h('div',{class:unlocked?'ex-n':'',text:title}),
+      h('div',{class:'small',text:(unlocked?'Earned · ':'Locked · ')+description})
+    ]);
+  }
+  [
+    ['First Session','Submit your first workout.'],
+    ['Double Up','Complete a superset.'],
+    ['Best Yet','Beat your previous best weight for the same exercise and rep count.'],
+    ['One More Rep','Beat your previous best rep count at the same weight.'],
+    ['Balanced Week','Train chest, back, shoulders, arms, core and legs within seven days.'],
+    ['Back at It','Log a workout at least 14 days after your previous session.']
+  ].forEach(function(badge){badges.appendChild(reward(badge[0],badge[1],earned.has(badge[0])));});
+  var milestones=h('section',{class:'card'},[
+    h('h3',{text:'Workouts logged'}),
+    h('p',{class:'small',text:keys.length+' '+(keys.length===1?'workout':'workouts')+' logged'})
+  ]);
+  [10,25,50,100,250,500].forEach(function(goal){
+    milestones.appendChild(reward(goal+' workouts',Math.min(keys.length,goal)+' / '+goal,keys.length>=goal));
+  });
+  root.append(badges,milestones);
+  return root;
 }
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
