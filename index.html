@@ -1104,6 +1104,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .weekly-exercise-label{flex:1;min-width:0}
 .weekly-exercises-editing .weekly-exercise-label[role=button]{cursor:pointer;user-select:none}
 .weekly-exercise-instructions{display:block;padding:12px;border:1px solid var(--acc);border-radius:12px;background:var(--cardA);color:var(--txt);font-size:calc(17px + var(--text-increase,0px));line-height:1.3;text-align:center;text-shadow:none}
+.training-plan-preview-page .projected-stage>.weekly-preview-panel{padding:0}
+.weekly-preview-panel>.weekly-preview-scroll{background:none;border:0;margin:0;padding:20px}
+.weekly-preview-panel .weekly-preview-heading{margin-top:0;margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -3493,7 +3496,7 @@ function fitWeeklyPreview(root,preview,weekActions,mapButton,footer){
     preview.addEventListener('scroll',syncBottomFade,{passive:true});
     preview.addEventListener('toggle',syncBottomFade,true);
     function fitPreview(){
-      if(preview.hidden)return;
+      if(preview.parentElement.hidden)return;
       var available=(footer?footer.getBoundingClientRect().top:window.innerHeight)-preview.getBoundingClientRect().top-window.scrollY-weekActions.offsetHeight-16;
       preview.style.setProperty('--weekly-preview-height',Math.max(120,available)+'px');
       syncBottomFade();
@@ -3689,13 +3692,14 @@ function viewManualPreview(){
     preview.appendChild(details);
   });
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
-  map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
+  var previewPanel=h('div',{class:'card training-preview weekly-preview-panel'},[preview]);
+  map.hidden=true;stage.appendChild(map);stage.appendChild(previewPanel);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
     showing=!showing;mapButton.textContent=showing?'Weekly Preview':'Projected Muscle Map';mapButton.setAttribute('aria-expanded',String(showing));
     updateWeeklyPreviewHelp(showing);
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(showing){map.hidden=false;preview.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
-    else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+    if(showing){map.hidden=false;previewPanel.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+    else{map.hidden=true;previewPanel.hidden=false;if(!reduced)previewPanel.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
   var weekActions=weeklyPreviewActions(stage,plan,true);
@@ -3840,13 +3844,14 @@ function viewTrainingPreview(){
     h('button',{class:'training-recovery-switch'+(recoveryOn?' on':''),role:'switch','aria-checked':String(recoveryOn),'aria-label':'Include Active Recovery days?',onclick:function(){d.activeRecovery=!recoveryOn;var y=window.scrollY;render();window.scrollTo(0,y);var sw=document.querySelector('.training-recovery-switch');if(sw){sw.classList.remove('bounce-on','bounce-off');void sw.offsetWidth;sw.classList.add(d.activeRecovery?'bounce-on':'bounce-off');}}})
   ]));
   var stage=h('div',{class:'projected-stage'}), map=projectedMuscleMap(plan), showing=false;
-  map.hidden=true;stage.appendChild(map);stage.appendChild(preview);
+  var previewPanel=h('div',{class:'card training-preview weekly-preview-panel'},[preview]);
+  map.hidden=true;stage.appendChild(map);stage.appendChild(previewPanel);
   var mapButton=h('button',{class:'btn projected-map-button',text:'Projected Muscle Map','aria-expanded':'false',onclick:function(){
     showing=!showing;mapButton.textContent=showing?'Weekly Preview':'Projected Muscle Map';mapButton.setAttribute('aria-expanded',String(showing));
     updateWeeklyPreviewHelp(showing);
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(showing){map.hidden=false;preview.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
-    else{map.hidden=true;preview.hidden=false;if(!reduced)preview.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+    if(showing){map.hidden=false;previewPanel.hidden=true;if(!reduced)map.animate([{transform:'perspective(900px) rotateX(-12deg) translateY(12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
+    else{map.hidden=true;previewPanel.hidden=false;if(!reduced)previewPanel.animate([{transform:'perspective(900px) rotateX(12deg) translateY(-12px)',opacity:.25},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});}
   }});
   root.appendChild(mapButton);root.appendChild(stage);
   var weekActions=weeklyPreviewActions(stage,plan,false),editWeek=weekActions.children[1];
