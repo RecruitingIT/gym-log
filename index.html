@@ -1092,8 +1092,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .weekly-preview-scroll{position:relative}
 .weekly-edit-menu{position:fixed;z-index:1000;display:grid;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--cardA)}
 .manual-week-reorder{grid-template-columns:var(--week-label-width,max-content) minmax(0,1fr)}
-.manual-week-tiles>.week-reorder-tile{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px 4px 0;cursor:default}
-.weekly-tile-text{min-width:0;overflow-wrap:anywhere}
+.manual-week-tiles>.week-reorder-tile{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 6px 0 8px;min-height:0;cursor:default}
+.weekly-tile-text{min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}
+.manual-week-tiles>.week-reorder-tile .weekly-day-grip{height:100%;min-height:0;max-height:40px}
 .weekly-day-grip.schedule-drag-handle{position:static;transform:none;flex:0 0 32px;min-height:40px;padding:0;border:0;background:none;box-shadow:none;color:var(--mut);font-size:18px;cursor:grab;touch-action:none}
 .weekly-day-grip::before,.weekly-day-grip::after{display:none}
 .weekly-edit-day[hidden]{display:none}
@@ -3549,12 +3550,18 @@ function addWeeklyReorder(preview,days,apply,editWeek,mapButton,editExercises){
     await collapseDays();
     if(!preview.isConnected)return;
     var offsets=summaries.map(function(summary){return summary.getBoundingClientRect();});
+    var dayBounds=rows.map(function(row){return row.getBoundingClientRect();});
+    var firstDayMargin=getComputedStyle(rows[0]).marginTop;
     rows.forEach(function(row){row.hidden=true;});
     list=h('div',{class:'manual-week-tiles'});
     var labels=h('div',{class:'manual-week-days'},days.map(function(day){return h('div',{text:FULL[day]});}));
     reorder=h('div',{class:'manual-week-reorder'},[labels,list]);
+    reorder.style.marginTop=firstDayMargin;
+    reorder.style.gridTemplateRows=dayBounds.map(function(bounds,index){
+      return ((dayBounds[index+1]?.top??bounds.bottom)-bounds.top)+'px';
+    }).join(' ');
     var wednesday=days.indexOf('Wed');
-    if(wednesday>=0)reorder.style.setProperty('--week-label-width',Math.max(0,offsets[wednesday].left-preview.getBoundingClientRect().left-parseFloat(getComputedStyle(preview).paddingLeft)-10)+'px');
+    if(wednesday>=0)reorder.style.setProperty('--week-label-width',Math.max(0,offsets[wednesday].left-preview.getBoundingClientRect().left-parseFloat(getComputedStyle(preview).paddingLeft)-18)+'px');
     summaries.forEach(function(summary,index){
       var grip=h('button',{type:'button',class:'schedule-drag-handle weekly-day-grip','aria-label':'Reorder '+FULL[days[index]],text:'☰'});
       var tile=h('div',{class:'schedule-exercise week-reorder-tile'},[h('span',{class:'weekly-tile-text',text:summary.textContent}),grip]);
