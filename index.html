@@ -3475,7 +3475,7 @@ function loadWeek(){
 function weeklyPreviewActions(stage,plan,showLoad){
   var load=showLoad?h('button',{class:'btn weekly-preview-file',text:'LOAD',onclick:loadWeek,}):null;
   if(load)load.disabled=!savedWeeks().length;
-  var editWeek=h('button',{class:'btn schedule-clear',text:'Edit Week'});
+  var editWeek=h('button',{class:'btn schedule-clear',text:'Edit'});
   var weekActions=h('div',{class:'row schedule-clear-actions schedule-file-actions weekly-preview-actions-row'},[
     load,
     editWeek,
@@ -3527,7 +3527,7 @@ function addWeeklyReorder(preview,days,apply,editWeek,mapButton,editExercises){
     if(event.key==='Escape'){closeMenu();editWeek.focus();}
   }
   function setMode(next){
-    mode=next;editWeek.textContent=mode?'DONE':'Edit Week';
+    mode=next;editWeek.textContent=mode?'DONE':'Edit';
     mapButton.disabled=!!mode;
   }
   async function collapseDays(){
