@@ -92,7 +92,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .clab{font-size:calc(15px + var(--text-increase, 0px));color:var(--mut);margin-top:10px}
 .workout-drag-handle{position:absolute;top:50%;left:3px;transform:translateY(-50%);z-index:4;width:30px;height:48px;border:0;border-radius:0;background:transparent;color:transparent;font-size:0;cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:none}.workout-drag-handle::before{content:'';display:block;width:15px;height:12px;background:linear-gradient(to bottom,#aab9ca 0 1.5px,#536b85 1.5px 3px,transparent 3px 4.5px,#aab9ca 4.5px 6px,#536b85 6px 7.5px,transparent 7.5px 9px,#aab9ca 9px 10.5px,#536b85 10.5px 12px);filter:drop-shadow(0 1px 1px #20344b);border-radius:1px;pointer-events:none}.workout-exercise{padding-left:38px;padding-right:38px}
 .workout-exercise{margin-top:12px}
-.workout-exercise.workout-dragging{z-index:10;opacity:.9;box-shadow:0 12px 28px #0009;transition:none}
+.workout-exercise.schedule-dragging{z-index:10;outline:2px solid var(--acc);box-shadow:0 8px 18px #000a;transition:none;cursor:grabbing}
 .workout-exercise.workout-drop-target{outline:2px dashed var(--acc)}
 .workout-start-fade{animation:workoutStartFade 200ms ease-out}
 @keyframes workoutStartFade{from{opacity:.35}to{opacity:1}}
@@ -2091,60 +2091,6 @@ function focusActiveExercise(root,ses){orderSubmitted(root,ses);
     if(tile&&saved&&tile!==saved)root.insertBefore(tile,saved.nextSibling);
   });
   if(activeExercise(ses))root.classList.add('session-active');else if(ses.cardioDone||ses.exercises.some(function(e){return e.done;})){root.classList.add('session-between');var next=root.querySelector('.exercise-ready');if(next)next.classList.add('exercise-next');}}
-function attachWorkoutDrag(handle,card,root,ses,key,ex){
-  var pointer=null,startY=0,startIndex=-1,previewIndex=-1,items=[],draggedHeight=0;
-  function clearPreview(){
-    items.forEach(function(el){if(el!==card){el.style.transform='';el.style.transition='';}});
-    card.style.transform='';card.classList.remove('workout-dragging');
-    items=[];previewIndex=-1;
-  }
-  handle.addEventListener('pointerdown',function(e){
-    if(e.button!==0||pointer!==null)return;
-    items=Array.from(root.querySelectorAll('.workout-exercise.exercise-ready:not(.active-exercise)'));
-    startIndex=items.indexOf(card);if(startIndex<0)return;
-    pointer=e.pointerId;startY=e.clientY;previewIndex=startIndex;
-    draggedHeight=card.getBoundingClientRect().height+12;
-    handle.setPointerCapture(pointer);card.classList.add('workout-dragging');e.preventDefault();
-  });
-  handle.addEventListener('pointermove',function(e){
-    if(pointer!==e.pointerId)return;
-    var dy=e.clientY-startY;
-    card.style.transform='translateY('+dy+'px)';
-    // Calculate the insertion slot from the original positions, not shifted tiles.
-    var slot=0;
-    items.forEach(function(other){
-      if(other===card)return;
-      var r=other.getBoundingClientRect();
-      var shifted=other.style.transform==='translateY('+(-draggedHeight)+'px)'?-draggedHeight:other.style.transform==='translateY('+draggedHeight+'px)'?draggedHeight:0;
-      if(e.clientY>r.top-shifted+r.height/2)slot++;
-    });
-    slot=Math.max(0,Math.min(items.length-1,slot));
-    if(slot===previewIndex)return;
-    previewIndex=slot;
-    items.forEach(function(other,i){
-      if(other===card)return;
-      var shift=startIndex<slot&&i>startIndex&&i<=slot?-draggedHeight:
-        startIndex>slot&&i>=slot&&i<startIndex?draggedHeight:0;
-      other.style.transition='transform 180ms ease';
-      other.style.transform=shift?'translateY('+shift+'px)':'';
-    });
-  });
-  function finish(e){
-    if(pointer!==e.pointerId)return;
-    var moved=Math.abs(e.clientY-startY)>=8,from=ses.exercises.indexOf(ex),to=previewIndex;
-    pointer=null;clearPreview();
-    if(e.type==='pointercancel'||!moved||from<0||to<0||startIndex===to)return;
-    var ordered=Array.from(root.querySelectorAll('.workout-exercise.exercise-ready:not(.active-exercise)'));
-    var target=ordered[to],other=target&&ses.exercises.find(function(x){return x.name+'#'+(x.round||1)===target.dataset.exerciseId;});
-    var destination=ses.exercises.indexOf(other);
-    if(destination<0)return;
-    ses.exercises.splice(from,1);
-    ses.exercises.splice(destination,0,ex);
-    saveSession(key);render();
-  }
-  handle.addEventListener('pointerup',finish);
-  handle.addEventListener('pointercancel',finish);
-}
 function exCard(root,ses,key,tk,u,day,ex){
   var timed=/\bplank\b/i.test(ex.name),optionalWeight=optionalCoreWeight(ex.name),assisted=assistedExercise(ex.name);
     var rnd=ex.round||1, rid=ex.name+'#'+rnd, multi=ses.exercises.filter(function(e){return e.name===ex.name}).length>1;
@@ -2171,7 +2117,20 @@ function exCard(root,ses,key,tk,u,day,ex){
     if(ses._justStarted===rid){card.classList.add('workout-start-fade');delete ses._justStarted;}
     if(!ex.done&&!ex.active&&!ex.sets.length&&ses.exercises.filter(function(e){return !e.done&&!e.active&&!e.sets.length;}).length>=2){
       var dragHandle=h('button',{class:'workout-drag-handle','aria-label':'Drag to reorder '+ex.name,'title':'Drag to reorder',text:'☰'});
-      card.appendChild(dragHandle);attachWorkoutDrag(dragHandle,card,root,ses,key,ex);
+      card.appendChild(dragHandle);
+      if(!root.classList.contains('workout-reorder-enabled')){
+        root.classList.add('workout-reorder-enabled');
+        enableScheduleReorder(root,function(order,row,items){
+          var moved=ses.exercises.find(function(x){return x.name+'#'+(x.round||1)===row.dataset.exerciseId;});
+          var target=items[order.indexOf(items.indexOf(row))];
+          var from=ses.exercises.indexOf(moved);
+          var to=ses.exercises.findIndex(function(x){return x.name+'#'+(x.round||1)===target.dataset.exerciseId;});
+          if(from<0||to<0)return;
+          ses.exercises.splice(from,1);
+          ses.exercises.splice(to,0,moved);
+          saveSession(key);render();
+        },true,'.workout-exercise.exercise-ready:not(.active-exercise):has(>.workout-drag-handle)');
+      }
     }
     card.appendChild(h('button',{class:'rmx','aria-label':'Remove '+ex.name,text:'✕',onclick:function(){openRemove();}}));
     var longTricepsTitle=/^(?:(?:dumbbell|cable) )?overhead triceps extension$/i.test(ex.name);
@@ -3975,23 +3934,27 @@ function scheduleExerciseOptions(day,index){
   overlay.appendChild(panel);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});
   document.addEventListener('keydown',escape);document.body.appendChild(overlay);menu();
 }
-function enableScheduleReorder(list,onReorder,handleOnly){
+function enableScheduleReorder(list,onReorder,handleOnly,rowSelector='.schedule-exercise'){
+  function items(){return Array.from(list.children).filter(function(row){return row.matches(rowSelector);});}
+  function rowFor(target){var row=target.closest(rowSelector);return row&&row.parentElement===list?row:null;}
   var pending=null,drag=null,timer=null,frame=0,lastY=0;
   function clear(){clearTimeout(timer);timer=null;pending=null;}
   function move(y){
     lastY=y;if(!drag)return;
-    var rows=Array.from(list.children).filter(function(el){return el!==drag.row;});
+    var rows=items().filter(function(el){return el!==drag.row;});
     var before=rows.find(function(el){var rect=el.getBoundingClientRect();return y<rect.top+rect.height/2;});
-    if((before||null)!==drag.row.nextElementSibling){
-      var animate=drag.row.matches('.week-reorder-tile,.weekly-exercise-tile')&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ordered=items(),next=ordered[ordered.indexOf(drag.row)+1];
+    if(before!==next){
+      var animate=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var positions=animate?rows.map(function(row){return row.getBoundingClientRect().top;}):[];
-      if(before)list.insertBefore(drag.row,before);else list.appendChild(drag.row);
+      if(before)list.insertBefore(drag.row,before);else rows[rows.length-1].after(drag.row);
+      try{if(navigator.vibrate)navigator.vibrate(8);}catch(e){}
       if(animate)rows.forEach(function(row,i){
         var offset=positions[i]-row.getBoundingClientRect().top;
         if(offset)row.animate([{transform:'translateY('+offset+'px)'},{transform:'none'}],{duration:140,easing:'ease-out'});
       });
     }
-    if(drag.row.classList.contains('week-reorder-tile')){
+    {
       var bounds=drag.row.getBoundingClientRect();
       var offset=y-drag.grabOffset-(bounds.top-(drag.offset||0));
       drag.row.style.translate='0 '+offset+'px';drag.offset=offset;
@@ -4006,21 +3969,22 @@ function enableScheduleReorder(list,onReorder,handleOnly){
     if(dy){(scroller||window).scrollBy(0,dy);move(lastY);}
     frame=requestAnimationFrame(scrollLoop);
   }
-  function begin(row,y){clear();drag={row:row,original:Array.from(list.children),grabOffset:y-row.getBoundingClientRect().top};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);if(navigator.vibrate)navigator.vibrate(20);}
+  function begin(row,y){clear();drag={row:row,original:Array.from(list.children),items:items(),grabOffset:y-row.getBoundingClientRect().top};row.classList.add('schedule-dragging');lastY=y;frame=requestAnimationFrame(scrollLoop);}
   function finish(cancel){
     clear();if(!drag)return;
     cancelAnimationFrame(frame);var current=drag;drag=null;current.row.classList.remove('schedule-dragging');current.row.style.translate='';
     if(cancel){current.original.forEach(function(el){list.appendChild(el);});return;}
-    var order=Array.from(list.children).map(function(el){return Number(el.dataset.index);});
-    if(order.some(function(n,i){return n!==i;}))onReorder(order);
+    var order=items().map(function(el){return current.items.indexOf(el);});
+    if(order.some(function(n,i){return n!==i;}))onReorder(order,current.row,current.items);
+    else current.original.forEach(function(el){list.appendChild(el);});
   }
-  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},row.matches('.week-reorder-tile,.weekly-exercise-tile')?100:350);}
-  list.addEventListener('touchstart',function(e){if(e.touches.length!==1||((handleOnly||e.target.closest('button'))&&!e.target.closest('.schedule-drag-handle')))return;var row=e.target.closest('.schedule-exercise');if(row)start(row,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
+  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},100);}
+  list.addEventListener('touchstart',function(e){if(e.touches.length!==1||((handleOnly||e.target.closest('button'))&&!e.target.closest('.schedule-drag-handle,.workout-drag-handle')))return;var row=rowFor(e.target);if(row)start(row,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
   list.addEventListener('touchmove',function(e){var t=e.touches[0];if(drag){if(e.cancelable)e.preventDefault();move(t.clientY);}else if(pending&&Math.hypot(t.clientX-pending.x,t.clientY-pending.y)>10)clear();},{passive:false});
   list.addEventListener('touchend',function(e){if(drag){if(e.cancelable)e.preventDefault();e.stopPropagation();finish(false);}else clear();},{passive:false});
   list.addEventListener('touchcancel',function(){finish(true);});
   list.addEventListener('contextmenu',function(e){if(e.target.closest('.schedule-exercise,.workout-timing')&&!e.target.closest('button'))e.preventDefault();});
-  list.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0||((handleOnly||e.target.closest('button'))&&!e.target.closest('.schedule-drag-handle')))return;var row=e.target.closest('.schedule-exercise');if(!row)return;start(row,e.clientX,e.clientY);list.setPointerCapture(e.pointerId);});
+  list.addEventListener('pointerdown',function(e){if(e.pointerType==='touch'||e.button!==0||((handleOnly||e.target.closest('button'))&&!e.target.closest('.schedule-drag-handle,.workout-drag-handle')))return;var row=rowFor(e.target);if(!row)return;start(row,e.clientX,e.clientY);list.setPointerCapture(e.pointerId);});
   list.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;if(drag)move(e.clientY);else if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>10)clear();});
   list.addEventListener('pointerup',function(e){if(e.pointerType!=='touch')finish(false);});
   list.addEventListener('pointercancel',function(e){if(e.pointerType!=='touch')finish(true);});
