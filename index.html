@@ -1056,17 +1056,40 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .gs-christmas-snow>i{position:absolute;top:0;border-radius:50%;background:#fff;animation:gsSnowFall linear infinite both}
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
-.progression-exercise{padding:10px 0;border-bottom:1px solid var(--line)}
-.progression-exercise:last-child{border-bottom:0}
-.progression-exercise h2{margin:0 0 5px}
-.progression-exercise button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:start}
-.progression-loads{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center}
-.progression-loads td{border:1px solid var(--line);padding:5px 3px;overflow-wrap:anywhere;font-size:calc(13px + var(--text-increase,0px))}
-.progression-current-load{color:#57b97a;font-weight:700}
-.progression-graph{width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg,#142742);color:#fff}
-.progression-graph::backdrop{background:rgb(0 0 0 / .65)}
-.progression-graph h3{margin:0 0 8px}
+.progression-exercise.card{padding:0}
+.progression-exercise .hist-h{border-radius:13px 13px 0 0}
+.progression-weight-row{position:relative;margin:0 12px 12px}
+.progression-loads{
+  display:grid;grid-auto-flow:column;grid-auto-columns:20%;
+  overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;
+  --left-fade:#000;--right-fade:#000;
+  mask-image:linear-gradient(to right,var(--left-fade),#000 16px,#000 calc(100% - 16px),var(--right-fade));
+}
+.progression-loads::-webkit-scrollbar{display:none}
+.progression-weight-row[data-left=true] .progression-loads{--left-fade:transparent}
+.progression-weight-row[data-right=true] .progression-loads{--right-fade:transparent}
+.progression-load{
+  display:grid;place-items:center;min-width:0;padding:5px 3px;
+  box-shadow:inset 0 0 0 1px var(--line);text-align:center;overflow-wrap:anywhere;
+  scroll-snap-align:start;font-size:calc(13px + var(--text-increase,0px));
+}
+.progression-current-load{color:var(--appearance-accent,var(--acc));font-weight:700}
+.progression-scroll-arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:1;
+  border:0;background:transparent;color:var(--txt);padding:0;
+  width:16px;min-height:26px;font-size:13px;cursor:pointer;
+}
+.progression-scroll-arrow:first-of-type{left:-3px}
+.progression-scroll-arrow:last-of-type{right:-3px}
+.progression-graph{padding:0 12px 8px}
 .progression-graph canvas{display:block;width:100%;height:auto}
+.progression-peek{height:0;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .progression-exercise.peek:not(:has(details[open])) .progression-peek{animation:progression-peek 900ms 280ms both}
+  .progression-exercise.peek:not(:has(details[open])) summary{animation:progression-peek-header 900ms 280ms both}
+}
+@keyframes progression-peek{0%,20%,100%{height:0}50%{height:22px}}
+@keyframes progression-peek-header{0%,100%{background-size:100% 0}20%,75%{background-size:100% 100%}}
 .training-recovery-switch.mmap-mode-switch.seasonal-features-switch{--mmap-switch-width:calc(84px + var(--text-increase,0px)*2)}
 #app .projected-stage>.training-preview:has(+.weekly-preview-actions-row){margin-bottom:0}
 .projected-stage>.training-preview[hidden]+.weekly-preview-actions-row{display:none}
@@ -4635,43 +4658,66 @@ function viewWeightsProgression(){
         history.get(name).push({weight:mode,unit:ses.unit||'kg'});
       });
     });
-  var card=h('div',{class:'card'});
-  card.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Tap an exercise name for its progression graph'}));
-  if(!history.size)card.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
-  Array.from(history.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
-    var sessions=history.get(name),label=exerciseDisplayName(name);
-    function format(session){
-      var weight=session.weight;
-      if(weight===0&&optionalCoreWeight(name))return 'Bodyweight';
-      var load=conv(weight,session.unit,u);
-      return (weight<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
+  if(!history.size)root.appendChild(h('div',{class:'card small',text:'No weight-based exercises logged yet.'}));
+  Array.from(history.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name,index){
+    var sessions=history.get(name).slice().reverse(),label=exerciseDisplayName(name);
+    var tile=h('section',{class:'card progression-exercise'+(index===0?' peek':'')});
+    var summary=h('summary',{class:'hist-h'},[
+      h('span',{class:'ex-n',text:label}),h('span',{class:'small history-session-arrow','aria-hidden':'true'})
+    ]);
+    var weights=sessions.map(function(session){return Number(conv(session.weight,session.unit,'kg'));});
+    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':label+' most frequent loads by session in kg: '+weights.join(', ')});
+    var details=h('details',{class:'history-session'},[summary,h('div',{class:'progression-graph'},[canvas])]);
+    details.addEventListener('toggle',function draw(){
+      if(!details.open)return;
+      drawProgressionGraph(canvas,weights);
+      details.removeEventListener('toggle',draw);
+    });
+    tile.addEventListener('click',function(){tile.classList.remove('peek');});
+    tile.append(details,h('div',{class:'progression-peek','aria-hidden':'true'}),weightRow());
+    root.appendChild(tile);
+
+    function weightRow(){
+      var row=h('div',{class:'progression-weight-row'});
+      var loads=h('div',{class:'progression-loads',role:'group','aria-label':label+' session weights, oldest to newest'});
+      for(var i=sessions.length;i<5;i++)loads.appendChild(h('span',{class:'progression-load','aria-hidden':'true',text:'—'}));
+      sessions.forEach(function(session,i){
+        var weight=session.weight,load=conv(weight,session.unit,u);
+        var text=weight===0&&optionalCoreWeight(name)?'Bodyweight':(weight<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
+        var current=i===sessions.length-1;
+        loads.appendChild(h('span',{class:'progression-load'+(current?' progression-current-load':''),text:text,
+          ...(current?{'aria-label':'Current weight: '+text}:{})}));
+      });
+      row.appendChild(loads);
+      if(sessions.length<=5)return row;
+      loads.tabIndex=0;
+      var previous=arrow(-1,'◀','Show older weights'),next=arrow(1,'▶','Show newer weights');
+      row.append(previous,next);
+      loads.addEventListener('scroll',updateEdges,{passive:true});
+      requestAnimationFrame(function(){
+        if(!row.isConnected)return;
+        loads.scrollLeft=loads.scrollWidth;
+        updateEdges();
+      });
+      return row;
+
+      function arrow(direction,symbol,label){
+        return h('button',{class:'progression-scroll-arrow',type:'button',hidden:'','aria-label':label,text:symbol,onclick:function(){
+          loads.scrollBy({left:direction*loads.clientWidth*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+        }});
+      }
+      function updateEdges(){
+        var left=loads.scrollLeft>1,right=loads.scrollWidth-loads.clientWidth-loads.scrollLeft>1;
+        if((!left&&document.activeElement===previous)||(!right&&document.activeElement===next))loads.focus({preventScroll:true});
+        row.dataset.left=String(left);row.dataset.right=String(right);
+        previous.hidden=!left;next.hidden=!right;
+      }
     }
-    var heading=h('h2',{class:'ex-n settings-tile-title'},[h('button',{type:'button',text:label,'aria-haspopup':'dialog',onclick:function(){
-      showProgressionGraph(label,sessions.slice().reverse().map(function(session){return Number(conv(session.weight,session.unit,'kg'));}));
-    }})]);
-    var loads=h('table',{class:'progression-loads','aria-label':label+' recent session weights, oldest to newest'},[h('tbody',{},[
-      h('tr',{},sessions.slice(0,5).reverse().map(function(session){
-        return h('td',{class:session===sessions[0]?'progression-current-load':'',text:format(session)});
-      }))
-    ])]);
-    card.appendChild(h('section',{class:'progression-exercise'},[heading,loads]));
   });
-  root.appendChild(card);
   return root;
 
-  function showProgressionGraph(name,weights){
-    var heading=h('h3',{id:'progression-graph-title',text:name});
-    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':name+' most frequent loads by session in kg: '+weights.join(', ')});
-    var dialog=h('dialog',{class:'progression-graph','aria-labelledby':heading.id},[heading,canvas]);
-    dialog.addEventListener('click',function(event){
-      var bounds=dialog.getBoundingClientRect();
-      if(event.target===dialog&&(event.clientX<bounds.left||event.clientX>bounds.right||event.clientY<bounds.top||event.clientY>bounds.bottom))dialog.close();
-    });
-    dialog.addEventListener('close',function(){dialog.remove();});
-    document.body.appendChild(dialog);
-    dialog.showModal();
-
-    var ctx=canvas.getContext('2d'),style=getComputedStyle(dialog);
+  function drawProgressionGraph(canvas,weights){
+    var ctx=canvas.getContext('2d'),style=getComputedStyle(canvas);
     var min=Math.min.apply(null,weights),max=Math.max.apply(null,weights);
     var step=Math.max(.5,Math.ceil((max-min)/2)/2);
     var low=min<0?Math.floor(min/step)*step-step:Math.max(0,Math.floor(min/step)*step-step);
