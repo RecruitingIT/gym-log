@@ -1029,8 +1029,8 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .page-info-button:focus-visible{outline:2px solid var(--txt);outline-offset:2px}
 #app .page-info-button:disabled{opacity:.35;cursor:default;pointer-events:none}
 .training-confirm.rest-duration-dialog{z-index:11003}
-#app .page-help-panel{position:absolute;z-index:1;top:calc(100% + 4px);left:0;right:0;display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);transform-origin:top right;transition:grid-template-rows .32s cubic-bezier(.22,.75,.25,1),opacity 0s linear .32s,transform .32s ease;pointer-events:none;margin:0;min-width:0}
-#app .page-help-panel.open{grid-template-rows:1fr;opacity:1;transform:translateY(0);transition-delay:0s;pointer-events:auto}
+#app .page-help-panel{position:absolute;z-index:1;top:calc(100% + 4px);left:0;right:0;display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(-6px);transform-origin:top right;transition:grid-template-rows .32s cubic-bezier(.22,.75,.25,1),opacity .09s ease .14s,transform .32s ease;pointer-events:none;margin:0;min-width:0}
+#app .page-help-panel.open{grid-template-rows:1fr;opacity:1;transform:translateY(0);transition-duration:.32s,0s,.32s;transition-delay:0s;pointer-events:auto}
 #app .page-help-panel>.page-help-clip{min-height:0;overflow:hidden;border-radius:13px;box-shadow:0 8px 20px rgba(0,0,0,.28)}
 #app .page-help-copy{box-sizing:border-box;border:1px solid var(--acc);border-radius:13px;background:linear-gradient(135deg,var(--cardA),var(--cardB));padding:13px 15px;color:var(--txt);font-size:calc(15px + var(--text-increase,0px));line-height:1.48;text-align:left;overflow-wrap:break-word;max-height:calc(100vh - 110px);max-height:calc(100dvh - var(--ios-content-top,env(safe-area-inset-top,0px)) - env(safe-area-inset-bottom,0px) - 76px);overflow-y:auto;overscroll-behavior:contain}
 #app .page-help-copy p{margin:0 0 10px}#app .page-help-copy p:last-child{margin-bottom:0}#app .page-help-copy strong{color:var(--acc);font-weight:600}
