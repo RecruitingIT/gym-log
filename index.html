@@ -564,7 +564,7 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 
 /* Consistent exercise titles and supporting copy. */
 .sub {font-family:'Alatsi',sans-serif;font-size:calc(15px + var(--text-increase, 0px));line-height:1.4;}
-.ex-n {font-family:'Alatsi',sans-serif;font-weight:400;font-size:21px;line-height:1.3;}
+.ex-n,.settings-train .fld>label {font-family:'Alatsi',sans-serif;font-weight:400;font-size:21px;line-height:1.3;}
 .ctr .workout-exercise .ex-h{flex-direction:column;justify-content:center;align-items:center;gap:2px}
 .workout-exercise{position:relative}
 
@@ -847,7 +847,7 @@ html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 850ms 
   to{clip-path:polygon(0 0,0 0,0 0);transform:perspective(1800px) rotate3d(1,-1,0,14deg);filter:brightness(.78)}
 }
 @media(prefers-reduced-motion:reduce){html.theme-page-turn::view-transition-old(root){animation:none}}
-.appearance-section-title{font-size:calc(20px + var(--text-increase, 0px));color:var(--acc);margin:0 0 12px}
+.appearance-section-title{color:#fff;margin:0 0 12px;text-transform:none}
 #app .appearance-section-title{text-shadow:none}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -4977,14 +4977,14 @@ function viewSettings(){
     card.appendChild(fld('Rest timer after each set',restDurationChoices));
     card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
   }else if(setTab==='appearance'){
-    card.appendChild(h('h2',{class:'appearance-section-title',text:'Colour theme'}));
+    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
     [['classic','Classic'],['electric','Electric'],['pink','Hot Pink']].forEach(function(option){
       choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){selectWebTheme(option[0]);}},[h('span',{text:option[1]})]));
     });
     card.appendChild(choices);root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
-    card.appendChild(h('h2',{class:'appearance-section-title',text:'Muscle Map Gender'}));
+    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Muscle Map Gender'}));
     var figures=h('div',{class:'appearance-choices',role:'group','aria-label':'Muscle Map Gender'});
     [['auto','Automatic'],['male','Male'],['female','Female']].forEach(function(option){
       figures.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(muscleFigurePreference()===option[0]),onclick:function(){lsSet('gl-muscle-figure',option[0]);render();}},[h('span',{text:option[1]})]));
@@ -4994,7 +4994,7 @@ function viewSettings(){
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
     var seasonal=h('div',{class:'card',style:'margin-top:14px'});
-    seasonal.appendChild(h('h2',{class:'appearance-section-title',text:'Seasonal App Features'}));
+    seasonal.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Seasonal App Features'}));
     var enabled=S.settings.seasonalFeatures!==false;
     var seasonalSwitch=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch seasonal-features-switch'+(enabled?' on':''),role:'switch','aria-checked':String(enabled),'aria-label':'Seasonal App Features',onclick:function(){
       enabled=!enabled;S.settings.seasonalFeatures=enabled;
@@ -5009,7 +5009,7 @@ function viewSettings(){
       seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
     }},[h('span',{text:enabled?'On':'Off'})]);
     seasonal.appendChild(seasonalSwitch);
-    card.appendChild(h('h2',{class:'appearance-section-title',text:'Accessibility'}));
+    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
     card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
