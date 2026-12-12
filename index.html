@@ -1207,9 +1207,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .history-edit::after{content:'';position:absolute;inset:-6px 0 -6px -8px}
 .saved-plan-dialog>.superset-load-panel{border:1px solid var(--acc);padding:12px}
 .superset-load-panel>h3{color:var(--acc);margin:0 0 8px}
-body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card{border:1px solid var(--acc);padding:12px;text-align:left}
-body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>:is(h2,h3){color:var(--acc);text-transform:uppercase;margin:0 0 8px}
-body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card>.row{margin-top:8px}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card:not(.superset-load-panel){border:1px solid var(--acc);padding:12px;text-align:left}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card:not(.superset-load-panel)>:is(h2,h3){color:var(--acc);text-transform:uppercase;margin:0 0 8px}
+body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog,.schedule-ex-dialog,.schedule-clear-dialog)>.card:not(.superset-load-panel)>.row{margin-top:8px}
 body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .card>.row:last-child{padding-bottom:0}
 
 .superset-load-entries{display:grid;gap:5px;margin-bottom:8px}
