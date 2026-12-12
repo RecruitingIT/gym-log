@@ -1024,7 +1024,11 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .page-help-shade.open{opacity:1}
 #app .schedule-help-copy strong{display:block}
 .training-confirm .schedule-superset-panel{padding-top:12px}
-.schedule-superset-panel>h3{margin-top:0;color:#FAA944}
+.schedule-superset-panel>h3{margin-top:0;color:var(--acc)}
+.training-confirm .load-day-confirm{padding:12px}
+.load-day-confirm>h3{margin:0 0 8px}
+.load-day-confirm>p{margin:0 0 8px}
+.load-day-confirm>.row{justify-content:center;flex-wrap:wrap;margin:0}
 .manual-week-reorder{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:10px;grid-template-rows:repeat(7,minmax(calc(46px + var(--text-increase,0px)),1fr));margin-top:8px}
 .manual-week-days,.manual-week-tiles{display:grid;grid-row:1/span 7;grid-template-rows:subgrid;min-width:0}
 .manual-week-days{grid-column:1;font-weight:650}
@@ -4131,13 +4135,14 @@ function scheduleExerciseOptions(day,index){
 }
 function enableScheduleReorder(list,onReorder,handleOnly){
   var pending=null,drag=null,timer=null,frame=0,lastY=0;
+  function floats(row){return list.classList.contains('schedule-exercise-list')||row.matches('.week-reorder-tile,.weekly-exercise-tile');}
   function clear(){clearTimeout(timer);timer=null;pending=null;}
   function move(y){
     lastY=y;if(!drag)return;
     var rows=Array.from(list.children).filter(function(el){return el!==drag.row;});
     var before=rows.find(function(el){var rect=el.getBoundingClientRect();return y<rect.top+rect.height/2;});
     if((before||null)!==drag.row.nextElementSibling){
-      var animate=drag.row.matches('.week-reorder-tile,.weekly-exercise-tile')&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var animate=floats(drag.row)&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var positions=animate?rows.map(function(row){return row.getBoundingClientRect().top;}):[];
       if(before)list.insertBefore(drag.row,before);else list.appendChild(drag.row);
       if(animate)rows.forEach(function(row,i){
@@ -4145,7 +4150,7 @@ function enableScheduleReorder(list,onReorder,handleOnly){
         if(offset)row.animate([{transform:'translateY('+offset+'px)'},{transform:'none'}],{duration:140,easing:'ease-out'});
       });
     }
-    if(drag.row.classList.contains('week-reorder-tile')){
+    if(floats(drag.row)){
       var bounds=drag.row.getBoundingClientRect();
       var offset=y-drag.grabOffset-(bounds.top-(drag.offset||0));
       drag.row.style.translate='0 '+offset+'px';drag.offset=offset;
@@ -4168,7 +4173,7 @@ function enableScheduleReorder(list,onReorder,handleOnly){
     var order=Array.from(list.children).map(function(el){return Number(el.dataset.index);});
     if(order.some(function(n,i){return n!==i;}))onReorder(order);
   }
-  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},row.matches('.week-reorder-tile,.weekly-exercise-tile')?100:350);}
+  function start(row,x,y){clear();pending={row:row,x:x,y:y};timer=setTimeout(function(){if(pending)begin(row,y);},floats(row)?100:350);}
   list.addEventListener('touchstart',function(e){if(e.touches.length!==1||((handleOnly||e.target.closest('button'))&&!e.target.closest('.schedule-drag-handle')))return;var row=e.target.closest('.schedule-exercise');if(row)start(row,e.touches[0].clientX,e.touches[0].clientY);},{passive:true});
   list.addEventListener('touchmove',function(e){var t=e.touches[0];if(drag){if(e.cancelable)e.preventDefault();move(t.clientY);}else if(pending&&Math.hypot(t.clientX-pending.x,t.clientY-pending.y)>10)clear();},{passive:false});
   list.addEventListener('touchend',function(e){if(drag){if(e.cancelable)e.preventDefault();e.stopPropagation();finish(false);}else clear();},{passive:false});
@@ -4301,11 +4306,41 @@ function loadSavedPlan(day,ses,key){
   showSavedWorkoutPicker(ses?'Load saved plan':'Load day',savedPlans(),function(item){
     return item.plan.ex.map(planExerciseLabel);
   },function(item){
+      if(!ses){confirmLoadScheduledDay(day,item);return;}
       savedPlanDialog('Apply saved session?',function(panel,done){
-        panel.appendChild(h('p',{text:ses?'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.':'Replace the schedule for '+FULL[day]+' with '+item.name+'? Recorded workouts will be kept.'}));
-        panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){if(ses){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);}else{S.plan[day]=clone(item.plan);savePlan();scheduleEditDay=null;scheduleAddOpen=false;}done();render();}})]));
+        panel.appendChild(h('p',{text:'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.'}));
+        panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);done();render();}})]));
       });
   },'No saved sessions yet.');
+}
+function confirmLoadScheduledDay(day,item){
+  var current=planFor(day),count=current.ex.length,dayName=FULL[day];
+  var title=count?'Load '+item.name+'?':'Apply '+item.name+' to '+dayName+'?';
+  savedPlanDialog(title,function(panel,close){
+    panel.classList.add('load-day-confirm');
+    var actions=h('div',{class:'row'});
+    function apply(append){
+      var incoming=clone(item.plan);
+      if(append){
+        incoming.ex.forEach(function(exercise){
+          if(isPlanSuperset(exercise))exercise[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+        });
+        S.plan[day]=Object.assign({},current,{ex:current.ex.concat(incoming.ex),cleared:false});
+        markCustom(day);
+      }else S.plan[day]=incoming;
+      savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();
+    }
+    function action(label,append){
+      return h('button',{class:'btn pri',type:'button',text:label,onclick:function(){apply(append);}});
+    }
+    if(count){
+      var place=day===todayDay()?'today':'for '+dayName;
+      panel.appendChild(h('p',{text:'You already have '+(count===1?'an exercise':'exercises')+' planned '+place+'. Would you like to add to '+(count===1?'it or replace it?':'them or replace them?')}));
+      actions.append(action('Add '+item.name,true),action('Replace with '+item.name,false));
+    }else actions.appendChild(action('Apply',false));
+    actions.appendChild(h('button',{class:'btn',type:'button',text:'Cancel',onclick:close}));
+    panel.appendChild(actions);
+  });
 }
 function savedWorkoutTime(item){
   if(Number.isFinite(item.savedAt)&&item.savedAt>0)return item.savedAt;
