@@ -3589,17 +3589,22 @@ function saveWeek(plan){
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   },'Save week');
 }
-function loadWeek(){
-  savedPlanDialog('Load week',function(panel,close){
-    panel.appendChild(h('p',{text:'Choose a saved week to replace your current schedule.'}));
-    savedWeeks().forEach(function(item){
+function showSavedPlanList(title,message,items,onLoad){
+  savedPlanDialog(title,function(panel,close){
+    panel.appendChild(h('p',{text:message}));
+    items.forEach(function(item){
       panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:item.name,onclick:function(){
-        close();savedPlanDialog('Load '+item.name+'?',function(confirm,done){
-          confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Load',onclick:function(){applyWeek(item.plan);done();tab='plan';planDay=todayDay();render();}})]));
-        });
+        close();onLoad(item);
       }})]));
     });
     panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
+  });
+}
+function loadWeek(){
+  showSavedPlanList('Load week','Choose a saved week to replace your current schedule.',savedWeeks(),function(item){
+    savedPlanDialog('Load '+item.name+'?',function(confirm,done){
+      confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Load',onclick:function(){applyWeek(item.plan);done();tab='plan';planDay=todayDay();render();}})]));
+    });
   });
 }
 function weeklyPreviewActions(stage,plan,showLoad){
@@ -4280,10 +4285,15 @@ function editSavedPlan(item,source){
   });
 }
 function loadSavedPlan(day,ses,key){
+  if(!ses){
+    showSavedPlanList('Load session','Choose a saved session for '+FULL[day]+'.',savedPlans(),function(item){
+      confirmLoadScheduledDay(day,item);
+    });
+    return;
+  }
   showSavedWorkoutPicker('Load session',savedPlans(),function(item){
     return item.plan.ex.map(planExerciseLabel);
   },function(item){
-      if(!ses){confirmLoadScheduledDay(day,item);return;}
       savedPlanDialog('Apply saved session?',function(panel,done){
         panel.appendChild(h('p',{text:'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.'}));
         panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);done();render();}})]));
