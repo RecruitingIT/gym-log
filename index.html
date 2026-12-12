@@ -145,19 +145,18 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .saved.show{opacity:1}
 .hist-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
 .achievement-tile{padding-top:0}
-.history-session,.saved-workout-tile{--session-pale:color-mix(in srgb,var(--cardA) 16%,#fff)}
+.history-session,.saved-workout-tile{--session-highlight:color-mix(in srgb,var(--cardA) 86%,#fff)}
 .history-session.card{padding:0}
 .history-session>summary,.saved-workout-tile>summary{
   list-style:none;border-radius:13px;
-  background:linear-gradient(var(--session-pale),var(--session-pale)) top / 100% 0 no-repeat;
+  background:linear-gradient(var(--session-highlight),var(--session-highlight)) top / 100% 0 no-repeat;
 }
 .history-session>summary{padding:12px}
 .history-session>summary::-webkit-details-marker{display:none}
 #app .saved-workout-tile{padding:0}
 .saved-workout-tile>summary{padding:6px 12px}
 .saved-workout-body{padding:0 12px 6px}
-.history-session[open]>summary,.saved-workout-tile[open]>summary{background-size:100% 100%;color:#18253b}
-.saved-workout-tile[open]>summary .saved-workout-name,.history-session[open] .history-session-arrow{color:inherit}
+:is(.history-session,.saved-workout-tile)[open]>summary{background-size:100% 100%;border-radius:13px 13px 0 0}
 .history-session-content{padding:0 12px 12px}
 .history-session-arrow::before{content:'▼'}
 .history-session[open] .history-session-arrow::before{content:'▲'}
@@ -165,7 +164,8 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .projected-exercise-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0 7px 16px}
 .projected-exercise-count{min-width:58px;text-align:center;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
-  :is(.history-session,.saved-workout-tile)>summary{transition:background-size 130ms ease,color 130ms ease}
+  :is(.history-session,.saved-workout-tile)>summary{transition:background-size 130ms ease}
+  :is(.history-session,.saved-workout-tile)[open]>summary{transition-delay:0s}
   @supports (interpolate-size:allow-keywords) and selector(details::details-content){
     details:not(.schedule-file-menu){interpolate-size:allow-keywords}
     details:not(.schedule-file-menu)::details-content{
@@ -173,7 +173,14 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
       transition:block-size 180ms cubic-bezier(.2,.75,.25,1),opacity 140ms ease,content-visibility 180ms allow-discrete;
     }
     details[open]:not(.schedule-file-menu)::details-content{block-size:auto;opacity:1}
+    :is(.history-session,.saved-workout-tile):not([open])::details-content{
+      transition-timing-function:cubic-bezier(.75,0,.8,.25),ease,linear;
+      transition-delay:0s,40ms,0s;
+    }
     :is(.history-session,.saved-workout-tile)[open]::details-content{transition-delay:130ms}
+    :is(.history-session,.saved-workout-tile):not([open])>summary{
+      transition:background-size 130ms ease 180ms,border-radius 0s linear 310ms;
+    }
   }
   @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
     details[open]:not(.schedule-file-menu)>summary~*{animation:details-reveal 180ms ease-out both}
