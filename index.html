@@ -162,7 +162,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .history-session[open] .history-session-arrow::before{content:'▲'}
 .history-session-shell.card{
   position:relative;padding:0;
-  --history-delete-width:calc(112px + 5 * var(--text-increase,0px));
+  --history-delete-width:calc(68px + 3 * var(--text-increase,0px));
   --history-arrow-width:calc(16px + var(--text-increase,0px));
   --history-actions-center:calc(26px + var(--text-increase,0px) / 2);
 }
@@ -4585,7 +4585,7 @@ function viewHistory(){
     else tile.querySelector('summary').addEventListener('click',function(){fillSession(body);},{once:true});
     if(historyEditing){
       root.appendChild(h('div',{class:'card history-session-shell'},[
-        tile,h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}})
+        tile,h('button',{class:'btn history-delete',text:'Delete',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}})
       ]));
     }else root.appendChild(tile);
   });
