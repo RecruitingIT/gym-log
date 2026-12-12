@@ -143,7 +143,45 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .rest button{position:absolute;top:10px;right:14px;background:none;border:0;color:#fffd;font-size:22px;cursor:pointer;padding:6px 10px}
 .saved{position:fixed;top:calc(8px + env(safe-area-inset-top));right:12px;font-size:calc(15px + var(--text-increase, 0px));color:var(--ok);opacity:0;transition:opacity .3s}
 .saved.show{opacity:1}
-.hist-h{display:flex;justify-content:space-between;cursor:pointer}
+.hist-h{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.achievement-tile{padding-top:0}
+.history-session,.saved-workout-tile{--session-pale:color-mix(in srgb,var(--cardA) 16%,#fff)}
+.history-session.card{padding:0}
+.history-session>summary,.saved-workout-tile>summary{
+  list-style:none;border-radius:13px;
+  background:linear-gradient(var(--session-pale),var(--session-pale)) top / 100% 0 no-repeat;
+}
+.history-session>summary{padding:12px}
+.history-session>summary::-webkit-details-marker{display:none}
+#app .saved-workout-tile{padding:0}
+.saved-workout-tile>summary{padding:6px 12px}
+.saved-workout-body{padding:0 12px 6px}
+.history-session[open]>summary,.saved-workout-tile[open]>summary{background-size:100% 100%;color:#18253b}
+.saved-workout-tile[open]>summary .saved-workout-name,.history-session[open] .history-session-arrow{color:inherit}
+.history-session-content{padding:0 12px 12px}
+.history-session-arrow::before{content:'▼'}
+.history-session[open] .history-session-arrow::before{content:'▲'}
+.history-session-shell>.history-delete{margin:0 0 12px auto}
+.projected-exercise-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0 7px 16px}
+.projected-exercise-count{min-width:58px;text-align:center;white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){
+  :is(.history-session,.saved-workout-tile)>summary{transition:background-size 130ms ease,color 130ms ease}
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+    details:not(.schedule-file-menu){interpolate-size:allow-keywords}
+    details:not(.schedule-file-menu)::details-content{
+      block-size:0;overflow:clip;opacity:0;
+      transition:block-size 180ms cubic-bezier(.2,.75,.25,1),opacity 140ms ease,content-visibility 180ms allow-discrete;
+    }
+    details[open]:not(.schedule-file-menu)::details-content{block-size:auto;opacity:1}
+    :is(.history-session,.saved-workout-tile)[open]::details-content{transition-delay:130ms}
+  }
+  @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
+    details[open]:not(.schedule-file-menu)>summary~*{animation:details-reveal 180ms ease-out both}
+    :is(.history-session,.saved-workout-tile)[open]>summary~*{animation-delay:130ms}
+  }
+}
+@keyframes details-reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
 .small{font-size:calc(16px + var(--text-increase, 0px));color:var(--mut)}
 .pe{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .pe:last-child{border:0}
@@ -198,7 +236,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-breakdown:last-child{border-bottom:0}
 .mmap-breakdown>summary>.mmap-row{border:0;box-sizing:border-box;min-height:36px;padding:8px 0;line-height:20px}
 .mmap-breakdown>summary::-webkit-details-marker{display:none}
-.mmap-breakdown>summary{scroll-margin-top:8px}.mmap-scroll-space{height:0;flex:none;pointer-events:none;overflow-anchor:none}
+.mmap-breakdown{overflow-anchor:none}
 .mmap-level{box-sizing:border-box;min-width:58px;text-align:center;color:#160e09;font-size:calc(11px + var(--text-increase, 0px));line-height:14px;font-weight:700;padding:2px 7px;border-radius:12px}
 .mmap-level.low{background:#f4d34e}.mmap-level.medium{background:#f47a2a;color:#fff}.mmap-level.high{background:#c92f3c;color:#fff}
 .mmap-note{font-size:calc(15px + var(--text-increase, 0px));color:var(--mut);font-style:italic;margin:12px 4px}
@@ -847,8 +885,8 @@ html.theme-page-turn::view-transition-old(root){animation:theme-page-peel 850ms 
   to{clip-path:polygon(0 0,0 0,0 0);transform:perspective(1800px) rotate3d(1,-1,0,14deg);filter:brightness(.78)}
 }
 @media(prefers-reduced-motion:reduce){html.theme-page-turn::view-transition-old(root){animation:none}}
-.appearance-section-title{color:#fff;margin:0 0 12px;text-transform:none}
-#app .appearance-section-title{text-shadow:none}
+.settings-tile-title{color:#fff;margin:0 0 12px;text-transform:none}
+#app .settings-tile-title{text-shadow:none}
 .settings-page>.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:480px){.settings-page>.seg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .settings-page>.seg .sg{min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -958,7 +996,6 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-confirm.rest-cancel-dialog .card{width:min(100%,280px);padding:12px 16px;text-align:center}
 .rest-cancel-dialog h3{margin:0}
 .training-confirm.rest-cancel-dialog .row{margin-top:8px}
-#app .saved-workout-tile{padding:6px 12px}
 .saved-workout-tile>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;list-style:none}
 .saved-workout-tile>summary::-webkit-details-marker{display:none}
 .saved-workout-tile .saved-workout-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--acc)}
@@ -1011,9 +1048,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .gs-christmas-snow>i{position:absolute;top:0;border-radius:50%;background:#fff;animation:gsSnowFall linear infinite both}
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
-.progression-exercise{width:100%;text-align:start;color:inherit;background:transparent;font:inherit;border:0;cursor:pointer;gap:12px}
-.progression-loads{text-align:end;min-width:0}
-.progression-current-load{color:#57b97a;font-weight:700;white-space:nowrap}
+.progression-exercise{padding:10px 0;border-bottom:1px solid var(--line)}
+.progression-exercise:last-child{border-bottom:0}
+.progression-exercise h2{margin:0 0 5px}
+.progression-exercise button{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;text-align:start}
+.progression-loads{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center}
+.progression-loads td{border:1px solid var(--line);padding:5px 3px;overflow-wrap:anywhere;font-size:calc(13px + var(--text-increase,0px))}
+.progression-current-load{color:#57b97a;font-weight:700}
 .progression-graph{width:min(440px,calc(100% - 32px));box-sizing:border-box;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg,#142742);color:#fff}
 .progression-graph::backdrop{background:rgb(0 0 0 / .65)}
 .progression-graph h3{margin:0 0 8px}
@@ -3445,30 +3486,32 @@ function singleOpenMuscleDetails(container){
   if(container.dataset.muscleDetailsBound==='yes')return;
   container.dataset.muscleDetailsBound='yes';
   var frame=0;
-  function spacerHost(){return container.closest('.muscle-map-page')||container;}
   container.addEventListener('toggle',function(e){
     var opened=e.target;
-    if(opened.tagName!=='DETAILS'||!opened.classList.contains('mmap-breakdown'))return;
-    if(!opened.open){
-      if(!container.querySelector('details.mmap-breakdown[open]')){
-        cancelAnimationFrame(frame);
-        var old=spacerHost().querySelector('.mmap-scroll-space');if(old)old.remove();
-      }
+    if(!opened.matches('details.mmap-breakdown')||!opened.open)return;
+    container.querySelectorAll('details.mmap-breakdown[open]').forEach(function(other){
+      if(other!==opened)other.open=false;
+    });
+    cancelAnimationFrame(frame);
+    var scroller=document.scrollingElement, start=window.scrollY, last=start;
+    var lineHeight=parseFloat(getComputedStyle(opened.querySelector('.mmap-row')).lineHeight);
+    var distance=lineHeight*4, started=performance.now();
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      window.scrollTo({top:start+distance,behavior:'instant'});
       return;
     }
-    container.querySelectorAll('details.mmap-breakdown').forEach(function(d){if(d!==opened)d.open=false;});
-    cancelAnimationFrame(frame);
-    frame=requestAnimationFrame(function(){
-      if(!opened.isConnected||!opened.open)return;
-      var heading=opened.querySelector('summary');if(!heading)return;
-      var host=spacerHost(),space=host.querySelector('.mmap-scroll-space');
-      if(!space){space=h('div',{class:'mmap-scroll-space','aria-hidden':'true'});host.appendChild(space);}
-      var scroller=document.scrollingElement||document.documentElement;
-      var existing=space.getBoundingClientRect().height;
-      var needed=Math.max(0,Math.ceil(heading.getBoundingClientRect().top+window.scrollY-(scroller.scrollHeight-scroller.clientHeight)+2));
-      space.style.height=(existing+needed)+'px';
-      heading.scrollIntoView({block:'start',inline:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    });
+    function scroll(now){
+      if(!opened.isConnected||!opened.open||Math.abs(window.scrollY-last)>2)return;
+      var progress=Math.min(1,(now-started)/280);
+      var ease=progress<.75
+        ? 1.08*(1-Math.pow(1-progress/.75,3))
+        : 1+.08*Math.pow((1-progress)/.25,2);
+      var limit=scroller.scrollHeight-scroller.clientHeight;
+      window.scrollTo({top:Math.min(limit,start+distance*ease),behavior:'instant'});
+      last=window.scrollY;
+      if(progress<1)frame=requestAnimationFrame(scroll);
+    }
+    frame=requestAnimationFrame(scroll);
   },true);
 }
 function projectedMuscleMap(plan){
@@ -3489,7 +3532,7 @@ function projectedMuscleMap(plan){
 
     var list=names.filter(function(x){return unworked?!heat[x[0]]:heat[x[0]]>0;});
     if(!list.length)content.appendChild(h('div',{class:'small',text:unworked?'All mapped muscles are targeted.':'No strength exercises scheduled.'}));
-    list.forEach(function(x){var v=heat[x[0]]||0,lv=v>=.67?'High':v>=.34?'Medium':'Low';var row=h('div',{class:'mmap-row'},[h('span',{text:x[1]}),unworked?null:h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]);if(unworked){content.appendChild(muscleOptionsRow(row,x[0]));return;}var entries=Array.from((exerciseBreakdown.get(x[0])||new Map()).entries()).sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0]);});var total=entries.reduce(function(n,e){return n+e[1];},0);var details=h('details',{class:'mmap-breakdown'}),summary=h('summary',{style:'list-style:none;cursor:pointer'});summary.appendChild(row);details.appendChild(summary);details.appendChild(h('div',{class:'small',style:'padding:7px 12px 3px 16px;font-weight:700',text:total+' planned '+(total===1?'set':'sets')+' total'}));entries.forEach(function(e){details.appendChild(h('div',{class:'small',style:'display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;padding:7px 12px 7px 16px'},[h('span',{text:e[0]}),h('span',{text:e[1]+' '+(e[1]===1?'set':'sets'),style:'white-space:nowrap;text-align:center'})]));});content.appendChild(details);});
+    list.forEach(function(x){var v=heat[x[0]]||0,lv=v>=.67?'High':v>=.34?'Medium':'Low';var row=h('div',{class:'mmap-row'},[h('span',{text:x[1]}),unworked?null:h('span',{class:'mmap-level '+lv.toLowerCase(),text:lv})]);if(unworked){content.appendChild(muscleOptionsRow(row,x[0]));return;}var entries=Array.from((exerciseBreakdown.get(x[0])||new Map()).entries()).sort(function(a,b){return b[1]-a[1]||a[0].localeCompare(b[0]);});var total=entries.reduce(function(n,e){return n+e[1];},0);var details=h('details',{class:'mmap-breakdown'}),summary=h('summary',{style:'list-style:none;cursor:pointer'});summary.appendChild(row);details.appendChild(summary);details.appendChild(h('div',{class:'small',style:'padding:7px 12px 3px 16px;font-weight:700',text:total+' planned '+(total===1?'set':'sets')+' total'}));entries.forEach(function(e){details.appendChild(h('div',{class:'small projected-exercise-row'},[h('span',{text:e[0]}),h('span',{text:e[1]+' '+(e[1]===1?'set':'sets'),class:'projected-exercise-count'})]));});content.appendChild(details);});
     singleOpenMuscleDetails(content);
     content.appendChild(h('div',{class:'mmap-note',text:'Projected from planned sets and estimated primary and secondary muscle involvement, not completed workouts.'}));
   }
@@ -4490,11 +4533,13 @@ function viewHistory(){
   root.appendChild(h('h3',{text:'Session List',class:'history-session-list-heading',style:'margin:16px 0 10px'}));
   if(!keys.length)root.appendChild(h('div',{class:'small',text:'Nothing logged yet. Your sessions will show up here.'}));
   keys.forEach(function(k){
-    var s=S.sessions[k], card=h('div',{class:'card'});
-    var hd=h('div',{class:'hist-h',onclick:function(){openHist[k]=!openHist[k];render();}},[h('div',{class:'ex-n',text:historyLabel(k)}),h('div',{class:'small',text:openHist[k]?'▲':'▼'})]);
-    card.appendChild(hd);
-    if(historyEditing)card.appendChild(h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}}));
-    if(openHist[k]){
+    var s=S.sessions[k], tile=h('details',{class:'card history-session'});
+    tile.open=!!openHist[k];
+    tile.addEventListener('toggle',function(){openHist[k]=tile.open;});
+    tile.appendChild(h('summary',{class:'hist-h'},[
+      h('span',{class:'ex-n',text:historyLabel(k)}),h('span',{class:'small history-session-arrow','aria-hidden':'true'})
+    ]));
+    function fillSession(card){
       cardioList(s).forEach(function(c){
         var parts=[],unit=cardioUnit(c);
         if(c.min)parts.push(c.min+'mins');
@@ -4532,7 +4577,15 @@ function viewHistory(){
       grouped.forEach(function(ss,name){card.appendChild(historyExercise(name,ss,name));});
       if(s.note)card.appendChild(h('div',{class:'small',text:'Note: '+s.note}));
     }
-    root.appendChild(card);
+    var body=h('div',{class:'history-session-content'});
+    tile.appendChild(body);
+    if(tile.open)fillSession(body);
+    else tile.querySelector('summary').addEventListener('click',function(){fillSession(body);},{once:true});
+    if(historyEditing){
+      root.appendChild(h('div',{class:'history-session-shell'},[
+        tile,h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}})
+      ]));
+    }else root.appendChild(tile);
   });
   return root;
 }
@@ -4545,7 +4598,7 @@ function viewPerformance(){
   root.appendChild(stack);return root;
 }
 function viewAchievements(){
-  return h('div',{},[h('h1',{text:'Achievements'}),h('div',{class:'card performance-placeholder'},[h('div',{class:'ex-n',text:'Coming soon'}),h('p',{text:'Badges, milestones and workout streaks will appear here.'})])]);
+  return h('div',{},[h('h1',{text:'Achievements'}),h('div',{class:'card performance-placeholder achievement-tile'},[h('h2',{class:'ex-n settings-tile-title',text:'Coming soon'}),h('p',{text:'Badges, milestones and workout streaks will appear here.'})])]);
 }
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
@@ -4564,39 +4617,43 @@ function viewWeightsProgression(){
         if(values.length)session.set(e.name,(session.get(e.name)||[]).concat(values));
       });
       session.forEach(function(values,name){
-        var counts=new Map();values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
-        var max=Math.max.apply(null,Array.from(counts.values()));
-        var modes=Array.from(counts.keys()).filter(function(w){return counts.get(w)===max;}).sort(function(a,b){return a-b;});
+        var counts=new Map();
+        values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
+        // Reading sets in reverse makes the last logged weight win a tie.
+        var mode=values.slice().reverse().reduce(function(best,w){
+          return counts.get(w)>counts.get(best)?w:best;
+        });
         if(!history.has(name))history.set(name,[]);
-        history.get(name).push({modes:modes,unit:ses.unit||'kg',peak:Math.max(...values)});
+        history.get(name).push({weight:mode,unit:ses.unit||'kg'});
       });
     });
   var card=h('div',{class:'card'});
-  card.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Tap for progression graphs'}));
+  card.appendChild(h('div',{class:'small',style:'margin:6px 0 10px',text:'Tap an exercise name for its progression graph'}));
   if(!history.size)card.appendChild(h('div',{class:'small',text:'No weight-based exercises logged yet.'}));
   Array.from(history.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name){
     var sessions=history.get(name),label=exerciseDisplayName(name);
     function format(session){
-      return session.modes.map(function(w){
-        if(w===0&&optionalCoreWeight(name))return 'Bodyweight';
-        var load=conv(w,session.unit,u);
-        return (w<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
-      }).join(' / ');
+      var weight=session.weight;
+      if(weight===0&&optionalCoreWeight(name))return 'Bodyweight';
+      var load=conv(weight,session.unit,u);
+      return (weight<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
     }
-    var recent=sessions.slice(1,5).reverse().map(format);
-    card.appendChild(h('button',{type:'button',class:'pe progression-exercise','aria-haspopup':'dialog',onclick:function(){
-      showProgressionGraph(label,sessions.slice().reverse().map(function(session){return Number(conv(session.peak,session.unit,'kg'));}));
-    }},[h('span',{text:label}),h('span',{class:'progression-loads'},[
-      recent.length?h('span',{class:'small',text:recent.join(' → ')+' → '}):null,
-      h('span',{class:'progression-current-load',text:format(sessions[0])})
-    ])]));
+    var heading=h('h2',{class:'ex-n settings-tile-title'},[h('button',{type:'button',text:label,'aria-haspopup':'dialog',onclick:function(){
+      showProgressionGraph(label,sessions.slice().reverse().map(function(session){return Number(conv(session.weight,session.unit,'kg'));}));
+    }})]);
+    var loads=h('table',{class:'progression-loads','aria-label':label+' recent session weights, oldest to newest'},[h('tbody',{},[
+      h('tr',{},sessions.slice(0,5).reverse().map(function(session){
+        return h('td',{class:session===sessions[0]?'progression-current-load':'',text:format(session)});
+      }))
+    ])]);
+    card.appendChild(h('section',{class:'progression-exercise'},[heading,loads]));
   });
   root.appendChild(card);
   return root;
 
   function showProgressionGraph(name,weights){
     var heading=h('h3',{id:'progression-graph-title',text:name});
-    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':name+' peak loads by session in kg: '+weights.join(', ')});
+    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':name+' most frequent loads by session in kg: '+weights.join(', ')});
     var dialog=h('dialog',{class:'progression-graph','aria-labelledby':heading.id},[heading,canvas]);
     dialog.addEventListener('click',function(event){
       var bounds=dialog.getBoundingClientRect();
@@ -4868,7 +4925,6 @@ function viewMuscleMap(){
         window.scrollTo({top:0,left:0,behavior:'instant'});
         muscleUnworked=nextUnworked;
         var fresh=viewMuscleMap();
-        var space=root.querySelector('.mmap-scroll-space');if(space)space.remove();
         var oldPanels=root.querySelector('.mmap-views'),newPanels=fresh.querySelector('.mmap-views');
         if(oldPanels&&newPanels)oldPanels.replaceWith(newPanels);
         ['.mmap-card','.mmap-note'].forEach(function(selector){
@@ -4977,14 +5033,14 @@ function viewSettings(){
     card.appendChild(fld('Rest timer after each set',restDurationChoices));
     card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
   }else if(setTab==='appearance'){
-    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Colour theme'}));
+    card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
     [['classic','Classic'],['electric','Electric'],['pink','Hot Pink']].forEach(function(option){
       choices.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(webAppearance.theme===option[0]),onclick:function(){selectWebTheme(option[0]);}},[h('span',{text:option[1]})]));
     });
     card.appendChild(choices);root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
-    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Muscle Map Gender'}));
+    card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Muscle Map Gender'}));
     var figures=h('div',{class:'appearance-choices',role:'group','aria-label':'Muscle Map Gender'});
     [['auto','Automatic'],['male','Male'],['female','Female']].forEach(function(option){
       figures.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(muscleFigurePreference()===option[0]),onclick:function(){lsSet('gl-muscle-figure',option[0]);render();}},[h('span',{text:option[1]})]));
@@ -4994,7 +5050,7 @@ function viewSettings(){
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
     var seasonal=h('div',{class:'card',style:'margin-top:14px'});
-    seasonal.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Seasonal App Features'}));
+    seasonal.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Seasonal App Features'}));
     var enabled=S.settings.seasonalFeatures!==false;
     var seasonalSwitch=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch seasonal-features-switch'+(enabled?' on':''),role:'switch','aria-checked':String(enabled),'aria-label':'Seasonal App Features',onclick:function(){
       enabled=!enabled;S.settings.seasonalFeatures=enabled;
@@ -5009,7 +5065,7 @@ function viewSettings(){
       seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
     }},[h('span',{text:enabled?'On':'Off'})]);
     seasonal.appendChild(seasonalSwitch);
-    card.appendChild(h('h2',{class:'ex-n appearance-section-title',text:'Accessibility'}));
+    card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Accessibility'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
     card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
