@@ -4310,41 +4310,77 @@ function loadSavedPlan(day,ses,key){
   showSavedWorkoutPicker('Load session',savedPlans(),function(item){
     return item.plan.ex.map(planExerciseLabel);
   },function(item){
-      if(!ses){confirmLoadScheduledDay(day,item);return;}
-      savedPlanDialog('Apply saved session?',function(panel,done){
-        panel.appendChild(h('p',{text:'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.'}));
-        panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);done();render();}})]));
-      });
+    if(ses)confirmLoadWorkoutSession(ses,key,item);
+    else confirmLoadScheduledDay(day,item);
   },'No saved sessions yet.');
 }
-function confirmLoadScheduledDay(day,item){
-  var current=planFor(day),count=current.ex.length,dayName=FULL[day];
-  var title=count?'Load '+item.name+'?':'Apply '+item.name+' to '+dayName+'?';
+function confirmLoadSession(item,count,destination,place,apply,replaceNote){
+  var title=count?'Load '+item.name+'?':'Apply '+item.name+' to '+destination+'?';
   savedPlanDialog(title,function(panel,close){
     panel.classList.add('load-day-confirm');
     var actions=h('div',{class:'row'});
-    function apply(append){
-      var incoming=clone(item.plan);
-      if(append){
-        incoming.ex.forEach(function(exercise){
-          if(isPlanSuperset(exercise))exercise[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
-        });
-        S.plan[day]=Object.assign({},current,{ex:current.ex.concat(incoming.ex),cleared:false});
-        markCustom(day);
-      }else S.plan[day]=incoming;
-      savePlan();scheduleEditDay=null;scheduleAddOpen=false;close();render();
-    }
     function action(label,append){
-      return h('button',{class:'btn pri',type:'button',text:label,onclick:function(){apply(append);}});
+      return h('button',{class:'btn pri',type:'button',text:label,onclick:function(){
+        apply(append);close();render();
+      }});
     }
     if(count){
-      var place=day===todayDay()?'today':'for '+dayName;
-      panel.appendChild(h('p',{text:'You already have '+(count===1?'an exercise':'exercises')+' planned '+place+'. Would you like to add to '+(count===1?'it or replace it?':'them or replace them?')}));
+      panel.appendChild(h('p',{text:'You already have '+(count===1?'an exercise':'exercises')+' '+place+'. Would you like to add to '+(count===1?'it or replace it?':'them or replace them?')}));
+      if(replaceNote)panel.appendChild(h('p',{class:'small',text:replaceNote}));
       actions.append(action('Add '+item.name,true),action('Replace with '+item.name,false));
     }else actions.appendChild(action('Apply',false));
     actions.appendChild(h('button',{class:'btn',type:'button',text:'Cancel',onclick:close}));
     panel.appendChild(actions);
   });
+}
+function giveLoadedSupersetNewId(exercise){
+  exercise[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+}
+function confirmLoadScheduledDay(day,item){
+  var current=planFor(day),dayName=FULL[day];
+  confirmLoadSession(item,current.ex.length,dayName,day===todayDay()?'planned today':'planned for '+dayName,function(append){
+    var incoming=clone(item.plan);
+    if(append){
+      incoming.ex.filter(isPlanSuperset).forEach(giveLoadedSupersetNewId);
+      S.plan[day]=Object.assign({},current,{ex:current.ex.concat(incoming.ex),cleared:false});
+      markCustom(day);
+    }else S.plan[day]=incoming;
+    savePlan();scheduleEditDay=null;scheduleAddOpen=false;
+  });
+}
+function confirmLoadWorkoutSession(ses,key,item){
+  var draftExercises=ses.superset?.exercises||[],planned=ses.plannedSupersets||[];
+  var count=ses.exercises.length+planned.length+draftExercises.filter(function(ex){return !!ex.name;}).length;
+  var hasEnteredSets=ses.exercises.some(function(ex){return ex.sets.length;})||
+    draftExercises.some(function(ex){return ex.reps?.some(Boolean);});
+  confirmLoadSession(item,count,'this workout','entered in this workout',function(append){
+    if(!append){
+      if(count){restOnClose=null;stopRest();}
+      ses.exercises=[];ses.plannedSupersets=[];ses.superset=null;
+    }
+    var rounds=new Map(),incoming=clone(item.plan.ex),cardio=[];
+    ses.exercises.forEach(function(ex){
+      rounds.set(ex.name,Math.max(rounds.get(ex.name)||0,ex.round||1));
+    });
+    incoming.forEach(function(ex){
+      if(isPlanSuperset(ex)){
+        giveLoadedSupersetNewId(ex);
+        (ses.plannedSupersets||(ses.plannedSupersets=[])).push(ex);
+      }else if(ex[3]==='cardio')cardio.push(ex[0]);
+      else{
+        var round=(rounds.get(ex[0])||0)+1;
+        rounds.set(ex[0],round);
+        ses.exercises.push({name:ex[0],target:ex[2],plannedSets:Number(ex[1]),round:round,sets:[],muscleTargets:ex[4]||null});
+      }
+    });
+    if(cardio.length){
+      var blocks=cardiosOf(ses);
+      if(!ses.separateCardio)blocks.forEach(function(block){block.done=!!ses.cardioDone&&!!(block.min||block.dist||block.steps);});
+      cardio.forEach(function(type){blocks.push({type:type,min:'',dist:'',du:D(),done:false});});
+      ses.separateCardio=true;ses.cardioChoice='yes';ses.cardioStarted=true;ses.cardioDone=false;ses.cardioRemoved=false;
+    }
+    saveSession(key);
+  },hasEnteredSets?'Replacing the exercises will discard sets already entered in this workout.':'');
 }
 function savedWorkoutTime(item){
   if(Number.isFinite(item.savedAt)&&item.savedAt>0)return item.savedAt;
