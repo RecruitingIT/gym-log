@@ -967,6 +967,10 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .alb
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .ab.wide{height:auto;min-height:calc(var(--home-unit)*21.5)}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) .home-grid .ab.wide .alb{font-size:calc(var(--home-unit)*6.5 + var(--text-increase))}
 html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-header-row :is(.back,.history-edit){white-space:normal;overflow-wrap:anywhere;font-size:calc(clamp(11px,3.3vw,16px) + var(--text-increase))}
+html[data-text-size="extra-large"] #app .page-header-row.settings-return-header{
+  grid-template-columns:minmax(88px,1fr) minmax(0,3fr) minmax(88px,1fr);
+}
+html[data-text-size="extra-large"] #app .settings-return-header .back{white-space:nowrap;overflow-wrap:normal;max-width:none}
 /* Alternative themes: follow the active palette without changing Classic switch styling. */
 html:is([data-appearance="electric"],[data-appearance="pink"]) :is(.schedule-mode-switch.on,.training-recovery-switch.on,.rest-mute-switch.on){background:var(--acc);border-color:var(--acc);color:var(--appearance-ink)}
 html:is([data-appearance="electric"],[data-appearance="pink"]) .training-recovery-switch.mmap-mode-switch.on{background:var(--acc);border-color:var(--acc);color:var(--appearance-ink)}
@@ -1038,7 +1042,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .saved-workout-name{text-shadow:none!important}
 .week-reorder-tile{padding:12px;margin:9px 0;border-radius:10px;background:var(--cardA,#182334);box-shadow:0 3px 8px #0006;cursor:grab;user-select:none}
 .week-reorder-tile.schedule-dragging{position:relative;z-index:1;transform:scale(1.035);box-shadow:0 8px 18px #000a;cursor:grabbing}
-#app .page-help-shade{position:fixed;inset:0;background:rgba(90,90,90,.22);opacity:0;pointer-events:none;transition:opacity .24s ease}
+#app .page-help-shade{position:fixed;inset:0;background:rgba(48,48,48,.55);opacity:0;pointer-events:none;transition:opacity .24s ease}
 #app .page-help-shade.open{opacity:1}
 #app .schedule-help-copy strong{display:block}
 .training-confirm .schedule-superset-panel{padding-top:12px}
@@ -3616,23 +3620,14 @@ function saveWeek(plan){
     panel.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:12px'},[save,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   },'Save week');
 }
-function showSavedPlanList(title,message,items,onLoad){
-  savedPlanDialog(title,function(panel,close){
-    panel.appendChild(h('p',{text:message}));
-    items.forEach(function(item){
-      panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:item.name,onclick:function(){
-        close();onLoad(item);
-      }})]));
-    });
-    panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:close})]));
-  });
-}
 function loadWeek(){
-  showSavedPlanList('Load week','Choose a saved week to replace your current schedule.',savedWeeks(),function(item){
+  showSavedWorkoutPicker('Load week',savedWeeks(),function(item){
+    return DAYS.map(function(day){return FULL[day]+' · '+(item.plan[day]?.title||'Rest day');});
+  },function(item){
     savedPlanDialog('Load '+item.name+'?',function(confirm,done){
       confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Load',onclick:function(){applyWeek(item.plan);done();tab='plan';planDay=todayDay();render();}})]));
     });
-  });
+  },'No saved weeks yet.');
 }
 function weeklyPreviewActions(stage,plan,showLoad){
   var load=showLoad?h('button',{class:'btn weekly-preview-file',text:'LOAD',onclick:loadWeek,}):null;
@@ -4312,15 +4307,10 @@ function editSavedPlan(item,source){
   });
 }
 function loadSavedPlan(day,ses,key){
-  if(!ses){
-    showSavedPlanList('Load session','Choose a saved session for '+FULL[day]+'.',savedPlans(),function(item){
-      confirmLoadScheduledDay(day,item);
-    });
-    return;
-  }
   showSavedWorkoutPicker('Load session',savedPlans(),function(item){
     return item.plan.ex.map(planExerciseLabel);
   },function(item){
+      if(!ses){confirmLoadScheduledDay(day,item);return;}
       savedPlanDialog('Apply saved session?',function(panel,done){
         panel.appendChild(h('p',{text:'Load '+item.name+' into this ad-hoc workout? Existing exercises will be kept; missing exercises will be added.'}));
         panel.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Apply',onclick:function(){item.plan.ex.forEach(function(x){if(isPlanSuperset(x)){var copy=clone(x);copy[4].id='plan-ss-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);(ses.plannedSupersets||(ses.plannedSupersets=[])).push(copy);return;}if(!ses.exercises.some(function(e){return e.name===x[0];}))ses.exercises.push({name:x[0],target:x[2],plannedSets:Number(x[1]),sets:[]});});saveSession(key);done();render();}})]));
@@ -5467,6 +5457,7 @@ function render(){
         var nav=oldNav||h('div',{class:'schedule-nav-row'});
         if(!oldNav){left.replaceWith(nav);nav.appendChild(left);}
         nav.classList.add('page-header-row');
+        if(tab==='savedPlans'||tab==='backup')nav.classList.add('settings-return-header');
         var workout=nav.querySelector('.schedule-workout-link'), right=nav.querySelector('.back:not(:first-child)');
         var historyEdit=app.querySelector('.history-edit');
         if(historyEdit)right=historyEdit;
