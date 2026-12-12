@@ -160,19 +160,31 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .history-session-content{padding:0 12px 12px}
 .history-session-arrow::before{content:'▼'}
 .history-session[open] .history-session-arrow::before{content:'▲'}
-.history-session-shell.card{position:relative;padding:0;--history-delete-width:calc(112px + 5 * var(--text-increase,0px))}
+.history-session-shell.card{
+  position:relative;padding:0;
+  --history-delete-width:calc(112px + 5 * var(--text-increase,0px));
+  --history-arrow-width:calc(16px + var(--text-increase,0px));
+  --history-actions-center:calc(26px + var(--text-increase,0px) / 2);
+}
 .history-session-shell .hist-h{
-  box-sizing:border-box;min-height:calc(52px + var(--text-increase,0px));gap:6px;
-  padding-inline-end:calc(var(--history-delete-width) + 16px);
+  box-sizing:border-box;min-height:calc(52px + var(--text-increase,0px));
+  padding-inline-end:calc(var(--history-delete-width) + var(--history-arrow-width) + 24px);
+}
+.history-session-shell .history-session-arrow,.history-session-shell>.history-delete{
+  position:absolute;inset-block-start:var(--history-actions-center);translate:0 -50%;
+}
+.history-session-shell .history-session-arrow{
+  inset-inline-end:12px;width:var(--history-arrow-width);text-align:center;
 }
 .history-session-shell>.history-delete{
-  position:absolute;inset-block-start:8px;inset-inline-end:8px;
+  inset-inline-end:calc(18px + var(--history-arrow-width));
   width:var(--history-delete-width);box-sizing:border-box;margin:0;padding-inline:5px;
+  white-space:nowrap;text-transform:none;
 }
 .projected-exercise-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0 7px 16px}
 .projected-exercise-count{min-width:58px;text-align:center;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
-  :is(.history-session,.saved-workout-tile){--session-wipe:200ms;--session-slide:300ms;--session-fade:230ms}
+  :is(.history-session,.saved-workout-tile){--session-wipe:200ms;--session-slide:300ms;--session-fade:230ms;--dropdown-open:520ms}
   :is(.history-session,.saved-workout-tile)>summary{transition:background-size var(--session-wipe) ease}
   :is(.history-session,.saved-workout-tile)[open]>summary{transition-delay:0s}
   @supports (interpolate-size:allow-keywords) and selector(details::details-content){
@@ -181,7 +193,11 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
       block-size:0;overflow:clip;opacity:0;
       transition:block-size var(--session-slide,180ms) cubic-bezier(.2,.75,.25,1),opacity var(--session-fade,140ms) ease,content-visibility var(--session-slide,180ms) allow-discrete;
     }
-    details[open]:not(.schedule-file-menu)::details-content{block-size:auto;opacity:1}
+    details[open]:not(.schedule-file-menu)::details-content{
+      block-size:auto;opacity:1;
+      transition-duration:var(--dropdown-open,360ms),var(--session-fade,140ms),var(--dropdown-open,360ms);
+      transition-timing-function:linear(0,.15 9%,.39 20%,.67 33%,.87 45%,.99 55%,1.035 63%,1.045 69%,1.035 77%,1.012 88%,1),ease,linear;
+    }
     :is(.history-session,.saved-workout-tile):not([open])::details-content{
       transition-timing-function:cubic-bezier(.75,0,.8,.25),ease,linear;
       transition-delay:0s,calc(var(--session-slide) - var(--session-fade)),0s;
@@ -192,11 +208,24 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
     }
   }
   @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
-    details[open]:not(.schedule-file-menu)>summary~*{animation:details-reveal var(--session-slide,180ms) ease-out both}
+    details[open]:not(.schedule-file-menu)>summary~*{
+      transform-origin:top center;animation:dropdown-reveal var(--dropdown-open,360ms) ease-out both;
+    }
     :is(.history-session,.saved-workout-tile)[open]>summary~*{animation-delay:var(--session-wipe)}
   }
 }
-@keyframes details-reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  :is(.schedule-file-choices,.saved-exercise-menu[open]>div,.weekly-edit-menu,.anchored-weight-wheel,.effort-anchor-menu,.schedule-workout-tip.open,.superset-template-menu.open .superset-template-options),
+  .anchored-weight-wheel button[aria-expanded="true"]+div{
+    transform-origin:top center;animation:dropdown-reveal 360ms ease-out both;
+  }
+  .schedule-file-menu.opens-up .schedule-file-choices{transform-origin:bottom center}
+}
+@keyframes dropdown-reveal{
+  from{opacity:0;scale:1 .94}
+  69%{opacity:1;scale:1 1.045}
+  to{opacity:1;scale:1}
+}
 
 .small{font-size:calc(16px + var(--text-increase, 0px));color:var(--mut)}
 .pe{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
@@ -1021,12 +1050,10 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-file-menu>summary{display:grid;place-items:center;flex:1;box-sizing:border-box;min-width:0;padding-inline:3px;text-align:center;list-style:none;cursor:pointer}
 .schedule-file-menu>summary::-webkit-details-marker{display:none}
 .schedule-file-menu>summary[aria-disabled=true],.schedule-file-choices>button:disabled{opacity:.45;cursor:default}
-.schedule-file-choices{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:max(100%,calc(var(--schedule-menu-width, 160px)));box-sizing:border-box;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;transform-origin:top;animation:schedule-file-open .18s ease-out}
+.schedule-file-choices{position:absolute;top:calc(100% + 5px);inset-inline-start:0;width:max(100%,calc(var(--schedule-menu-width, 160px)));box-sizing:border-box;z-index:5;display:grid;gap:4px;padding:4px;background:var(--cardA);border:1px solid var(--line);border-radius:10px}
 .schedule-file-menu:last-child .schedule-file-choices{inset-inline-start:auto;inset-inline-end:0}
 .schedule-file-menu.opens-up .schedule-file-choices{top:auto;bottom:calc(100% + 5px);transform-origin:bottom}
 .schedule-file-choices>.btn{width:100%;white-space:normal}
-@keyframes schedule-file-open{from{opacity:0;transform:scaleY(.9)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.schedule-file-choices{animation:none}}
 #app .history-session-list-heading{text-shadow:none}
 .history-round-top{position:relative}
 .history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:0;border-top:1px dotted var(--acc);opacity:.65;pointer-events:none}
@@ -1095,26 +1122,6 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 @media(prefers-reduced-motion:no-preference){
   .progression-exercise.peek:not(:has(details[open])) .progression-peek{animation:progression-peek 900ms 280ms both}
   .progression-exercise.peek:not(:has(details[open])) summary{animation:progression-peek-header 900ms 280ms both}
-}
-@media(prefers-reduced-motion:no-preference){
-  @supports (interpolate-size:allow-keywords) and selector(details::details-content){
-    .progression-exercise details[open]::details-content{
-      transition-duration:520ms,var(--session-fade),520ms;
-      transition-timing-function:linear(0,.15 9%,.39 20%,.67 33%,.87 45%,.99 55%,1.035 63%,1.045 69%,1.035 77%,1.012 88%,1 100%),ease,linear;
-    }
-  }
-  @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
-    .progression-exercise details[open]>.progression-graph{
-      transform-origin:top center;
-      animation-name:progression-graph-reveal;
-      animation-duration:520ms;
-    }
-  }
-}
-@keyframes progression-graph-reveal{
-  from{opacity:0;transform:translateY(-6px) scaleY(.98)}
-  69%{opacity:1;transform:scaleY(1.045)}
-  to{opacity:1;transform:none}
 }
 @keyframes progression-peek{0%,20%,100%{height:0}50%{height:22px}}
 @keyframes progression-peek-header{0%,100%{background-size:100% 0}20%,75%{background-size:100% 100%}}
