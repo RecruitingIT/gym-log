@@ -740,7 +740,8 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .planned-submit-ready .planned-exercise-target{margin-top:12px}
 .clear-current-set{position:static;order:2;margin-left:12px;border:0;background:none;color:var(--mut);font:inherit;font-size:calc(13px + var(--text-increase, 0px));padding:4px 0;cursor:pointer}.clear-current-set[hidden]{display:none}
 .schedule-completed{position:relative}.schedule-completed>div{opacity:.42;filter:grayscale(1)}.schedule-completed>.schedule-more{opacity:.42}.schedule-completed-stamp{position:absolute;right:38px;top:50%;transform:translateY(-50%) rotate(-9deg);border:2px solid #c94b4b;border-radius:3px;color:#c94b4b;font:700 calc(11px + var(--text-increase, 0px)) Alatsi,sans-serif;letter-spacing:.7px;padding:2px 5px;pointer-events:none;background:var(--card)}
-.save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
+.save-daily-dialog{align-items:flex-start;padding: max(12px,env(safe-area-inset-top)) 20px 12px;box-sizing:border-box}.save-daily-dialog .card{margin-top:12px;max-height:calc(100% - 12px);box-sizing:border-box;overflow-y:auto}.save-daily-dialog .session-name-input{display:block;box-sizing:border-box;text-align:left;margin:0 0 12px}
+.save-daily-dialog .card>.row:last-child{position:sticky;bottom:0;background:var(--card);padding:6px 0}
 
 #app .page-header-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr) minmax(0,1fr);align-items:center;gap:5px;margin-bottom:14px;width:100%;flex:none}
 #app .page-header-row h1{font-size:calc(clamp(19px,5.6vw,34px) + var(--text-increase, 0px));margin:0;padding:0;line-height:1.08;overflow-wrap:normal;text-align:center;width:auto;min-width:0}
@@ -4197,7 +4198,8 @@ function savedPlanDialog(title,build){
   function fit(){if(vv){overlay.style.top=vv.offsetTop+'px';overlay.style.height=vv.height+'px';overlay.style.bottom='auto';}}
   if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
   function close(){if(vv){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit);}overlay.remove();}
-  card.appendChild(h('h3',{text:title}));build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
+  if(title)card.appendChild(h('h3',{text:title}));
+  build(card,close);overlay.appendChild(card);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 }
 function appendSavedExerciseEditor(card,p,namesOnly,editing){
   var rows=h('div');
@@ -4263,9 +4265,9 @@ function appendSavedExerciseEditor(card,p,namesOnly,editing){
 
 }
 function editSavedPlan(item,source){
-  var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Session name',maxlength:'80'});
+  var snapshot=clone(source), workoutName=h('input',{class:'session-name-input',type:'text',placeholder:'Session Name','aria-label':'Session Name',maxlength:'80'});
   savedPlanDialog('',function(card,close){
-    card.appendChild(fld('Session name',workoutName));
+    card.appendChild(workoutName);
     snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
     var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
       var name=workoutName.value.trim();if(!name)return;
