@@ -1198,7 +1198,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .history-superset-grid th,.history-superset-grid td{padding:2px 6px;text-align:center}
 .history-superset-grid th{color:var(--acc);font-weight:600}
 .history-superset-grid th:first-child{text-align:left;padding-left:0}
-.history-superset-grid thead th:first-child,.history-superset-grid td{color:var(--txt)}
+.history-superset-grid tbody th,.history-superset-grid td{color:var(--txt)}
 .history-superset-grid td{white-space:nowrap}
 .weekly-preview-scroll{position:relative}
 .weekly-edit-menu{position:fixed;z-index:1000;display:grid;gap:6px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--cardA)}
@@ -4616,6 +4616,11 @@ function viewHistory(){
         if(c.min)parts.push(c.min+'mins');
         if(isStairCardio(c)&&String(c.steps??'')!=='')parts.push(Number(c.steps).toLocaleString('en-GB')+' steps');else if(c.dist)parts.push(dconv(c.dist,c.du||'km',unit)+' '+(unit==='mi'?'miles':unit));
         if(c.e&&EFF[c.e])parts.push(EFF[c.e]);
+        var minutes=Number(c.min),distance=Number(c.dist);
+        if(!isStairCardio(c)&&Number.isFinite(minutes)&&minutes>0&&Number.isFinite(distance)&&distance>0){
+          var speedUnit=D(),speed=Number(dconv(distance*60/minutes,c.du||'km',speedUnit));
+          parts.push('Avg '+speed.toFixed(1)+' '+(speedUnit==='mi'?'mph':'km/h'));
+        }
         card.appendChild(h('div',{style:'margin-top:8px'},[h('div',{text:'CARDIO: '+exerciseDisplayName(cardioDisplayName(c.type||CARDIO[0])),style:'font-weight:600;color:var(--acc)'}),h('div',{class:'small',style:'color:#fff',text:parts.join(' - ')})]));
       });
       function historyExercise(name, ss, label){
