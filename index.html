@@ -160,7 +160,15 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .history-session-content{padding:0 12px 12px}
 .history-session-arrow::before{content:'▼'}
 .history-session[open] .history-session-arrow::before{content:'▲'}
-.history-session-shell>.history-delete{margin:0 0 12px auto}
+.history-session-shell.card{position:relative;padding:0;--history-delete-width:calc(112px + 5 * var(--text-increase,0px))}
+.history-session-shell .hist-h{
+  box-sizing:border-box;min-height:calc(52px + var(--text-increase,0px));gap:6px;
+  padding-inline-end:calc(var(--history-delete-width) + 16px);
+}
+.history-session-shell>.history-delete{
+  position:absolute;inset-block-start:8px;inset-inline-end:8px;
+  width:var(--history-delete-width);box-sizing:border-box;margin:0;padding-inline:5px;
+}
 .projected-exercise-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0 7px 16px}
 .projected-exercise-count{min-width:58px;text-align:center;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
@@ -4520,7 +4528,7 @@ function viewHistory(){
   root.appendChild(h('h3',{text:'Session List',class:'history-session-list-heading',style:'margin:16px 0 10px'}));
   if(!keys.length)root.appendChild(h('div',{class:'small',text:'Nothing logged yet. Your sessions will show up here.'}));
   keys.forEach(function(k){
-    var s=S.sessions[k], tile=h('details',{class:'card history-session'});
+    var s=S.sessions[k], tile=h('details',{class:historyEditing?'history-session':'card history-session'});
     tile.open=!!openHist[k];
     tile.addEventListener('toggle',function(){openHist[k]=tile.open;});
     tile.appendChild(h('summary',{class:'hist-h'},[
@@ -4569,7 +4577,7 @@ function viewHistory(){
     if(tile.open)fillSession(body);
     else tile.querySelector('summary').addEventListener('click',function(){fillSession(body);},{once:true});
     if(historyEditing){
-      root.appendChild(h('div',{class:'history-session-shell'},[
+      root.appendChild(h('div',{class:'card history-session-shell'},[
         tile,h('button',{class:'btn history-delete',text:'Delete session',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}})
       ]));
     }else root.appendChild(tile);
