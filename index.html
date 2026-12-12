@@ -164,27 +164,28 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .projected-exercise-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 0 7px 16px}
 .projected-exercise-count{min-width:58px;text-align:center;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){
-  :is(.history-session,.saved-workout-tile)>summary{transition:background-size 130ms ease}
+  :is(.history-session,.saved-workout-tile){--session-wipe:200ms;--session-slide:300ms;--session-fade:230ms}
+  :is(.history-session,.saved-workout-tile)>summary{transition:background-size var(--session-wipe) ease}
   :is(.history-session,.saved-workout-tile)[open]>summary{transition-delay:0s}
   @supports (interpolate-size:allow-keywords) and selector(details::details-content){
     details:not(.schedule-file-menu){interpolate-size:allow-keywords}
     details:not(.schedule-file-menu)::details-content{
       block-size:0;overflow:clip;opacity:0;
-      transition:block-size 180ms cubic-bezier(.2,.75,.25,1),opacity 140ms ease,content-visibility 180ms allow-discrete;
+      transition:block-size var(--session-slide,180ms) cubic-bezier(.2,.75,.25,1),opacity var(--session-fade,140ms) ease,content-visibility var(--session-slide,180ms) allow-discrete;
     }
     details[open]:not(.schedule-file-menu)::details-content{block-size:auto;opacity:1}
     :is(.history-session,.saved-workout-tile):not([open])::details-content{
       transition-timing-function:cubic-bezier(.75,0,.8,.25),ease,linear;
-      transition-delay:0s,40ms,0s;
+      transition-delay:0s,calc(var(--session-slide) - var(--session-fade)),0s;
     }
-    :is(.history-session,.saved-workout-tile)[open]::details-content{transition-delay:130ms}
+    :is(.history-session,.saved-workout-tile)[open]::details-content{transition-delay:var(--session-wipe)}
     :is(.history-session,.saved-workout-tile):not([open])>summary{
-      transition:background-size 130ms ease 180ms,border-radius 0s linear 310ms;
+      transition:background-size var(--session-wipe) ease var(--session-slide),border-radius 0s linear calc(var(--session-slide) + var(--session-wipe));
     }
   }
   @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)){
-    details[open]:not(.schedule-file-menu)>summary~*{animation:details-reveal 180ms ease-out both}
-    :is(.history-session,.saved-workout-tile)[open]>summary~*{animation-delay:130ms}
+    details[open]:not(.schedule-file-menu)>summary~*{animation:details-reveal var(--session-slide,180ms) ease-out both}
+    :is(.history-session,.saved-workout-tile)[open]>summary~*{animation-delay:var(--session-wipe)}
   }
 }
 @keyframes details-reveal{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
