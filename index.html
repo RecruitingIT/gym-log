@@ -3285,10 +3285,10 @@ function viewLog(){
   var canAdvance=!activeExercise(ses)&&!cardioPending&&!supersetActive(ses);
   if(canAdvance&&nextStart)nextStart.classList.add('adhoc-next-start');
   root.appendChild(addExTile(ses,key,canAdvance&&!nextStart&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'||ses.cardioDone),!ses.exercises.length&&(ses.cardioChoice==='no'||ses.cardioChoice==='later'),true));
-  var saveDaily=h('button',{class:'btn',text:'Save daily plan',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
+  var saveDaily=h('button',{class:'btn',text:'Save session',onclick:function(){editSavedPlan(null,{title:ses.title||'Session',ex:ses.exercises.map(function(e){return [e.name,Math.max(1,Number(e.plannedSets)||e.sets?.length||3),e.target||'8-12'];})});}});
   saveDaily.disabled=!ses.exercises.length;
-  var loadDaily=h('button',{class:'btn',text:'Load saved plan',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
-  root.appendChild(h('div',{class:'row saved-plan-actions'},[saveDaily,loadDaily]));
+  var loadDaily=h('button',{class:'btn',text:'Load session',onclick:function(){loadSavedPlan(null,ses,key);}});loadDaily.disabled=!savedPlans().length;
+  root.appendChild(h('div',{class:'row saved-plan-actions'},[loadDaily,saveDaily]));
   submitSessionButton(root,ses,key,null);
   return root;
 }
@@ -4192,7 +4192,7 @@ function showSavedWorkoutPicker(title,list,exerciseLabels,onLoad,emptyText){
   });
 }
 function savedPlanDialog(title,build){
-  var overlay=h('div',{class:'training-confirm saved-plan-dialog'+(!title?' save-daily-dialog':''),role:'dialog','aria-modal':'true','aria-label':title||'Save daily plan'});
+  var overlay=h('div',{class:'training-confirm saved-plan-dialog'+(!title?' save-daily-dialog':''),role:'dialog','aria-modal':'true','aria-label':title||'Save session'});
   var card=h('div',{class:'card'}),vv=!title?window.visualViewport:null;
   function fit(){if(vv){overlay.style.top=vv.offsetTop+'px';overlay.style.height=vv.height+'px';overlay.style.bottom='auto';}}
   if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();}
@@ -4263,9 +4263,9 @@ function appendSavedExerciseEditor(card,p,namesOnly,editing){
 
 }
 function editSavedPlan(item,source){
-  var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Workout name',maxlength:'80'});
+  var snapshot=clone(source), workoutName=h('input',{type:'text',value:source.title||'',placeholder:'Session name',maxlength:'80'});
   savedPlanDialog('',function(card,close){
-    card.appendChild(fld('Workout name',workoutName));
+    card.appendChild(fld('Session name',workoutName));
     snapshot.ex.forEach(function(x){card.appendChild(h('div',{class:'pe',text:planExerciseLabel(x)}));});
     var save=h('button',{class:'btn pri',text:'Save',onclick:function(){
       var name=workoutName.value.trim();if(!name)return;
@@ -4277,7 +4277,7 @@ function editSavedPlan(item,source){
   });
 }
 function loadSavedPlan(day,ses,key){
-  showSavedWorkoutPicker(ses?'Load saved plan':'Load day',savedPlans(),function(item){
+  showSavedWorkoutPicker('Load session',savedPlans(),function(item){
     return item.plan.ex.map(planExerciseLabel);
   },function(item){
       if(!ses){confirmLoadScheduledDay(day,item);return;}
@@ -4333,7 +4333,7 @@ function savedWorkoutTile(item){
 var savedWorkoutTab='Supersets';
 function viewSavedPlans(){
   var root=h('div',{},[h('h1',{text:'Saved workouts'})]);
-  root.appendChild(h('div',{class:'row saved-plan-actions','aria-label':'Saved workout types'},['Supersets','Days','Weeks'].map(function(label){
+  root.appendChild(h('div',{class:'row saved-plan-actions','aria-label':'Saved workout types'},['Supersets','Sessions','Weeks'].map(function(label){
     return h('button',{class:'btn'+(savedWorkoutTab===label?' pri':''),text:label,'aria-pressed':String(savedWorkoutTab===label),onclick:function(){savedWorkoutTab=label;render();}});
   })));
   var isWeek=savedWorkoutTab==='Weeks',isSuperset=savedWorkoutTab==='Supersets';
@@ -4341,7 +4341,7 @@ function viewSavedPlans(){
   var label=isWeek?'week':isSuperset?'superset':'session';
   function items(){return isWeek?savedWeeks():isSuperset?(Array.isArray(S.settings[key])?S.settings[key]:[]):savedPlans();}
   function persist(list){if(key==='savedPlans')persistSavedPlans(list);else persistWorkoutLibrary(key,list);}
-  if(!items().length)root.appendChild(h('div',{class:'card',text:isWeek?'No saved weeks yet.':isSuperset?'No saved supersets yet.':'No saved sessions yet. Save a daily plan from Schedule.'}));
+  if(!items().length)root.appendChild(h('div',{class:'card',text:isWeek?'No saved weeks yet.':isSuperset?'No saved supersets yet.':'No saved sessions yet. Save a session from Schedule.'}));
   items().forEach(function(item,index){
     var card=savedWorkoutTile(item),body=h('div',{class:'saved-workout-body'});
     card.appendChild(body);root.appendChild(card);
@@ -4536,12 +4536,12 @@ function viewPlan(){
   }
   function hasPlannedWorkout(day){var plan=planFor(day);return plan.ex.length>0||plan.cardioMinutes>0;}
   fileMenu('LOAD',[
-    ['Load Day',savedPlans().length,function(){loadSavedPlan(planDay);}],
+    ['Load Session',savedPlans().length,function(){loadSavedPlan(planDay);}],
     ['Load Week',savedWeeks().length,loadWeek]
   ]);
   fileActions.appendChild(clearButton);
   fileMenu('SAVE',[
-    ['Save Day',hasPlannedWorkout(planDay),function(){editSavedPlan(null,planFor(planDay));}],
+    ['Save Session',hasPlannedWorkout(planDay),function(){editSavedPlan(null,planFor(planDay));}],
     ['Save Week',DAYS.some(hasPlannedWorkout),function(){saveWeek(currentWeek());}]
   ]);
   root.appendChild(fileActions);
