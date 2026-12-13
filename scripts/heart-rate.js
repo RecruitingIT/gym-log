@@ -39,76 +39,64 @@ const GymHeartRate = (() => {
     return peak;
   }
 
-  function workout(exercises, cardios, setSeconds) {
-    const groups = new Map(), supersets = new Map(), events = [];
-    function group(id, name, kind) {
-      if (!groups.has(id)) groups.set(id, {id, name, kind, sets: []});
-      return groups.get(id);
+  function workout(exercises, cardios) {
+    const groups=[], supersets=new Map();
+    const validRest=v=>v!=null&&Number.isFinite(+v)&&+v>=0;
+    const startAfter=(prev)=>prev&&prev.to&&validRest(prev.restAfterMs)?prev.to+Number(prev.restAfterMs):0;
+    const makeSet=(target,item,end,start,effortAt,restAfterMs)=>{
+      const entry={from:start>0&&start<end?start:0,to:end,effortAt,rating:item.e,index:target.sets.length+1,restAfterMs};
+      target.sets.push(entry);return entry;
+    };
+    for(const [i,c] of cardios.entries()){
+      const tap=timestamp(c.effortAt),end=tap||timestamp(c.completedAt)||timestamp(c.loggedAt);
+      const target={id:'cardio:'+i,name:c.name,kind:'Cardio',sets:[]};
+      makeSet(target,c,end,timestamp(c.startedAt)||(Number(c.min)>0?end-Number(c.min)*60000:0),tap,null);
+      groups.push(target);
     }
-    function interval(target, item, end, duration, effortAt, start = 0) {
-      const from = start && start < end ? start : end - duration * 1000;
-      const set = {from, to: end, effortAt, rating: item.e, index: target.sets.length+1};
-      target.sets.push(set);
-      if (end && from > 0 && from < end) events.push(set);
-      return set;
-    }
-    for (const c of cardios) {
-      const at = timestamp(c.effortAt);
-      const end = at || timestamp(c.completedAt) || timestamp(c.loggedAt);
-      const target = group('cardio:'+c.name, c.name, 'Cardio');
-      interval(target, c, end, Number(c.min)*60 || setSeconds, at, timestamp(c.startedAt));
-    }
-    for (const ex of exercises) {
-      const sets = (ex.sets || []).filter(s => s.ok !== false && (s.w || s.r));
-      if (!sets.length) continue;
-      const id = ex.supersetId;
-      if (id && !supersets.has(id)) {
-        const name = 'Superset '+(supersets.size+1);
-        supersets.set(id, {target: group('superset:'+id, name, 'Superset'), rounds: new Map()});
-      }
-      const ss = supersets.get(id);
-      const target = group(JSON.stringify([id || '', ex.name]), ex.name, ss ? ss.target.name : 'Weights');
-      for (const [i, s] of sets.entries()) {
-        const tap = timestamp(s.effortAt), complete = timestamp(s.completedAt);
-        const end = ss ? complete || tap : tap || complete;
-        const duration = /\bplank\b/i.test(ex.name) && Number(s.r)>0 ? Number(s.r) : setSeconds;
-        const entry = interval(target, s, end, duration, ss ? 0 : tap);
-        if (!ss) continue;
-        const round = s.supersetRound || i+1;
-        if (!ss.rounds.has(round)) ss.rounds.set(round, []);
-        ss.rounds.get(round).push({entry, tap, duration});
-      }
-    }
-    for (const {target, rounds} of supersets.values()) {
-      for (const members of rounds.values()) {
-        const timed = members.map(m=>m.entry).filter(s=>s.to);
-        const times = [...new Set(members.map(m=>m.tap).filter(Boolean))];
-        const lastTap = Math.max(0, ...times);
-        const end = Math.max(lastTap, ...timed.map(s => s.to));
-        const start = timed.length ? Math.min(...timed.map(s => s.from)) : 0;
-        // Earlier versions assigned a shared tap to every row. For those sets,
-        // preserve the original rep times on individual exercise graphs.
-        const shared = times.length===1 && members.every(m=>m.tap===lastTap);
-        if (!shared) {
-          for (const {entry,tap,duration} of members) {
-            if (!tap) continue;
-            entry.effortAt=tap;
-            entry.from=tap-duration*1000;
-            entry.to=tap;
-          }
+    for(const [i,ex] of exercises.entries()){
+      const sets=(ex.sets||[]).filter(s=>s.ok!==false&&(s.w||s.r));
+      if(!sets.length)continue;
+      if(ex.supersetId){
+        let ss=supersets.get(ex.supersetId);
+        if(!ss){
+          const target={id:'superset:'+ex.supersetId,name:'Superset '+(supersets.size+1),kind:'Superset',members:[],sets:[]};
+          ss={target,rounds:new Map(),start:timestamp(ex.startedAt)};
+          supersets.set(ex.supersetId,ss);groups.push(target);
         }
-        const whole = interval(target, {e:shared?members[0].entry.rating:0}, end, setSeconds, lastTap, start);
-        whole.effortTimes = times;
+        if(!ss.target.members.includes(ex.name))ss.target.members.push(ex.name);
+        if(!ss.start)ss.start=timestamp(ex.startedAt);
+        for(const [j,s] of sets.entries()){
+          const round=s.supersetRound||j+1;
+          if(!ss.rounds.has(round))ss.rounds.set(round,[]);
+          ss.rounds.get(round).push(s);
+        }
+        continue;
+      }
+      const target={id:'weights:'+i,name:ex.name,kind:'Weights',round:ex.round||1,sets:[]};
+      for(const s of sets){
+        const tap=timestamp(s.effortAt),end=tap||timestamp(s.completedAt);
+        const prev=target.sets.at(-1);
+        makeSet(target,s,end,prev?startAfter(prev):timestamp(ex.startedAt),tap,s.restAfterMs);
+      }
+      groups.push(target);
+    }
+    for(const {target,rounds,start} of supersets.values()){
+      for(const [,members] of [...rounds].sort((a,b)=>a[0]-b[0])){
+        const times=[...new Set(members.map(s=>timestamp(s.effortAt)).filter(Boolean))];
+        const lastTap=Math.max(0,...times),end=lastTap||Math.max(0,...members.map(s=>timestamp(s.completedAt)));
+        const prev=target.sets.at(-1);
+        const row=makeSet(target,members[0],end,prev?startAfter(prev):start,lastTap,members.find(s=>validRest(s.restAfterMs))?.restAfterMs);
+        row.effortTimes=times;
       }
     }
-    const from = events.length ? Math.min(...events.map(s => s.from)) : 0;
-    const to = events.length ? Math.max(...events.map(s => s.to)) : 0;
-    return {from, to, groups: Array.from(groups.values())};
+    const events=groups.flatMap(g=>g.sets).filter(s=>s.to);
+    const from=events.length?Math.min(...events.map(s=>s.from||s.to)):0;
+    const to=events.length?Math.max(...events.map(s=>s.to)):0;
+    return {from,to,groups};
   }
 
   function series(workout, group, samples) {
-    const windows = group ? group.sets.filter(s => s.to && s.from > 0 && s.from < s.to)
-      .sort((a,b) => a.from-b.from) : workout.from ? [workout] : [];
+    const windows = group ? group.sets.filter(s=>s.to).map(s=>({...s,from:s.from||s.to})).sort((a,b)=>a.from-b.from) : workout.from ? [workout] : [];
     if (!windows.length) return null;
     const from = windows[0].from, to = Math.max(...windows.map(s => s.to));
     // Include every reading from the first set start to the final set end.
@@ -121,8 +109,12 @@ const GymHeartRate = (() => {
       points.push({...sample, elapsed: sample.at - from, move: !last || sample.at-last > 90000});
       last = sample.at;
     }
-    const bands = group ? windows.map(range=>({from:range.from-from,to:range.to-from})) : [];
-    return {from, to, points, bands};
+    const bands = group&&group.kind!=='Cardio'?windows.filter(r=>r.to>r.from).map(r=>({from:r.from-from,to:r.to-from})): [];
+    const exercises=group?undefined:workout.groups.flatMap(g=>{
+      const timed=g.sets.filter(s=>s.from&&s.to>s.from);
+      return timed.length?[{from:Math.min(...timed.map(s=>s.from))-from,to:Math.max(...g.sets.map(s=>s.to))-from,name:g.name+(g.kind==='Weights'?' - Round '+g.round:'')}]:[];
+    }).sort((a,b)=>a.from-b.from);
+    return {from, to, points, bands, exercises};
   }
   return {tolerance, readings, atEffort, peakAtEfforts, workout, series};
 })();
