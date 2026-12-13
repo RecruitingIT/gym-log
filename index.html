@@ -5151,7 +5151,7 @@ function fitnessChart(lines){
     if(!series?.points.length)return;
     const color=index?'var(--trace-b)':'var(--acc)',points=series.points;
     const path=points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' ');
-    graph.append(svg('path',{d:path,fill:'none',stroke:color,'stroke-width':index?2.4:2.7,'stroke-linecap':'round',
+    graph.append(svg('path',{d:path,fill:'none',stroke:color,'stroke-width':index?1.2:1.4,'stroke-linecap':'round',
       'stroke-linejoin':'round','stroke-dasharray':index?'5 5':'none'}));
     points.forEach((p,i)=>{
       if(points.length<22||p.move||i===points.length-1||points[i+1].move){
