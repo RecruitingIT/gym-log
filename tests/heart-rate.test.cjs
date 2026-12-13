@@ -22,17 +22,20 @@ test('keep only nearby real samples and use the higher BPM for equal distances',
   assert.equal(atEffort([],t),null);
 });
 
-test('session covers rests but the selected exercise includes its own sets only',()=>{
+test('selected exercise includes rests and highlights its own set intervals',()=>{
   const w=workout([{name:'Curl',sets:[set(t)]},{name:'Press',sets:[set(t+60000)]},
     {name:'Curl',sets:[set(t+120000),set(t+180000,{ok:false})]}],[],45);
   const samples=readings([reading(120,140),reading(-20,145),reading(60,165),reading(10,134),reading(0,150)]);
   assert.equal(w.groups.length,2);
   assert.equal(w.to,t+120000);
   assert.equal(series(w,null,samples).points.length,5);
-  const points=series(w,w.groups[0],samples).points;
-  assert.deepEqual(points.map(p=>p.bpm),[145,150,140]);
-  assert.deepEqual(points.map(p=>p.move),[true,false,true]);
-  assert.deepEqual(points.map(p=>p.elapsed),[25000,45000,165000]);
+  const exercise=series(w,w.groups[0],samples);
+  const points=exercise.points;
+  assert.deepEqual(points.map(p=>p.bpm),[145,150,134,165,140]);
+  assert.deepEqual(points.map(p=>p.move),[true,false,false,false,false]);
+  assert.deepEqual(points.map(p=>p.elapsed),[25000,45000,55000,105000,165000]);
+  assert.deepEqual(exercise.bands,[{from:0,to:45000},{from:120000,to:165000}]);
+  assert.deepEqual(series(w,null,samples).bands,[]);
 });
 
 test('legacy superset shares one tap but individual exercises keep separate rep times',()=>{
@@ -78,4 +81,13 @@ test('each superset exercise retains its rating and tap, even when rated out of 
   const peak=peakAtEfforts(samples,round.sets[0].effortTimes);
   assert.deepEqual(peak,{...reading(2,160),delta:400,effortAt:t+2400});
   assert.equal(peakAtEfforts(samples,[t+50000,undefined]),null);
+});
+
+test('overlapping sets do not duplicate readings and genuine sensor gaps remain',()=>{
+  const w=workout([{name:'Curl',sets:[set(t),set(t+20000),set(t+180000)]}],[],45);
+  const samples=readings([reading(-46,80),reading(-10,115),reading(0,120),reading(10,130),reading(180,140),reading(181,90)]);
+  const trace=series(w,w.groups[0],samples);
+  assert.deepEqual(trace.points.map(p=>p.bpm),[115,120,130,140]);
+  assert.deepEqual(trace.points.map(p=>p.move),[true,false,false,true]);
+  assert.deepEqual(trace.bands,[{from:0,to:45000},{from:20000,to:65000},{from:180000,to:225000}]);
 });

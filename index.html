@@ -1087,8 +1087,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-file-menu.opens-up .schedule-file-choices{top:auto;bottom:calc(100% + 5px);transform-origin:bottom}
 .schedule-file-choices>.btn{width:100%;white-space:normal}
 #app .history-session-list-heading{text-shadow:none}
-.history-round-top{position:relative}
-.history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:0;border-top:2px dotted var(--acc);opacity:.85;pointer-events:none}
+.history-round-divider{grid-column:1/-1;height:2px;background:var(--acc);opacity:.85;pointer-events:none}
 #app .schedule-page .schedule-workout:has(+.schedule-file-actions){margin-bottom:0}
 .schedule-page .schedule-file-actions{margin-top:-1px}
 .schedule-page .schedule-file-actions>.schedule-file-menu{margin-top:6px}
@@ -1278,7 +1277,6 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .ca
 .history-exercise-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:600;color:var(--acc)}
 .history-exercise-title>span:first-child{min-width:0;overflow-wrap:anywhere}
 .history-set-grid{--history-gap:clamp(4px,2vw,10px);grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr) minmax(2.75em,.8fr) 2.45em;column-gap:var(--history-gap)}
-.history-set-grid>.history-round-top:not(:nth-child(5n))::before{inset-inline-end:calc(-1 * var(--history-gap))}
 .history-bpm{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .history-bpm-heading{font-size:calc(14px + var(--text-increase,0px))}
 .history-superset-grid tfoot .history-bpm{text-align:center;padding-inline:3px}
@@ -5046,12 +5044,13 @@ function viewHistory(){
         const heading=h('div',{class:'history-exercise-title'},[h('span',{text:label}),h('span',{class:'history-bpm-heading',text:'BPM'})]);
         const grid=h('div',{class:'history-set-grid small'});
         ss.forEach(function(entry,index){
-          const x=entry.set,divider=entry.roundStart&&index?' history-round-top':'';
+          const x=entry.set;
+          if(entry.roundStart&&index)grid.append(h('div',{class:'history-round-divider','aria-hidden':'true'}));
           const timed=/\bplank\b/i.test(name),body=optionalCoreWeight(name)&&(!x.w||Number(x.w)===0);
           const w=timed||body?'':(Number(x.w)<0?'Assisted '+Math.abs(Number(conv(x.w,s.unit||'kg',u))):conv(x.w,s.unit||'kg',u)||'?')+weightUnit(name,u);
-          grid.append(h('span',{class:'history-set-number'+divider,text:(index+1)+'.'}),
-            h('span',{class:'history-set-load'+divider,text:w}),h('span',{class:divider,text:(x.r||'?')+' '+repUnit(name)}),
-            h('span',{class:divider,text:x.e?EFF[x.e]||'':''}),bpmCell('span',x.effortAt,divider));
+          grid.append(h('span',{class:'history-set-number',text:(index+1)+'.'}),
+            h('span',{class:'history-set-load',text:w}),h('span',{text:(x.r||'?')+' '+repUnit(name)}),
+            h('span',{text:x.e?EFF[x.e]||'':''}),bpmCell('span',x.effortAt));
         });
         return h('div',{style:'margin-top:8px'},[heading,grid]);
       }
@@ -5163,7 +5162,17 @@ function fitnessChart(lines){
   const cursor=svg('g',{visibility:'hidden'});
   const guide=svg('line',{y1:10,y2:136,stroke:'currentColor',opacity:.6,'stroke-dasharray':'3 3'});
   cursor.append(guide);
-  const markers=[],traces=[];
+  const markers=[],traces=[],bands=[];
+  const bandLayer=svg('g',{'aria-hidden':'true','pointer-events':'none'});
+  plot.append(bandLayer);
+  lines.forEach(({series},index)=>{
+    if(!series)return;
+    const color=index?'var(--trace-b)':'var(--acc)';
+    for(const range of series.bands||[]){
+      const rect=svg('rect',{y:16,height:120,fill:color,opacity:.13});
+      bandLayer.append(rect);bands.push({rect,range});
+    }
+  });
   lines.forEach(({series},index)=>{
     if(!series?.points.length)return;
     const color=index?'var(--trace-b)':'var(--acc)',points=series.points;
@@ -5191,6 +5200,11 @@ function fitnessChart(lines){
     for(let i=0;i<=ticks;i++){
       const elapsed=viewStart+i*viewSpan/ticks;
       timeAxis.append(svg('text',{...axis,x:36+291*i/ticks,y:155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
+    }
+    for(const {rect,range} of bands){
+      const start=Math.max(viewStart,range.from),end=Math.min(viewStart+viewSpan,range.to);
+      rect.setAttribute('visibility',end>start?'visible':'hidden');
+      rect.setAttribute('x',x(start));rect.setAttribute('width',Math.max(0,x(end)-x(start)));
     }
     for(const {path,points,dots} of traces){
       path.setAttribute('d',points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' '));
@@ -6042,7 +6056,7 @@ function viewSettings(){
     var timing=h('div',{class:'card data-tile',style:'margin-top:14px'});
     var duration=h('input',{type:'number',min:1,max:900,step:1,value:fitnessSeconds(),'aria-label':'Estimated set length in seconds'});
     duration.addEventListener('change',function(){if(!duration.value||!duration.checkValidity()){duration.reportValidity();duration.value=fitnessSeconds();return;}lsSet('fitness-seconds',String(Number(duration.value)));});
-    timing.append(h('h2',{class:'ex-n settings-tile-title',text:'Set Timing'}),fld('Estimated set length (seconds)',duration,'Gym Log counts back from Effort or the recorded finish time. Cardio uses its own duration. Gaps in the exercise graph exclude time between sets.'));
+    timing.append(h('h2',{class:'ex-n settings-tile-title',text:'Set Timing'}),fld('Estimated set length (seconds)',duration,'Gym Log counts back from Effort or the recorded finish time. Cardio uses its own duration. Shaded bands show estimated set times; readings between sets are included.'));
     root.appendChild(timing);
     card=h('div',{class:'card data-tile',style:'margin-top:14px'});
     var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});

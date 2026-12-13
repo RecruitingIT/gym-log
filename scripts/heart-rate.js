@@ -111,18 +111,18 @@ const GymHeartRate = (() => {
       .sort((a,b) => a.from-b.from) : workout.from ? [workout] : [];
     if (!windows.length) return null;
     const from = windows[0].from, to = Math.max(...windows.map(s => s.to));
-    // Leave rests between sets and long gaps in sensor coverage blank.
+    // Include every reading from the first set start to the final set end.
+    // Keep genuine gaps in sensor coverage; use bands rather than breaks for rests.
     const points = [];
-    let cursor = 0, last = 0;
-    for (const range of windows) {
-      while (cursor < samples.length && samples[cursor].at < range.from) cursor++;
-      while (cursor < samples.length && samples[cursor].at <= range.to) {
-        const sample = samples[cursor++];
-        points.push({...sample, elapsed: sample.at - from, move: last < range.from || sample.at-last > 90000});
-        last = sample.at;
-      }
+    let last = 0;
+    for (const sample of samples) {
+      if (sample.at < from) continue;
+      if (sample.at > to) break;
+      points.push({...sample, elapsed: sample.at - from, move: !last || sample.at-last > 90000});
+      last = sample.at;
     }
-    return {from, to, points};
+    const bands = group ? windows.map(range=>({from:range.from-from,to:range.to-from})) : [];
+    return {from, to, points, bands};
   }
   return {tolerance, readings, atEffort, peakAtEfforts, workout, series};
 })();
