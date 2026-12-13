@@ -653,6 +653,9 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .workout-exercise{position:relative}
 
 .login-pin::placeholder{font-size:calc(16px + var(--text-increase, 0px));letter-spacing:0;}
+.login-pin-row{display:flex;align-items:center;gap:12px;width:100%}
+.login-pin-row .login-pin{flex:none}
+.login-pin-row .note{flex:1;min-width:0;margin:0;line-height:1.18;text-align:left;overflow-wrap:anywhere}
 .settings-train .card,.settings-data .card,.settings-train .fld>label,.settings-train .note,.settings-data .note{color:#fff}
 .settings-data .data-tile .data-tile-actions .btn{font-size:calc(16px + var(--text-increase, 0px));padding:11px 10px;min-height:0;line-height:normal;border-width:1px}
 .schedule-reset-actions .btn.schedule-reset{padding:15px 8px;font-size:20px;line-height:normal;border:0;border-radius:12px;background:var(--appearance-accent-soft,#C18B50);color:var(--appearance-ink,#19365D);min-height:0}
@@ -1823,18 +1826,22 @@ function pinMatchRow(p,q){
 function loginBridge(){return window.Capacitor?.Plugins?.GymLogin;}
 async function forgetBiometrics(email){
   const api=loginBridge();
-  if(api && (await api.status()).email===email.toLowerCase())await api.disable();
+  if(!api)return;
+  email=email.toLowerCase();
+  const state=await api.status({email});
+  if(state.email===email||state.setupEmail===email)await api.disable();
 }
-async function offerBiometrics(email,pin,{firstLogin=false}={}){
+async function offerBiometrics(email,pin,{firstLogin=false,restore=false}={}){
   const api=loginBridge();
   if(!api)return;
   try{
     if(!firstLogin)await forgetBiometrics(email);
     const state=await api.status();
     if(!state.available||cloud.user?.email!==email||(firstLogin&&state.email))return;
-    if(confirm('Use biometrics to sign in on this phone? Anyone enrolled on this phone can sign in. You can turn this off in Account.')){
+    const question=restore?'Re-enable biometric login on this phone?':'Use biometrics to sign in on this phone?';
+    if(confirm(question+' Anyone enrolled on this phone can sign in. You can turn this off in Account.')){
       await api.unlock({email:email.toLowerCase(),pin});
-    }
+    }else if(restore)await forgetBiometrics(email);
   }catch(e){alert('Biometrics were not enabled. You can still use your PIN.');}
 }
 async function biometricPanel(card){
@@ -1866,26 +1873,26 @@ async function biometricPanel(card){
     box.append(button,msg);
   }catch(e){box.textContent='Biometric login unavailable.';}
 }
-async function signInWithPin(email,password,{manual=false}={}){
+async function signInWithPin(email,password,{manual=false,restore=false}={}){
   const result=await sb.auth.signInWithPassword({email,password});
   if(result.error)throw result.error;
   const user=result.data.user;
-  const firstLogin=manual&&!knownEmail(user.email);
+  const offerSetup=manual&&(restore||!knownEmail(user.email));
   knownEmail(user.email,true);
   cloud.step='email';cloud.msg='';
   await cloudStart(user);
-  if(firstLogin)await offerBiometrics(user.email,password,{firstLogin:true});
+  if(offerSetup)await offerBiometrics(user.email,password,{firstLogin:true,restore});
   applyScheme();tab='home';homeLoginGlow=true;render();window.scrollTo(0,0);
 }
-async function biometricButton(group,{pin,submit,magic,autoPrompt}){
+async function biometricButton(group,{pin,submit,magic,autoPrompt,onRestore}){
   const api=loginBridge(),email=cloud.email.toLowerCase();
   if(!api||!email)return;
   const current=()=>group.isConnected&&!cloud.user&&cloud.step==='pin'&&!cloud.recovery&&cloud.email.toLowerCase()===email;
   try{
-    const state=await api.status();
+    const state=await api.status({email});
     if(!current()||!state.available)return;
     if(state.setupEmail===email){
-      group.prepend(h('div',{class:'note',text:'Use your PIN to sign in. You can enable biometrics again in Account.'}));
+      onRestore();
       return;
     }
     if(state.email!==email)return;
@@ -2051,11 +2058,13 @@ function cloudCard(card){
       enter.style.display='none';
       var pinGroup=h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
       pin.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
-      pinGroup.appendChild(pin);card.appendChild(pinGroup);
+      const pinRow=h('div',{class:'login-pin-row'},[pin]);
+      pinGroup.appendChild(pinRow);card.appendChild(pinGroup);
+      let restore=false;
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;
-        try{await signInWithPin(cloud.email,pin.value,{manual:true});}
+        try{await signInWithPin(cloud.email,pin.value,{manual:true,restore});}
         catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';render();}
       }});pinGroup.appendChild(pb);
       pin.addEventListener('keydown',function(e){
@@ -2068,7 +2077,12 @@ function cloudCard(card){
         var confirm=h('button',{class:'btn pri',text:'Send me a code',onclick:async function(){d.close();if(magic.disabled)return;var email=cloud.email;magic.disabled=true;pb.disabled=true;magic.textContent='Sending code…';cloud.msg='';try{var r=await sb.auth.signInWithOtp({email:email,options:{shouldCreateUser:false}});if(r.error)throw r.error;if(cloud.email!==email||cloud.step!=='pin')return;cloud.sentEmail=email;cloud.recovery=true;cloud.step='code';cloud.msg='';}catch(e){if(cloud.email!==email||cloud.step!=='pin')return;cloud.msg='Could not send the code. Check your email and try again.';}finally{magic.disabled=false;pb.disabled=false;magic.textContent='Sign in with magic code instead';}render();}});
         d.appendChild(h('div',{class:'ex-n',text:'Sign in with magic code?'}));d.appendChild(h('div',{class:'row',style:'margin-top:20px;justify-content:center;gap:12px;flex-wrap:wrap'},[confirm,cancel]));d.addEventListener('close',function(){d.remove();});document.body.appendChild(d);d.showModal();
       }});pinGroup.appendChild(magic);
-      biometricButton(pinGroup,{pin,submit:pb,magic,autoPrompt});
+      biometricButton(pinGroup,{pin,submit:pb,magic,autoPrompt,onRestore(){
+        restore=true;
+        const note=h('span',{id:'biometric-pin-note',class:'note',role:'status',text:'PIN must be used initially to re-enable biometric login.'});
+        pinRow.appendChild(note);
+        pin.setAttribute('aria-describedby',note.id);
+      }});
     }
     if(cloud.step==='profile'||cloud.step==='recovery'||cloud.step==='code'){
       var section=h('div',{class:'registration-fields registration-tile',style:'margin-top:12px'});
