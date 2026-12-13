@@ -1751,6 +1751,71 @@ function pinMatchRow(p,q){
   [p,q].forEach(function(field){field.addEventListener('input',check);field.addEventListener('change',check);});
   return h('div',{style:'display:flex;align-items:center;gap:10px'},[q,warning]);
 }
+function loginBridge(){return window.Capacitor?.Plugins?.GymLogin;}
+async function forgetBiometrics(email){
+  const api=loginBridge();
+  if(api && (await api.status()).email===email.toLowerCase())await api.disable();
+}
+async function offerBiometrics(email,pin){
+  const api=loginBridge();
+  if(!api)return;
+  try{
+    await forgetBiometrics(email);
+    if(!(await api.status()).available||cloud.user?.email!==email)return;
+    if(confirm('Use biometrics to sign in on this phone? Anyone enrolled on this phone can sign in. You can turn this off in Account.')){
+      await api.unlock({email:email.toLowerCase(),pin});
+    }
+  }catch(e){alert('Biometrics were not enabled. You can still use your PIN.');}
+}
+async function biometricPanel(card){
+  const api=loginBridge(),email=cloud.user.email.toLowerCase();
+  if(!api)return;
+  const box=h('div',{style:'margin-top:16px'});
+  card.appendChild(box);
+  try{
+    const state=await api.status(),enabled=state.email===email;
+    box.append(h('div',{class:'ex-n',text:'Biometric login'}),h('p',{class:'note',text:enabled?'Enabled on this phone.':state.available?'Enter your current PIN to enable biometrics. Anyone enrolled on this phone can sign in.'+(state.email?' This replaces the previous biometric login.':''):'Set up a strong biometric on Android 11 or later to use this feature.'}));
+    if(!enabled&&!state.available)return;
+    const pin=pinInput('Current PIN'),msg=h('div',{class:'note'});
+    if(!enabled)box.append(pin);
+    const button=h('button',{class:'btn',style:'margin-top:8px',text:enabled?'Turn off biometrics':'Enable biometrics',onclick:async function(){
+      button.disabled=true;
+      try{
+        if(enabled)await forgetBiometrics(email);
+        else{
+          const password=pin.value;
+          pin.value='';
+          if(!/^\d{6}$/.test(password))throw Error();
+          const result=await sb.auth.signInWithPassword({email,password});
+          if(result.error||cloud.user?.email.toLowerCase()!==email||result.data.user.id!==cloud.user.id)throw Error();
+          await api.unlock({email,pin:password});
+        }
+        render();
+      }catch(e){button.disabled=false;msg.textContent='No change made. Check your PIN and try again.';}
+    }});
+    box.append(button,msg);
+  }catch(e){box.textContent='Biometric login unavailable.';}
+}
+async function biometricButton(group){
+  const api=loginBridge(),email=cloud.email.toLowerCase();
+  if(!api)return;
+  try{
+    const state=await api.status();
+    if(!state.available||state.email!==email)return;
+    const button=h('button',{class:'btn',text:'Sign in with biometrics',onclick:async function(){
+      button.disabled=true;
+      try{
+        const credential=await api.unlock({email});
+        if(!group.isConnected||cloud.user||cloud.email.toLowerCase()!==email)return;
+        const result=await sb.auth.signInWithPassword({email,password:credential.pin});
+        if(result.error)throw result.error;
+        knownEmail(result.data.user.email,true);cloud.step='email';cloud.msg='';
+        await cloudStart(result.data.user);applyScheme();tab='home';homeLoginGlow=true;render();window.scrollTo(0,0);
+      }catch(e){button.disabled=false;button.textContent='Try biometrics again or use PIN';}
+    }});
+    group.prepend(button);
+  }catch(e){}
+}
 function pinSetup(card){
   var p=pinInput('Create six-digit PIN'),q=pinInput('Confirm PIN');
   card.appendChild(h('div',{class:'ex-n',text:'Create your Gym Log PIN'}));
@@ -1760,7 +1825,7 @@ function pinSetup(card){
     if(/^[0-9]{6}$/.test(p.value)&&/^[0-9]{6}$/.test(q.value)&&p.value!==q.value){q.focus();return;}
     if(!/^[0-9]{6}$/.test(p.value)||p.value!==q.value||/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){cloud.msg='Choose a matching six-digit PIN that is not easily guessed.';render();return;}
     b.disabled=true;
-    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';tab='home';homeLoginGlow=true;}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();if(tab==='home')window.scrollTo(0,0);
+    try{var r=await sb.auth.updateUser({password:p.value,data:{gym_log_pin_set:true}});if(r.error){if(r.error.code!=='same_password')throw r.error;var uid=cloud.user.id;var verified=await sb.auth.signInWithPassword({email:cloud.user.email,password:p.value});if(verified.error||verified.data.user?.id!==uid)throw Error('PIN verification failed');r=await sb.auth.updateUser({data:{gym_log_pin_set:true}});if(r.error)throw r.error;}cloud.user=r.data.user;knownEmail(cloud.user.email,true);cloud.step='email';cloud.msg='PIN saved.';await offerBiometrics(cloud.user.email,p.value);tab='home';homeLoginGlow=true;}catch(e){cloud.msg='Could not save PIN. Please try again.';}render();if(tab==='home')window.scrollTo(0,0);
   }});bindPinSave(b,p,q);card.appendChild(b);
 }
 function deleteAccountPanel(card){
@@ -1788,6 +1853,7 @@ function deleteAccountPanel(card){
         status.textContent='Deleting account and data…';attempted=true;
         var response=await sb.functions.invoke('delete-account',{body:{confirmation:'DELETE'},headers:{Authorization:'Bearer '+auth.data.session.access_token}});
         if(response.error||response.data?.success!==true)throw new Error('Deletion could not be confirmed.');
+        await forgetBiometrics(email).catch(()=>{});
         clearTimeout(timers.settings);
         try{
           Object.keys(localStorage).filter(function(k){return k.indexOf('gym-profile:'+uid+':')===0;}).forEach(function(k){localStorage.removeItem(k);});
@@ -1838,7 +1904,7 @@ function changePinPanel(card){
       if(/^(.)\1{5}$/.test(p.value)||['123456','654321','012345','123123','121212'].includes(p.value)){error('This PIN is too easy to guess. Please choose a more secure six-digit PIN.');return;}
       if(p.value!==q.value){if(!/^[0-9]{6}$/.test(q.value))error('Confirm your six-digit PIN.');else{error('');q.focus();}return;}
       save.disabled=true;cancel.disabled=true;msg.textContent='';
-      try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
+      try{if(cloud.user?.id!==uid)throw Error('Account changed');var a=await sb.auth.signInWithPassword({email:cloud.user.email,password:old.value});if(a.error||a.data.user?.id!==uid)throw Error('PIN verification failed');var b=await sb.auth.updateUser({password:p.value});if(b.error)throw b.error;cloud.user=b.data.user;pinUpdatedFor=uid;await offerBiometrics(cloud.user.email,p.value);cloud.msg='';render();}catch(e){error('Could not change PIN. Check your current PIN and try again.');save.disabled=false;cancel.disabled=false;}
     }});
     [[old,'Current PIN'],[p,'New PIN (6 Digits)'],[q,'Confirm new PIN (6 Digits)']].forEach(function(pair){var field=pair[0];field.setAttribute('aria-label',pair[1]);field.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin-top:5px';box.appendChild(h('label',{style:'display:block;margin:12px 0',class:'note'},[pair[1],field===q?pinMatchRow(p,q):field]));});
     bindPinSave(save,p,q,old);
@@ -1854,7 +1920,7 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'note'},[h('span',{text:'Signed in as '}),h('span',{style:'color:#ff922b',text:cloud.user.email||''}),h('span',{text:'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')})]));
     card.appendChild(h('div',{class:'ex-n',style:'margin-top:20px;color:#fff',text:'Access'}));
     if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
-    changePinPanel(card);
+    changePinPanel(card);biometricPanel(card);
     if(cloud.msg&&cloud.msg!=='Signed in.')card.appendChild(msg);
     deleteAccountPanel(card);
     return;
@@ -1889,7 +1955,7 @@ function cloudCard(card){
       var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();tab='home';homeLoginGlow=true;}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();if(tab==='home')window.scrollTo(0,0);
-      }});pinGroup.appendChild(pb);
+      }});pinGroup.appendChild(pb);biometricButton(pinGroup);
       var magic=h('button',{class:'btn',text:'Sign in with magic code instead',onclick:function(){
         if(magic.disabled)return;
         var d=h('dialog',{style:'width:min(90vw,360px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
@@ -2208,7 +2274,7 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
         spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
         function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');}
         function escape(e){if(e.key==='Escape')close();}
-        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,text:label,'aria-pressed':String(c.e===rating),onclick:function(){c.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();saveSession(key);checkCardio();}}));});
+        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,text:label,'aria-pressed':String(c.e===rating),onclick:function(){if(!c.loggedAt)c.effortAt??=Date.now();c.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();saveSession(key);checkCardio();}}));});
         overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');document.addEventListener('keydown',escape);window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
       }});
       if(needsSelection){cc.appendChild(h('div',{class:'crow'},[cardioTrigger]));return;}
@@ -2585,7 +2651,7 @@ function exCard(root,ses,key,tk,u,day,ex){
       startRest();
       return true;
     }
-    var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear set '+(ex.sets.indexOf(x)+1)+'?'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();if(x!==firstPending()||x.ok!==false)return;x.w='';x.r='';x.e=0;saveSession(key);render();}}),h('button',{class:'btn',text:'No',onclick:close})])]));document.body.appendChild(overlay);}});
+    var clearSetBtn=h('button',{class:'clear-current-set',text:'Clear Set',onclick:function(){var x=firstPending();if(!x)return;var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function close(){overlay.remove();}overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Clear set '+(ex.sets.indexOf(x)+1)+'?'}),h('div',{class:'row'},[h('button',{class:'btn pri',text:'Yes',onclick:function(){close();if(x!==firstPending()||x.ok!==false)return;x.w='';x.r='';x.e=0;delete x.effortAt;saveSession(key);render();}}),h('button',{class:'btn',text:'No',onclick:close})])]));document.body.appendChild(overlay);}});
     function refreshBtns(){
       var current=firstPending();clearSetBtn.hidden=!(current&&(String(current.w??'').trim()!==''||String(current.r??'').trim()!==''||Number(current.e)>0));
       var pd=pending(), en=entered(), any=ex.sets.some(function(x){return x.w||x.r});
@@ -2651,7 +2717,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
         function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');eb.focus({preventScroll:true});}
         function escape(e){if(e.key==='Escape')close();}
-        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label,onclick:function(){if(S.sessions[key]!==ses||ex.sets.indexOf(s)<0){close();render();return;}s.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();if(s.ok===false&&autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}}));});
+        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label,onclick:function(){if(S.sessions[key]!==ses||ex.sets.indexOf(s)<0){close();render();return;}if(!s.completedAt)s.effortAt??=Date.now();s.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();if(s.ok===false&&autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}}));});
         overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');window.addEventListener('resize',close);window.addEventListener('scroll',close,true);spectrum.children[2].focus({preventScroll:true});
       }});
       var rm=h('button',{class:'x',text:'✕',onclick:function(){
@@ -4669,9 +4735,88 @@ function viewHistory(){
   return root;
 }
 
+function fitnessSets(){
+  const rows=[];
+  for(const key of activityHistoryKeys()){
+    const session=S.sessions[key];
+    function add(name,item,seconds){
+      const at=Number(item.effortAt||item.completedAt||item.loggedAt);
+      if(at>0&&item.ok!==false)rows.push({at,name,seconds,rating:EFF[item.e],tap:!!item.effortAt});
+    }
+    for(const ex of session.exercises||[]) (ex.sets||[]).forEach((s,i)=>add(ex.name+(ex.round>1?' · Round '+ex.round:'')+' · Set '+(i+1),s));
+    for(const c of session.cardios||[])add(cardioDisplayName(c.type||CARDIO[0]),c,Number(c.min)*60);
+  }
+  return rows.sort((a,b)=>a.at-b.at);
+}
+function viewFitness(){
+  const root=h('div',{},[h('h1',{text:'Fitness'})]),panel=h('div',{class:'card'}),out=h('div',{class:'stack',style:'margin-top:14px'});
+  const day=h('input',{type:'date',value:todayKey(),max:todayKey()}),time=h('input',{type:'time',step:'1',value:new Date().toTimeString().slice(0,8)}),
+    duration=h('input',{type:'number',min:1,max:900,value:lsGet('fitness-seconds')||45});
+  const rows=fitnessSets(),api=window.Capacitor?.Plugins?.GymHealth;
+  const clock=at=>new Date(at).toTimeString().slice(0,8);
+  let samples=null,version=0;
+  function note(text){return h('div',{class:'note',text});}
+  function section(text){const card=h('div',{class:'card'},[h('div',{class:'ex-n',text})]);out.append(card);return card;}
+  function draw(){
+    out.replaceChildren();
+    if(!samples)return;
+    const target=Date.parse(day.value+'T'+time.value),seconds=Number(duration.value);
+    if(!Number.isInteger(seconds)||seconds<1||seconds>900){out.append(note('Choose a set length from 1 to 900 seconds.'));return;}
+    lsSet('fitness-seconds',String(seconds));
+    const summary=section(samples.length+' heart rate readings');
+    if(!samples.length)summary.append(note('No samples returned. Try another date or check Health Connect sync and permissions.'));
+    else if(Number.isFinite(target)){
+      const near=samples.reduce((a,b)=>Math.abs(a.at-target)<=Math.abs(b.at-target)?a:b);
+      summary.append(note('Closest to '+clock(target)+' · '+near.bpm+' bpm at '+clock(near.at)+' ('+Math.round(Math.abs(near.at-target)/1000)+'s away)'));
+    }
+    function list(parent,items){
+      const details=h('details',{},[h('summary',{style:'color:var(--acc);padding:10px 0',text:'View '+items.length+' readings'})]);
+      details.addEventListener('toggle',()=>{if(details.open&&details.children.length===1)for(const s of items)details.append(note(clock(s.at)+' · '+s.bpm+' bpm'));});
+      parent.append(details);
+    }
+    if(samples.length)list(summary,samples);
+    const sets=section('Workout timeline');
+    sets.append(note('Estimated starts count back from Effort or recorded completion. Only samples inside each interval are included.'));
+    const matches=rows.filter(r=>new Date(r.at).toLocaleDateString('en-CA')===day.value);
+    if(!matches.length)sets.append(note('No timestamped sets in Activity History for this day.'));
+    for(const r of matches){
+      const start=r.at-(r.seconds||seconds)*1000,items=samples.filter(s=>s.at>=start&&s.at<=r.at);
+      const block=h('div',{style:'border-top:1px solid #ffffff24;margin-top:12px;padding-top:12px'},[
+        h('div',{style:'color:var(--acc)',text:r.name+(r.rating?' · '+r.rating:'')}),
+        note(clock(start)+' – '+clock(r.at)+(r.tap?' · Effort':' · Completion'))]);
+      if(!items.length)block.append(note('No reading during this interval'));
+      else{
+        const values=items.map(s=>s.bpm),last=items[items.length-1];
+        block.append(note('Last '+last.bpm+' bpm at '+clock(last.at)+' · Average '+Math.round(values.reduce((a,b)=>a+b,0)/values.length)+' bpm'));
+        list(block,items);
+      }
+      sets.append(block);
+    }
+  }
+  const read=h('button',{class:'btn pri',text:'Read Health Connect',onclick:async function(){
+    const id=++version,start=new Date(day.value+'T00:00:00'),end=new Date(start);
+    end.setDate(end.getDate()+1);
+    if(!day.value||!day.checkValidity()){out.replaceChildren(note('Choose a valid date.'));return;}
+    samples=null;out.replaceChildren(note('Reading heart rate…'));
+    try{
+      const result=await api.readHeartRate({from:+start,to:+end});
+      if(id!==version)return;
+      samples=result.samples.sort((a,b)=>a.at-b.at);draw();
+    }catch(e){if(id===version)out.replaceChildren(note(e.message||'Could not read Health Connect.'));}
+  }});
+  panel.append(h('div',{class:'ex-n',text:'Heart rate'}),note('Reads from Health Connect on this phone only. Heart rate stays out of cloud backups.'));
+  for(const [label,input] of [['Date',day],['Check time',time],['Estimated set length (seconds)',duration]]){
+    input.style.cssText='width:100%;min-width:0;color-scheme:dark;margin-top:4px';
+    panel.append(h('label',{class:'note',style:'display:block;margin:12px 0'},[label,input]));
+  }
+  day.onchange=()=>{version++;samples=null;out.replaceChildren();};
+  time.onchange=duration.onchange=draw;
+  panel.append(api?read:note('Health Connect requires the Android app on Android 14 or later.'));
+  root.append(panel,out);return root;
+}
 function viewPerformance(){
   var root=h('div',{},[h('h1',{text:'Performance'})]), stack=h('div',{class:'stack performance-menu'});
-  [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Achievements','achievements','🏆']].forEach(function(item){
+  [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Achievements','achievements','🏆'],['Fitness','fitness','❤️']].forEach(function(item){
     stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;tab=item[1];render();window.scrollTo(0,0);}},[h('span',{class:'aic','aria-hidden':'true',text:item[2]}),h('span',{class:'alb',text:item[0]})]));
   });
   root.appendChild(stack);return root;
@@ -5336,7 +5481,7 @@ function viewDataDetail(){
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);return root;
 }
 var loginOrigin='settings';
-function backTab(){return ['hist','weightsProgression','achievements'].includes(tab)?'performance':tab==='login'?loginOrigin:tab==='exerciseLibrary'?'settings':tab==='manualPreview'?'plan':tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
+function backTab(){return ['hist','weightsProgression','achievements','fitness'].includes(tab)?'performance':tab==='login'?loginOrigin:tab==='exerciseLibrary'?'settings':tab==='manualPreview'?'plan':tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
 
 // Suppress horizontal browser gestures initiated at either edge.
 var edgeTouch=null;
@@ -5521,7 +5666,7 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):tab==='exerciseLibrary'?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):tab==='exerciseLibrary'?'Settings':['hist','weightsProgression','achievements','fitness'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
     if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();goToParentPage('plan');}}));
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(e){if(e.currentTarget.getAttribute('aria-disabled')==='true'){showScheduleWorkoutTip(e.currentTarget);return;}scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});scheduleWorkoutUnavailable(workoutLink,!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));nav.appendChild(workoutLink);}
     if(tab==='home'){
@@ -5533,7 +5678,7 @@ function render(){
       ]));
     }
     if(tab==='home')homeLoginGlow=false;
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='manualPreview'?viewManualPreview():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='performance'?viewPerformance():tab==='weightsProgression'?viewWeightsProgression():tab==='achievements'?viewAchievements():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='manualPreview'?viewManualPreview():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='fitness'?viewFitness():tab==='performance'?viewPerformance():tab==='weightsProgression'?viewWeightsProgression():tab==='achievements'?viewAchievements():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
     if(tab!=='home'){
       var heading=app.querySelector('h1'), left=app.querySelector('.back');
       if(heading&&left){

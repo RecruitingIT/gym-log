@@ -1,5 +1,6 @@
 {
   "appId": "fit.gymlog.app",
   "appName": "Gym Log",
+  "loggingBehavior": "none",
   "webDir": "native-www"
 }
