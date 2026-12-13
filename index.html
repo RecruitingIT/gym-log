@@ -1318,6 +1318,7 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .ca
 .fitness-stats+.fitness-key{margin-top:8px}
 .fitness-chart .fitness-key,.fitness-caption{font-size:calc(14px + var(--text-increase,0px))}
 .fitness-caption{color:var(--mut);text-align:center}
+.fitness-caption:empty{display:none}
 .fitness-chart .fitness-key{margin-bottom:2px}
 .fitness-chart .trace-b b{color:var(--trace-b)}
 .fitness-details summary{color:var(--acc);padding:6px 0;cursor:pointer}
@@ -5181,8 +5182,7 @@ function fitnessChart(lines){
     cursor.append(dot);markers.push({dot,points,index});
   });
   plot.append(cursor);
-  const hint='Elapsed time (min:sec) · Pinch to zoom · Tap to see readings';
-  const caption=h('div',{class:'fitness-caption','aria-live':'polite',text:hint});
+  const caption=h('div',{class:'fitness-caption','aria-live':'polite'});
   let position=-1;
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
   function redraw(){
@@ -5197,7 +5197,7 @@ function fitnessChart(lines){
       for(const {dot,p} of dots)dot.setAttribute('cx',x(p.elapsed));
     }
     cursor.setAttribute('visibility','hidden');position=-1;
-    caption.textContent=hint;
+    caption.textContent='';
   }
   function setView(start,span){
     viewSpan=clamp(span,minSpan,duration);
@@ -5244,7 +5244,7 @@ function fitnessChart(lines){
       const p=pair();
       pinch={distance:p.distance,span:viewSpan,anchor:viewStart+p.center*viewSpan};
       suppressInspect=true;
-      cursor.setAttribute('visibility','hidden');caption.textContent=hint;
+      cursor.setAttribute('visibility','hidden');caption.textContent='';
     }
   });
   graph.addEventListener('pointermove',e=>{
