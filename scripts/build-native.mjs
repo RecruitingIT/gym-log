@@ -19,13 +19,6 @@ const main = await readFile(activity, 'utf8').catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
 if (main) {
-  const gradle = resolve('android/app/build.gradle');
-  const config = await readFile(gradle, 'utf8');
-  if (!config.includes('com.google.android.gms:play-services-auth-blockstore:')) {
-    const deps = /^dependencies\s*\{/m;
-    if (!deps.test(config)) throw new Error('Cannot add Android Block Store dependency.');
-    await writeFile(gradle, config.replace(deps, "$&\n    implementation 'com.google.android.gms:play-services-auth-blockstore:16.4.0'"));
-  }
   await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/fit/gymlog/app/GymLoginPlugin.java'));
   await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {

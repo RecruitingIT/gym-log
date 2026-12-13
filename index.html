@@ -1794,6 +1794,7 @@ async function init(){
       var sess=(await sb.auth.getSession()).data.session;
       switchProfile(sess&&sess.user?sess.user.id:'guest',true);
       var initialSync=sess&&sess.user?cloudStart(sess.user):null;if(sess&&sess.user){knownEmail(sess.user.email,true);if(!sess.user.user_metadata?.gym_log_pin_set){tab='login';cloud.step='pinSetup';}}
+      if(sess?.user&&cloud.step!=='pinSetup')syncExistingBiometrics(sess.user,true);
       fin();
       if(initialSync&&await initialSync){applyScheme();render();}
       window.addEventListener('online',async function(){if(!cloud.user)return;try{var c=await cloudPull();cloud.state='ok';if(c){applyScheme();render();}}catch(e){cloud.state='err';}});
@@ -1824,6 +1825,47 @@ function pinMatchRow(p,q){
   return h('div',{style:'display:flex;align-items:center;gap:10px'},[q,warning]);
 }
 function loginBridge(){return window.Capacitor?.Plugins?.GymLogin;}
+// null means this account predates the preference, or the server hasn't returned it yet.
+function biometricPreference(data){
+  return typeof data?.biometrics_enabled==='boolean'?data.biometrics_enabled:null;
+}
+async function saveBiometricPreference(user,enabled){
+  if(!user||cloud.user?.id!==user.id)throw Error('Account changed');
+  const {data,error}=await sb.auth.updateUser({data:{biometrics_enabled:enabled}});
+  if(error||data?.user?.id!==user.id||cloud.user?.id!==user.id||
+    biometricPreference(data.user.user_metadata)!==enabled)throw Error('Could not save biometric preference');
+  cloud.user=data.user;
+}
+async function syncExistingBiometrics(user,fromSession=false){
+  const api=loginBridge();
+  if(!api||!user?.email||biometricPreference(user.user_metadata)!==null)return;
+  try{
+    const state=await api.status();
+    if(state.email!==user.email.toLowerCase()||cloud.user?.id!==user.id)return;
+    // Recheck a cached session before migrating a login from a previous APK.
+    if(fromSession){
+      const {data,error}=await sb.auth.getUser();
+      if(error||data?.user?.id!==user.id||cloud.user?.id!==user.id)return;
+      if(biometricPreference(cloud.user.user_metadata)!==null)return;
+      cloud.user=user=data.user;
+    }
+    if(biometricPreference(user.user_metadata)===null)await saveBiometricPreference(user,true);
+  }catch(e){/* Leave the existing login intact and retry on the next signed-in launch. */}
+}
+async function enableBiometrics(user,pin){
+  const api=loginBridge(),email=user.email.toLowerCase();
+  if(cloud.user?.id!==user.id)throw Error('Account changed');
+  await api.unlock({email,pin});
+  try{await saveBiometricPreference(user,true);}
+  catch(e){
+    await forgetBiometrics(email).catch(()=>{});
+    throw e;
+  }
+}
+async function disableBiometrics(user){
+  await saveBiometricPreference(user,false);
+  await forgetBiometrics(user.email);
+}
 async function forgetBiometrics(email){
   const api=loginBridge();
   if(!api)return;
@@ -1832,15 +1874,17 @@ async function forgetBiometrics(email){
   if(state.email===email||state.setupEmail===email)await api.disable();
 }
 async function offerBiometrics(email,pin,{firstLogin=false,restore=false}={}){
-  const api=loginBridge();
+  const api=loginBridge(),user=cloud.user;
   if(!api)return;
   try{
     if(!firstLogin)await forgetBiometrics(email);
     const state=await api.status();
-    if(!state.available||cloud.user?.email!==email||(firstLogin&&state.email))return;
+    if(!state.available||cloud.user?.email!==email||cloud.user?.id!==user?.id)return;
+    if(firstLogin&&state.email&&(!restore||state.email===email.toLowerCase()))return;
     const question=restore?'Re-enable biometric login on this phone?':'Use biometrics to sign in on this phone?';
-    if(confirm(question+' Anyone enrolled on this phone can sign in. You can turn this off in Account.')){
-      await api.unlock({email:email.toLowerCase(),pin});
+    const replace=state.email?' This replaces the previous biometric login on this phone.':'';
+    if(confirm(question+replace+' Anyone enrolled on this phone can sign in. You can turn this off in Account.')){
+      await enableBiometrics(user,pin);
     }else if(restore)await forgetBiometrics(email);
   }catch(e){alert('Biometrics were not enabled. You can still use your PIN.');}
 }
@@ -1850,48 +1894,63 @@ async function biometricPanel(card){
   const box=h('div',{style:'margin-top:16px'});
   card.appendChild(box);
   try{
-    const state=await api.status(),enabled=state.email===email;
+    const state=await api.status(),user=cloud.user;
+    if(!user||user.email.toLowerCase()!==email||!box.isConnected)return;
+    const preference=biometricPreference(user.user_metadata);
+    const enabled=state.email===email&&preference!==false;
     box.append(h('div',{class:'ex-n',text:'Biometric login'}),h('p',{class:'note',text:enabled?'Enabled on this phone.':state.available?'Enter your current PIN to enable biometrics. Anyone enrolled on this phone can sign in.'+(state.email?' This replaces the previous biometric login.':''):'Set up a strong biometric on Android 11 or later to use this feature.'}));
-    if(!enabled&&!state.available)return;
     const pin=pinInput('Current PIN'),msg=h('div',{class:'note'});
-    if(!enabled)box.append(pin);
+    if(!enabled&&state.available)box.append(pin);
     const button=h('button',{class:'btn',style:'margin-top:8px',text:enabled?'Turn off biometrics':'Enable biometrics',onclick:async function(){
       button.disabled=true;
       try{
-        if(enabled)await forgetBiometrics(email);
+        if(enabled)await disableBiometrics(user);
         else{
           const password=pin.value;
           pin.value='';
           if(!/^\d{6}$/.test(password))throw Error();
           const result=await sb.auth.signInWithPassword({email,password});
           if(result.error||cloud.user?.email.toLowerCase()!==email||result.data.user.id!==cloud.user.id)throw Error();
-          await api.unlock({email,pin:password});
+          await enableBiometrics(user,password);
         }
         render();
-      }catch(e){button.disabled=false;msg.textContent='No change made. Check your PIN and try again.';}
+      }catch(e){button.disabled=false;msg.textContent='Could not update biometric login. Check your connection and try again.';}
     }});
-    box.append(button,msg);
+    if(enabled||state.available)box.append(button);
+    if(!enabled&&preference===true){
+      const off=h('button',{class:'btn',style:'margin-top:8px',text:'Turn off biometrics for this account',onclick:async function(){
+        off.disabled=button.disabled=true;
+        try{await disableBiometrics(user);render();}
+        catch(e){off.disabled=button.disabled=false;msg.textContent='Could not update biometric login. Check your connection and try again.';}
+      }});
+      box.append(off);
+    }
+    box.append(msg);
   }catch(e){box.textContent='Biometric login unavailable.';}
 }
 async function signInWithPin(email,password,{manual=false,restore=false}={}){
   const result=await sb.auth.signInWithPassword({email,password});
   if(result.error)throw result.error;
   const user=result.data.user;
-  const offerSetup=manual&&(restore||!knownEmail(user.email));
+  const preference=biometricPreference(user.user_metadata);
+  if(preference===false)restore=false;
+  const offerSetup=manual&&preference!==false&&(restore||!knownEmail(user.email));
   knownEmail(user.email,true);
   cloud.step='email';cloud.msg='';
   await cloudStart(user);
+  if(preference===false)await forgetBiometrics(user.email).catch(()=>{});
+  else await syncExistingBiometrics(user);
   if(offerSetup)await offerBiometrics(user.email,password,{firstLogin:true,restore});
   applyScheme();tab='home';homeLoginGlow=true;render();window.scrollTo(0,0);
 }
 async function biometricButton(group,{pin,submit,magic,autoPrompt,onRestore}){
-  const api=loginBridge(),email=cloud.email.toLowerCase();
-  if(!api||!email)return;
+  const api=loginBridge(),email=cloud.email.toLowerCase(),preference=cloud.biometricPreference;
+  if(!api||!email||preference===false)return;
   const current=()=>group.isConnected&&!cloud.user&&cloud.step==='pin'&&!cloud.recovery&&cloud.email.toLowerCase()===email;
   try{
     const state=await api.status({email});
     if(!current()||!state.available)return;
-    if(state.setupEmail===email){
+    if(state.email!==email&&(preference===true||state.setupEmail===email)){
       onRestore();
       return;
     }
@@ -2036,6 +2095,7 @@ function cloudCard(card){
         var result=await sb.functions.invoke('check-account',{body:{email:email}});
         if(!em.isConnected||cloud.user||em.value.trim().toLowerCase()!==email||cloud.email.toLowerCase()!==email)return;
         if(result.error||typeof result.data?.exists!=='boolean')throw Error('Account check failed');
+        cloud.biometricPreference=result.data.exists?biometricPreference(result.data):null;
         if(!result.data.exists){try{['gl-known-emails'].forEach(function(k){var a=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify(a.filter(function(v){return v!==email;})));});}catch(e){}}
         cloud.step=result.data.exists?'accountFound':'profile';cloud.profile={};cloud.msg='';render();
       }catch(e){if(em.isConnected&&em.value.trim().toLowerCase()===email){cloud.msg='Unable to check your account. Please try again shortly.';render();}}
