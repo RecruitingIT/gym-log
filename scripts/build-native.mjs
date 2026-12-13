@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 const out = resolve('native-www');
 const assets = ['index.html','supabase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','muscle-front.png','muscle-back.png','muscle-female-hd.png','Gerion-Demo.otf','Alatsi-Regular.ttf'];
 await rm(out,{recursive:true,force:true});
-await mkdir(out,{recursive:true});
+await mkdir(resolve(out,'scripts'),{recursive:true});
+await copyFile('scripts/heart-rate.js',resolve(out,'scripts/heart-rate.js'));
 for (const file of assets) await copyFile(file,resolve(out,file));
 const html = await readFile(resolve(out,'index.html'),'utf8');
 // Native builds use bundled assets, not the PWA service worker.

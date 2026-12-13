@@ -18,6 +18,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.time.Instant;
+import java.time.ZoneId;
 
 @CapacitorPlugin(name = "GymHealth", permissions = {
     @Permission(alias = "heartRate", strings = {"android.permission.health.READ_HEART_RATE"})
@@ -30,7 +31,12 @@ public class GymHealthPlugin extends Plugin {
             return;
         }
         if (getPermissionState("heartRate") != PermissionState.GRANTED) {
-            requestPermissionForAlias("heartRate", call, "heartRatePermission");
+            // Opening a session must never launch a permission dialog on its own.
+            if (Boolean.TRUE.equals(call.getBoolean("requestAccess", false))) {
+                requestPermissionForAlias("heartRate", call, "heartRatePermission");
+            } else {
+                call.reject("Allow Gym Log to read heart rate in Health Connect.", "HEART_RATE_ACCESS");
+            }
             return;
         }
         read(call);
@@ -58,9 +64,14 @@ public class GymHealthPlugin extends Plugin {
 
     private void readPage(PluginCall call, HealthConnectManager manager, long from, long to,
                           Long token, JSArray samples) {
+        // Watches may batch several hours of samples in a record that starts
+        // before the workout. Only pass the requested interval to the WebView.
+        ZoneId zone = ZoneId.systemDefault();
+        Instant dayStart = Instant.ofEpochMilli(from).atZone(zone).toLocalDate()
+            .atStartOfDay(zone).toInstant();
         var builder = new ReadRecordsRequestUsingFilters.Builder<>(HeartRateRecord.class)
             .setTimeRangeFilter(new TimeInstantRangeFilter.Builder()
-                .setStartTime(Instant.ofEpochMilli(from)).setEndTime(Instant.ofEpochMilli(to)).build());
+                .setStartTime(dayStart).setEndTime(Instant.ofEpochMilli(to)).build());
         if (token != null) builder.setPageToken(token);
         try {
             manager.readRecords(builder.build(), getContext().getMainExecutor(),
