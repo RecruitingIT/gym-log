@@ -5327,6 +5327,7 @@ function fitnessChart(lines){
   });
   redraw();
   chart.append(graph,caption);
+  if(lines.some(({series})=>series?.estimated))chart.append(h('div',{class:'note',text:'Shaded bands are estimated for sets recorded before START and rest timing was saved.'}));
   return chart;
 }
 function fitnessGroupLabel(group){

@@ -25,3 +25,27 @@ test('closest real reading within 15 seconds',()=>{
  assert.equal(atEffort(samples,t).bpm,128);assert.equal(atEffort(samples,t+30001),null);
  assert.equal(peakAtEfforts(samples,[t]).bpm,128);
 });
+
+test('historic lat pulldown restores shaded bands and readings before the first effort',()=>{
+ const old=sec=>set(sec,60,{restAfterMs:undefined});
+ const w=workout([{name:'Lat Pulldown',round:1,sets:[old(60),old(150),old(240)]}],[]);
+ const graph=series(w,w.groups[0],readings([20,60,90,120,150,240].map(s=>({at:t+s*1000,bpm:120}))));
+ assert.equal(w.from,t+15000);
+ assert.deepEqual(graph.bands,[{from:0,to:45000},{from:90000,to:135000},{from:180000,to:225000}]);
+ assert.equal(graph.points.length,6);assert.equal(graph.estimated,true);
+});
+test('sort all exercise types by workout time rather than storage order',()=>{
+ const w=workout([{name:'Lat Pulldown',round:2,startedAt:t+300000,sets:[set(330)]},
+ {name:'Lat Pulldown',round:1,startedAt:t,sets:[set(30)]},
+ ...['Curl','Press'].map((name,i)=>({name,supersetId:'ss',startedAt:t+180000,sets:[set(200+i*10)]}))],
+ [{name:'Bike',startedAt:t+90000,effortAt:t+150000,min:1}]);
+ assert.deepEqual(w.groups.map(g=>g.name),['Lat Pulldown','Bike','Superset 1','Lat Pulldown']);
+ assert.deepEqual(w.groups.filter(g=>g.kind==='Weights').map(g=>g.round),[1,2]);
+ assert.equal(series(w,w.groups[0],[]).estimated,false);
+ assert.equal(series(w,w.groups[1],[]).bands.length,0);
+});
+test('historical superset restores one estimated round band',()=>{
+ const w=workout(['Curl','Press'].map((name,i)=>({name,supersetId:'a',sets:[set(90+i*10,60,{restAfterMs:undefined,completedAt:t+(50+i*20)*1000})]})),[]);
+ assert.equal(w.groups.length,1);assert.equal(w.groups[0].sets[0].from,t+5000);
+ assert.equal(series(w,w.groups[0],[]).estimated,true);
+});

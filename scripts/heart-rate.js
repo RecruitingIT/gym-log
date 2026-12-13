@@ -43,8 +43,12 @@ const GymHeartRate = (() => {
     const groups=[], supersets=new Map();
     const validRest=v=>v!=null&&Number.isFinite(+v)&&+v>=0;
     const startAfter=(prev)=>prev&&prev.to&&validRest(prev.restAfterMs)?prev.to+Number(prev.restAfterMs):0;
-    const makeSet=(target,item,end,start,effortAt,restAfterMs)=>{
-      const entry={from:start>0&&start<end?start:0,to:end,effortAt,rating:item.e,index:target.sets.length+1,restAfterMs};
+    // Historical workouts predate START/rest capture. Restore their original
+    // 45-second display estimate without changing new timestamp-based sets.
+    const legacyStart=(end,seconds=45)=>end?end-seconds*1000:0;
+    const orderTime=g=>Math.min(Infinity,...g.sets.filter(s=>s.to).map(s=>s.from||s.to));
+    const makeSet=(target,item,end,start,effortAt,restAfterMs,estimated=false)=>{
+      const entry={from:start>0&&start<end?start:0,to:end,effortAt,rating:item.e,index:target.sets.length+1,restAfterMs,estimated:estimated&&start>0&&start<end};
       target.sets.push(entry);return entry;
     };
     for(const [i,c] of cardios.entries()){
@@ -76,7 +80,10 @@ const GymHeartRate = (() => {
       for(const s of sets){
         const tap=timestamp(s.effortAt),end=tap||timestamp(s.completedAt);
         const prev=target.sets.at(-1);
-        makeSet(target,s,end,prev?startAfter(prev):timestamp(ex.startedAt),tap,s.restAfterMs);
+        const start=prev?startAfter(prev):timestamp(ex.startedAt);
+        const legacy=(!prev?!timestamp(ex.startedAt)&&!validRest(s.restAfterMs):!validRest(prev.restAfterMs))&&!start;
+        const duration=/\bplank\b/i.test(ex.name)&&Number(s.r)>0?Number(s.r):45;
+        makeSet(target,s,end,legacy?legacyStart(end,duration):start,tap,s.restAfterMs,legacy);
       }
       groups.push(target);
     }
@@ -85,13 +92,21 @@ const GymHeartRate = (() => {
         const times=[...new Set(members.map(s=>timestamp(s.effortAt)).filter(Boolean))];
         const lastTap=Math.max(0,...times),end=lastTap||Math.max(0,...members.map(s=>timestamp(s.completedAt)));
         const prev=target.sets.at(-1);
-        const row=makeSet(target,members[0],end,prev?startAfter(prev):start,lastTap,members.find(s=>validRest(s.restAfterMs))?.restAfterMs);
+        const rest=members.find(s=>validRest(s.restAfterMs))?.restAfterMs;
+        const actualStart=prev?startAfter(prev):start;
+        const legacy=(!prev?!start&&!validRest(rest):!validRest(prev.restAfterMs))&&!actualStart;
+        const recordedEnds=members.flatMap(s=>[timestamp(s.completedAt),timestamp(s.effortAt)]).filter(Boolean);
+        const inferred=legacy&&recordedEnds.length?legacyStart(Math.min(...recordedEnds)):0;
+        const row=makeSet(target,members[0],end,legacy?inferred:actualStart,lastTap,rest,legacy);
         row.effortTimes=times;
       }
     }
     const events=groups.flatMap(g=>g.sets).filter(s=>s.to);
     const from=events.length?Math.min(...events.map(s=>s.from||s.to)):0;
     const to=events.length?Math.max(...events.map(s=>s.to)):0;
+    groups.sort((a,b)=>orderTime(a)-orderTime(b));
+    let supersetNumber=0;
+    for(const g of groups)if(g.kind==='Superset')g.name='Superset '+(++supersetNumber);
     return {from,to,groups};
   }
 
@@ -110,11 +125,12 @@ const GymHeartRate = (() => {
       last = sample.at;
     }
     const bands = group&&group.kind!=='Cardio'?windows.filter(r=>r.to>r.from).map(r=>({from:r.from-from,to:r.to-from})): [];
+    const estimated=!!group&&group.kind!=='Cardio'&&windows.some(r=>r.estimated);
     const exercises=group?undefined:workout.groups.flatMap(g=>{
       const timed=g.sets.filter(s=>s.from&&s.to>s.from);
       return timed.length?[{from:Math.min(...timed.map(s=>s.from))-from,to:Math.max(...g.sets.map(s=>s.to))-from,name:g.name+(g.kind==='Weights'?' - Round '+g.round:'')}]:[];
     }).sort((a,b)=>a.from-b.from);
-    return {from, to, points, bands, exercises};
+    return {from, to, points, bands, exercises, estimated};
   }
   return {tolerance, readings, atEffort, peakAtEfforts, workout, series};
 })();
