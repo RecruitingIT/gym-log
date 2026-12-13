@@ -49,5 +49,8 @@ if (main) {
         </activity-alias>
     </application>`);
   }
+  if (!xml.includes('android.permission.health.READ_HEALTH_DATA_HISTORY')) {
+    xml = xml.replace(/<application\b/, '<uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />\n    <application');
+  }
   await writeFile(manifest, xml);
 }
