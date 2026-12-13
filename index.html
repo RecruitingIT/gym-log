@@ -1308,7 +1308,7 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .ca
 .fitness-key.trace-b{color:var(--trace-b)}
 .fitness-key.trace-b::before{border-top:3px dashed var(--trace-b)}
 .fitness-chart{margin-top:10px;min-width:0}
-.fitness-chart svg{display:block;width:100%;touch-action:pan-y;overflow:visible;cursor:crosshair}
+.fitness-chart svg{display:block;width:100%;touch-action:none;overflow:visible;cursor:crosshair}
 .fitness-chart svg:focus-visible{outline:2px solid var(--acc);border-radius:6px}
 .fitness-chart svg:focus:not(:focus-visible){outline:none}
 .fitness-stats{display:flex;align-items:baseline;justify-content:space-between;gap:4px 6px;flex-wrap:wrap;font-size:min(calc(15px + var(--text-increase,0px)),5vw);color:var(--mut)}
@@ -5124,7 +5124,9 @@ function fitnessChart(lines){
   const ordered=Array.from(times).sort((a,b)=>a-b);
   const step=Math.max(5,Math.ceil((high-low+8)/20)*5);
   const min=Math.max(0,Math.floor(((high+low)/2-2*step)/5)*5);
-  const x=t=>36+291*t/duration,y=bpm=>136-120*(bpm-min)/(4*step);
+  let viewStart=0,viewSpan=duration;
+  const minSpan=Math.min(duration,Math.max(1000,duration/24));
+  const x=t=>36+291*(t-viewStart)/viewSpan,y=bpm=>136-120*(bpm-min)/(4*step);
   function svg(tag,attrs,text){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [name,value] of Object.entries(attrs))el.setAttribute(name,value);
@@ -5132,47 +5134,75 @@ function fitnessChart(lines){
     return el;
   }
   const graph=svg('svg',{viewBox:'0 0 340 164',role:'img',tabindex:0,
-    'aria-label':'Heart rate from '+low+' to '+high+' bpm by elapsed time. Use the arrow keys to check readings.'});
+    'aria-label':'Heart rate from '+low+' to '+high+' bpm by elapsed time. Pinch to zoom time only. Use arrow keys to check readings, plus or minus to zoom, and Home to reset.'});
   const axis={fill:'var(--mut)','font-size':13};
   for(let i=0;i<=4;i++){
     const bpm=min+step*i;
     graph.append(svg('line',{x1:36,x2:327,y1:y(bpm),y2:y(bpm),stroke:'currentColor',opacity:.18}),
       svg('text',{...axis,x:28,y:y(bpm)+4,'text-anchor':'end'},bpm));
   }
-  const ticks=Math.min(4,Math.max(1,Math.floor(duration/1000)));
-  for(let i=0;i<=ticks;i++){
-    const elapsed=i*duration/ticks;
-    graph.append(svg('text',{...axis,x:x(elapsed),y:155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
-  }
+  const timeAxis=svg('g',{});
+  graph.append(timeAxis);
+  const clipId='fitness-plot-'+(fitnessChart.clipSerial=(fitnessChart.clipSerial||0)+1);
+  const defs=svg('defs',{}),clip=svg('clipPath',{id:clipId});
+  clip.append(svg('rect',{x:36,y:0,width:291,height:148}));
+  defs.append(clip);graph.append(defs);
+  const plot=svg('g',{'clip-path':'url(#'+clipId+')'});
+  graph.append(plot);
   const cursor=svg('g',{visibility:'hidden'});
   const guide=svg('line',{y1:10,y2:136,stroke:'currentColor',opacity:.6,'stroke-dasharray':'3 3'});
   cursor.append(guide);
-  const markers=[];
+  const markers=[],traces=[];
   lines.forEach(({series},index)=>{
     if(!series?.points.length)return;
     const color=index?'var(--trace-b)':'var(--acc)',points=series.points;
-    const path=points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' ');
-    graph.append(svg('path',{d:path,fill:'none',stroke:color,'stroke-width':index?1.2:1.4,'stroke-linecap':'round',
-      'stroke-linejoin':'round','stroke-dasharray':index?'5 5':'none'}));
+    const path=svg('path',{fill:'none',stroke:color,'stroke-width':index?1.2:1.4,'stroke-linecap':'round',
+      'stroke-linejoin':'round','stroke-dasharray':index?'5 5':'none'});
+    plot.append(path);
+    const dots=[];
     points.forEach((p,i)=>{
       if(points.length<22||p.move||i===points.length-1||points[i+1].move){
-        graph.append(svg('circle',{cx:x(p.elapsed),cy:y(p.bpm),r:3.1,fill:color,stroke:'var(--cardB)','stroke-width':1}));
+        const dot=svg('circle',{cy:y(p.bpm),r:3.1,fill:color,stroke:'var(--cardB)','stroke-width':1});
+        plot.append(dot);dots.push({dot,p});
       }
     });
+    traces.push({path,points,dots});
     const dot=svg('circle',{r:4.5,fill:color,stroke:'var(--inp)','stroke-width':2});
     cursor.append(dot);markers.push({dot,points,index});
   });
-  graph.append(cursor);
-  const caption=h('div',{class:'fitness-caption','aria-live':'polite',text:'Elapsed time (min:sec) · Tap to see readings'});
+  plot.append(cursor);
+  const hint='Elapsed time (min:sec) · Pinch to zoom · Tap to see readings';
+  const caption=h('div',{class:'fitness-caption','aria-live':'polite',text:hint});
   let position=-1;
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  function redraw(){
+    const ticks=Math.min(4,Math.max(1,Math.floor(viewSpan/1000)));
+    timeAxis.replaceChildren();
+    for(let i=0;i<=ticks;i++){
+      const elapsed=viewStart+i*viewSpan/ticks;
+      timeAxis.append(svg('text',{...axis,x:36+291*i/ticks,y:155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
+    }
+    for(const {path,points,dots} of traces){
+      path.setAttribute('d',points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' '));
+      for(const {dot,p} of dots)dot.setAttribute('cx',x(p.elapsed));
+    }
+    cursor.setAttribute('visibility','hidden');position=-1;
+    caption.textContent=hint;
+  }
+  function setView(start,span){
+    viewSpan=clamp(span,minSpan,duration);
+    viewStart=clamp(start,0,duration-viewSpan);
+    redraw();
+  }
   function inspect(i){
-    position=Math.max(0,Math.min(ordered.length-1,i));
+    if(i<0||i>=ordered.length||ordered[i]<viewStart||ordered[i]>viewStart+viewSpan)return;
+    position=i;
     const t=ordered[position],labels=[];
     cursor.setAttribute('visibility','visible');
     guide.setAttribute('x1',x(t));guide.setAttribute('x2',x(t));
     for(const {dot,points,index} of markers){
       const p=points.reduce((a,b)=>Math.abs(a.elapsed-t)<=Math.abs(b.elapsed-t)?a:b);
-      const visible=Math.abs(p.elapsed-t)<=GymHeartRate.tolerance;
+      const visible=Math.abs(p.elapsed-t)<=GymHeartRate.tolerance&&p.elapsed>=viewStart&&p.elapsed<=viewStart+viewSpan;
       dot.setAttribute('visibility',visible?'visible':'hidden');
       if(!visible)continue;
       dot.setAttribute('cx',x(p.elapsed));dot.setAttribute('cy',y(p.bpm));
@@ -5180,15 +5210,66 @@ function fitnessChart(lines){
     }
     caption.textContent=labels.join('  /  ');
   }
-  function locate(e){
-    const box=graph.getBoundingClientRect(),t=((e.clientX-box.left)/box.width*340-36)/291*duration;
-    inspect(ordered.reduce((best,v,i)=>Math.abs(v-t)<Math.abs(ordered[best]-t)?i:best,0));
+  function fraction(clientX){
+    const box=graph.getBoundingClientRect();
+    return clamp(((clientX-box.left)/Math.max(1,box.width)*340-36)/291,0,1);
   }
-  graph.addEventListener('pointerdown',e=>{graph.setPointerCapture(e.pointerId);locate(e);});
-  graph.addEventListener('pointermove',e=>{if(graph.hasPointerCapture(e.pointerId))locate(e);});
-  graph.addEventListener('keydown',e=>{
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();inspect(position+(e.key==='ArrowRight'?1:-1));}
+  function locate(e){
+    const t=viewStart+fraction(e.clientX)*viewSpan;
+    const nearest=ordered.reduce((best,v,i)=>v>=viewStart&&v<=viewStart+viewSpan&&(best<0||Math.abs(v-t)<Math.abs(ordered[best]-t))?i:best,-1);
+    if(nearest>=0)inspect(nearest);
+  }
+  const pointers=new Map();
+  let pinch=null,suppressInspect=false;
+  function pair(){
+    const [a,b]=Array.from(pointers.values());
+    return {distance:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),center:fraction((a.x+b.x)/2)};
+  }
+  graph.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    graph.setPointerCapture(e.pointerId);
+    if(pointers.size===1){suppressInspect=false;locate(e);}
+    if(pointers.size===2){
+      const p=pair();
+      pinch={distance:p.distance,span:viewSpan,anchor:viewStart+p.center*viewSpan};
+      suppressInspect=true;
+      cursor.setAttribute('visibility','hidden');caption.textContent=hint;
+    }
   });
+  graph.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size>=2){
+      const p=pair(),span=clamp(pinch.span*pinch.distance/p.distance,minSpan,duration);
+      setView(pinch.anchor-p.center*span,span);
+    }else if(!suppressInspect)locate(e);
+  });
+  function endPointer(e){
+    if(!pointers.delete(e.pointerId))return;
+    if(pinch&&pointers.size>=2){
+      const p=pair();
+      pinch={distance:p.distance,span:viewSpan,anchor:viewStart+p.center*viewSpan};
+    }else pinch=null;
+    if(!pointers.size)suppressInspect=false;
+  }
+  graph.addEventListener('pointerup',endPointer);
+  graph.addEventListener('pointercancel',endPointer);
+  graph.addEventListener('lostpointercapture',endPointer);
+  graph.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      const first=ordered.findIndex(v=>v>=viewStart&&v<=viewStart+viewSpan);
+      if(first<0)return;
+      let last=first;while(last+1<ordered.length&&ordered[last+1]<=viewStart+viewSpan)last++;
+      inspect(position<0?(e.key==='ArrowRight'?first:last):clamp(position+(e.key==='ArrowRight'?1:-1),first,last));
+    }else if(e.key==='+'||e.key==='='||e.key==='-'||e.key==='Home'){
+      e.preventDefault();
+      const span=e.key==='Home'?duration:clamp(viewSpan*(e.key==='-'?2:.5),minSpan,duration);
+      setView(viewStart+(viewSpan-span)/2,span);
+    }
+  });
+  redraw();
   chart.append(graph,caption);
   return chart;
 }
