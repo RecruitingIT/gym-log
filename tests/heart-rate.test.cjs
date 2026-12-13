@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {workout, readings, atEffort, series} = require('../scripts/heart-rate.js');
+const {workout, readings, atEffort, peakAtEfforts, series} = require('../scripts/heart-rate.js');
 const t = Date.parse('2026-12-10T23:59:30Z');
 const set = (at, fields={}) => ({effortAt:at,ok:true,e:3,w:'10',r:'8',...fields});
 const reading = (seconds,bpm) => ({at:t+seconds*1000,bpm});
@@ -35,7 +35,7 @@ test('session covers rests but the selected exercise includes its own sets only'
   assert.deepEqual(points.map(p=>p.elapsed),[25000,45000,165000]);
 });
 
-test('superset shares one tap but individual exercises keep separate rep times',()=>{
+test('legacy superset shares one tap but individual exercises keep separate rep times',()=>{
   const w=workout(['Pull','Push'].map((name,i)=>({name,supersetId:'one',
     sets:[set(t,{completedAt:t-50000+i*45000,supersetRound:1}),set(t+120000,{completedAt:t+70000+i*45000,supersetRound:2})]})),[],45);
   const [superset,pull,push]=w.groups;
@@ -64,4 +64,18 @@ test('align by elapsed time and leave gaps in sparse traces',()=>{
   const points=series(a,null,samples).points;
   assert.equal(points[1].move,true);
   assert.equal(points[1].elapsed,series(b,null,samples).points[0].elapsed);
+});
+
+test('each superset exercise retains its rating and tap, even when rated out of order',()=>{
+  const w=workout(['Curl','Raise','Press'].map((name,i)=>({name,supersetId:'a',
+    sets:[set(t+[5000,0,2400][i],{completedAt:t-30000+i*5000,e:i+2,supersetRound:1})]})),[],45);
+  const [round,...rows]=w.groups;
+  assert.deepEqual(rows.map(g=>g.sets[0].effortAt),[t+5000,t,t+2400]);
+  assert.deepEqual(rows.map(g=>g.sets[0].rating),[2,3,4]);
+  assert.equal(round.sets[0].to,t+5000);
+  assert.equal(w.to,t+5000);
+  const samples=readings([reading(-20,180),reading(0,120),reading(2,160),reading(5,130)]);
+  const peak=peakAtEfforts(samples,round.sets[0].effortTimes);
+  assert.deepEqual(peak,{...reading(2,160),delta:400,effortAt:t+2400});
+  assert.equal(peakAtEfforts(samples,[t+50000,undefined]),null);
 });

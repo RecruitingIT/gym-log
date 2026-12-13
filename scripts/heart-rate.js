@@ -27,8 +27,18 @@ const GymHeartRate = (() => {
     return best && {...best, delta: distance};
   }
 
-  // A superset has a single rating per column. The individual rep entries
-  // still have separate completion times for their own exercise graphs.
+  // The heart row uses the highest of the readings matched to the actual taps.
+  function peakAtEfforts(samples, times) {
+    let peak = null;
+    for (const effortAt of new Set(times)) {
+      const match = atEffort(samples, effortAt);
+      if (match && (!peak || match.bpm > peak.bpm || (match.bpm === peak.bpm && match.delta < peak.delta))) {
+        peak = {...match, effortAt};
+      }
+    }
+    return peak;
+  }
+
   function workout(exercises, cardios, setSeconds) {
     const groups = new Map(), supersets = new Map(), events = [];
     function group(id, name, kind) {
@@ -60,23 +70,35 @@ const GymHeartRate = (() => {
       const target = group(JSON.stringify([id || '', ex.name]), ex.name, ss ? ss.target.name : 'Weights');
       for (const [i, s] of sets.entries()) {
         const tap = timestamp(s.effortAt), complete = timestamp(s.completedAt);
-        const end = ss ? complete : tap || complete;
+        const end = ss ? complete || tap : tap || complete;
         const duration = /\bplank\b/i.test(ex.name) && Number(s.r)>0 ? Number(s.r) : setSeconds;
         const entry = interval(target, s, end, duration, ss ? 0 : tap);
         if (!ss) continue;
         const round = s.supersetRound || i+1;
         if (!ss.rounds.has(round)) ss.rounds.set(round, []);
-        ss.rounds.get(round).push({...entry, effortAt:tap});
+        ss.rounds.get(round).push({entry, tap, duration});
       }
     }
     for (const {target, rounds} of supersets.values()) {
       for (const members of rounds.values()) {
-        const timed = members.filter(s => s.to);
-        const rated = members.find(s => s.effortAt);
-        const tap = rated?.effortAt || 0;
-        const end = Math.max(tap, ...timed.map(s => s.to));
+        const timed = members.map(m=>m.entry).filter(s=>s.to);
+        const times = [...new Set(members.map(m=>m.tap).filter(Boolean))];
+        const lastTap = Math.max(0, ...times);
+        const end = Math.max(lastTap, ...timed.map(s => s.to));
         const start = timed.length ? Math.min(...timed.map(s => s.from)) : 0;
-        interval(target, {e:rated?.rating}, end, setSeconds, tap, start);
+        // Earlier versions assigned a shared tap to every row. For those sets,
+        // preserve the original rep times on individual exercise graphs.
+        const shared = times.length===1 && members.every(m=>m.tap===lastTap);
+        if (!shared) {
+          for (const {entry,tap,duration} of members) {
+            if (!tap) continue;
+            entry.effortAt=tap;
+            entry.from=tap-duration*1000;
+            entry.to=tap;
+          }
+        }
+        const whole = interval(target, {e:shared?members[0].entry.rating:0}, end, setSeconds, lastTap, start);
+        whole.effortTimes = times;
       }
     }
     const from = events.length ? Math.min(...events.map(s => s.from)) : 0;
@@ -102,6 +124,6 @@ const GymHeartRate = (() => {
     }
     return {from, to, points};
   }
-  return {tolerance, readings, atEffort, workout, series};
+  return {tolerance, readings, atEffort, peakAtEfforts, workout, series};
 })();
 if (typeof module !== 'undefined') module.exports = GymHeartRate;

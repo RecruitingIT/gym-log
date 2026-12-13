@@ -1258,10 +1258,19 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) .save-daily-dialog .ca
 .achievement-medal-number{font-size:17px;font-weight:700}
 .achievement-reward-locked .achievement-medal{filter:grayscale(1);opacity:.55}
 /* Heart rate in workouts and history */
-.superset-effort{margin-top:10px;text-align:center}
-.superset-effort .effort-spectrum{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:5px 0}
-.superset-effort .eff{min-width:0;font-size:min(calc(15px + var(--text-increase,0px)),4.3vw)}
-.superset-effort .effort-spectrum:has([aria-pressed=true]) .eff[aria-pressed=false]{opacity:.55}
+/* Keep the active reps and Effort visible together beside the sticky name and load. */
+#app .superset-card:not(.superset-completed) .superset-scroll:not(.superset-selecting) .superset-row{
+  --ss-effort:78px;
+  --ss-rep:clamp(calc(40px + 2 * var(--text-increase,0px)),11cqw,56px);
+  --ss-cell:clamp(46px,14cqw,70px);
+  --ss-name:min(calc((100cqw - 4 * var(--ss-gap)) * .4336283),calc(100cqw - var(--ss-cell) - var(--ss-rep) - var(--ss-effort) - 3 * var(--ss-gap)));
+}
+#app .superset-scroll.superset-rating .superset-row{
+  grid-template-columns:var(--ss-name) var(--ss-cell) repeat(var(--ss-rounds),var(--ss-rep)) var(--ss-effort);
+}
+.superset-rating .eff{width:100%;min-width:0}
+.superset-rating .eff.incomplete-field{outline:2px solid var(--acc);outline-offset:-2px}
+.superset-rating .eff:disabled{cursor:default}
 .history-exercise-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:600;color:var(--acc)}
 .history-exercise-title>span:first-child{min-width:0;overflow-wrap:anywhere}
 .history-set-grid{--history-gap:clamp(4px,2vw,10px);grid-template-columns:max-content minmax(0,1fr) minmax(0,1fr) minmax(2.75em,.8fr) 2.45em;column-gap:var(--history-gap)}
@@ -1577,7 +1586,7 @@ var restGlowOverlay=document.createElement('div');
 restGlowOverlay.className='rest-completion-glow';
 restGlowOverlay.style.display='none';
 document.body.appendChild(restGlowOverlay);
-var restFinishTimeout=null,restOnClose=null;
+var restFinishTimeout=null,restSuperset=null;
 function clearRestWarnings(){restWarningTimers.forEach(clearTimeout);restWarningTimers=[];}
 function checkRestWarnings(){
   if(!restEnd)return;
@@ -1602,10 +1611,10 @@ function syncRestPageHelp(){
   if(button)button.disabled=visible;
 }
 var closeRestCancel=null;
-function stopRest(){if(closeRestCancel)closeRestCancel(false);clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';if(onClose)onClose();}
-function startRest(onClose){
+function stopRest(){if(closeRestCancel)closeRestCancel(false);clearRestWarnings();restSuperset=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';}
+function startRest(superset=null){
   if(closeRestCancel)closeRestCancel(false);
-  restOnClose=typeof onClose==='function'?onClose:null;
+  restSuperset=superset;
   restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;restTenPlayed=false;
@@ -2362,6 +2371,43 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
 }
 // Recover a submitted round reopened while a superset was already in progress.
 function roundEditDuringSuperset(ses,ex){return !!ses.superset&&!ex.done&&ex.active===true&&!ex.supersetId&&ex.sets.length>0&&ex.sets.every(function(s){return s.ok!==false;});}
+function effortButton(value,select,context){
+  const button=h('button',{type:'button','aria-expanded':'false',onclick:open});
+  function paint(){
+    button.className='eff'+(value?' e'+value:' incomplete-field');
+    button.textContent=EFF[value]||'Effort';
+    if(context)button.setAttribute('aria-label',context+' effort'+(value?' · '+EFF[value]:''));
+  }
+  function open(){
+    const rect=button.getBoundingClientRect();
+    const overlay=h('div',{class:'effort-anchor-overlay'});
+    const spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
+    const gap=9,height=Math.min(44,Math.floor((window.innerHeight-16-4*gap)/5));
+    const top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
+    spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
+    function close(){
+      overlay.remove();document.removeEventListener('keydown',escape);
+      window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);
+      button.setAttribute('aria-expanded','false');button.focus({preventScroll:true});
+    }
+    function escape(e){if(e.key==='Escape')close();}
+    EFF.slice(1).forEach((label,i)=>{
+      const rating=i+1;
+      spectrum.appendChild(h('button',{type:'button',class:'eff e'+rating,'aria-pressed':String(value===rating),text:label,onclick:()=>{
+        close();
+        if(!button.isConnected||button.disabled)return;
+        value=rating;paint();select(rating);
+      }}));
+    });
+    overlay.appendChild(spectrum);
+    overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+    document.addEventListener('keydown',escape);document.body.appendChild(overlay);
+    button.setAttribute('aria-expanded','true');
+    window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
+    spectrum.children[2].focus({preventScroll:true});
+  }
+  paint();return button;
+}
 function activeExercise(ses){return ses.exercises.find(function(e){return !e.done&&e.active===true;})||ses.exercises.find(function(e){return !e.done&&e.active!==false&&e.sets.length>0;});}
 function orderSubmitted(root,ses){var cards=Array.from(root.children).filter(function(el){return el.classList.contains('workout-exercise');});var done=cards.filter(function(el){return el.classList.contains('done');}).sort(function(a,b){return Number(a.dataset.submittedAt||0)-Number(b.dataset.submittedAt||0);});if(cards.length){var anchor=document.createComment('exercise-order');root.insertBefore(anchor,cards[0]);cards.filter(function(el){return el.classList.contains('active-cardio')&&!el.classList.contains('done');}).forEach(function(el){root.insertBefore(el,anchor);});done.forEach(function(el){root.insertBefore(el,anchor);});anchor.remove();}}
 function focusActiveExercise(root,ses){orderSubmitted(root,ses);
@@ -2768,18 +2814,13 @@ function exCard(root,ses,key,tk,u,day,ex){
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
         overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);choose(rp,'r',min+index()*increment);close();}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round((initial-min)/increment)*step;paint();
       });
-            var eb=h('button',{class:'eff'+(s.e?' e'+s.e:''),text:s.e?EFF[s.e]:'Effort',onclick:function(){
-        var rect=eb.getBoundingClientRect();
-        var overlay=h('div',{class:'effort-anchor-overlay'});
-        var spectrum=h('div',{class:'effort-spectrum effort-anchor-menu',role:'group','aria-label':'Select effort'});
-        var gap=9,height=Math.min(44,Math.floor((window.innerHeight-16-4*gap)/5));
-        var top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
-        spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
-        function close(){overlay.remove();document.removeEventListener('keydown',escape);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);eb.setAttribute('aria-expanded','false');eb.focus({preventScroll:true});}
-        function escape(e){if(e.key==='Escape')close();}
-        EFF.slice(1).forEach(function(label,i){var rating=i+1;spectrum.appendChild(h('button',{class:'eff e'+rating,'aria-pressed':String(s.e===rating),text:label,onclick:function(){if(S.sessions[key]!==ses||ex.sets.indexOf(s)<0){close();render();return;}if(!s.completedAt)s.effortAt??=Date.now();s.e=rating;eb.className='eff e'+rating;eb.textContent=label;close();if(s.ok===false&&autoAdvanceSet(s))return;saveSession(key);updN();refreshBtns();}}));});
-        overlay.appendChild(spectrum);overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.addEventListener('keydown',escape);document.body.appendChild(overlay);eb.setAttribute('aria-expanded','true');window.addEventListener('resize',close);window.addEventListener('scroll',close,true);spectrum.children[2].focus({preventScroll:true});
-      }});
+      var eb=effortButton(s.e,function(rating){
+        if(S.sessions[key]!==ses||ex.sets.indexOf(s)<0){render();return;}
+        if(!s.completedAt)s.effortAt??=Date.now();
+        s.e=rating;
+        if(s.ok===false&&autoAdvanceSet(s))return;
+        saveSession(key);updN();refreshBtns();
+      });
       var rm=h('button',{class:'x',text:'✕',onclick:function(){
         if(s.ok!==false&&(s.w||s.r)){var menu=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true'});function closeMenu(){menu.remove();}menu.appendChild(h('div',{class:'card'},[h('h3',{text:'Set '+(i+1)}),h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn',text:'Edit',onclick:function(){closeMenu();editingEnteredSet=true;updN();(timed?rp:kg).click();}}),h('button',{class:'btn pri',text:'Delete',onclick:function(){closeMenu();confirmDelete();}}),h('button',{class:'btn',text:'Cancel',onclick:closeMenu})])]));menu.addEventListener('click',function(e){if(e.target===menu)closeMenu();});document.body.appendChild(menu);return;}
         confirmDelete();function confirmDelete(){
@@ -3024,7 +3065,7 @@ function plannedSupersetCard(ses,key,u,item){
   card.appendChild(h('div',{class:'planned-exercise-target',style:'text-align:center',text:item[1]+' sets × '+item[2]+' reps'}));
   var start=h('button',{class:'btn pri',text:'Start',onclick:function(){
     if(ses.superset||activeExercise(ses)||cardioIsActive(ses))return;
-    ses.superset={plannedId:id,plannedRounds:Number(item[1])||3,target:item[2],addAnotherDecision:false,openRounds:1,exercises:planSupersetNames(item).map(function(name){var prev=lastFor(name,key,0),last=prev&&prev.sets[prev.sets.length-1];return {name:name,weight:last?String(conv(last.w,prev.unit,ses.unit||u)):'',reps:[]};})};
+    ses.superset={plannedId:id,plannedRounds:Number(item[1])||3,target:item[2],addAnotherDecision:false,exercises:planSupersetNames(item).map(function(name){var prev=lastFor(name,key,0),last=prev&&prev.sets[prev.sets.length-1];return {name:name,weight:last?String(conv(last.w,prev.unit,ses.unit||u)):'',reps:[]};})};
     saveSession(key);render();
   }});start.disabled=!!ses.superset||!!activeExercise(ses)||cardioIsActive(ses);
   card.appendChild(h('div',{class:'row',style:'justify-content:center;margin-top:8px'},[start]));return card;
@@ -3132,52 +3173,32 @@ function supersetTile(ses,key,u){
     return String(conv(set.w,last.unit,ses.unit||u));
   }
   function validWeight(x){return String(x.weight??'').trim()!==''&&Number.isFinite(Number(x.weight))&&(Number(x.weight)>=0||assistedExercise(x.name));}
-  function roundComplete(i){return rows.length>=2&&rows.every(function(x){return validWeight(x)&&x.reps&&Number.isInteger(Number(x.reps[i]))&&Number(x.reps[i])>0;});}
-  function completed(){var n=0;while(roundComplete(n))n++;return n;}
+  function repsComplete(i){
+    return rows.length>=2&&rows.every(row=>validWeight(row)&&Number.isInteger(Number(row.reps?.[i]))&&Number(row.reps[i])>0);
+  }
+  // Older, in-progress supersets may already have a shared rating for a set.
+  function effort(row,i){return row.efforts?.[i]||group.efforts?.[i];}
+  function rated(i){return repsComplete(i)&&rows.every(row=>!!effort(row,i)?.e);}
+  function completed(){var n=0;while(rated(n))n++;return n;}
   function selectionDone(){return rows.length>=2&&group.addAnotherDecision===false&&group.pendingAnotherRow===undefined;}
-  function enteredRoundCount(){return Math.max(0,...rows.map(function(x){var reps=x.reps||[];for(var i=reps.length-1;i>=0;i--)if(String(reps[i]??'').trim()!=='')return i+1;return 0;}));}
-  // A reload cannot resume the old in-memory rest timer. Preserve recorded reps,
-  // but unlock the next round if that timer is no longer running.
-  if(!Number.isInteger(group.openRounds)||group.openRounds<1)group.openRounds=Math.max(1,completed()+1,enteredRoundCount());
-  if(group.waitingForRound&&(!restOnClose||restOnClose.superset!==group)){
-    group.openRounds=Math.max(group.openRounds,completed()+1);delete group.waitingForRound;save();
+  var fadeTimeout,fadeMs=2000;
+  function fadeRemaining(count){
+    if(!count)return 0;
+    const lastTap=Math.max(...rows.map(row=>Number(effort(row,count-1)?.effortAt)||0));
+    return Math.max(0,Math.min(fadeMs,lastTap+fadeMs-Date.now()));
   }
-  function visibleRoundCount(){return selectionDone()?Math.max(1,group.openRounds,enteredRoundCount()):0;}
-  // One Effort tap covers the completed column. Rating it never restarts the timer.
-  var effortPanel=h('div',{class:'superset-effort'});
-  function showRoundEffort(count){
-    effortPanel.hidden=!count;
-    if(!count){effortPanel.replaceChildren();return;}
-    var index=count-1, label='Set '+count+' effort';
-    var choices=h('div',{class:'effort-spectrum',role:'group','aria-label':label});
-    EFF.slice(1).forEach(function(text,i){
-      var rating=i+1;
-      choices.appendChild(h('button',{class:'eff e'+rating,text:text,type:'button',
-        'aria-pressed':String(group.efforts?.[index]?.e===rating),onclick:function(){
-          if(ses.superset!==group||completed()!==count)return;
-          var efforts=group.efforts||(group.efforts=[]);
-          efforts[index]={e:rating,effortAt:efforts[index]?.effortAt||Date.now()};
-          save();showRoundEffort(count);
-        }}));
-    });
-    effortPanel.replaceChildren(h('div',{class:'small',text:label}),choices);
-  }
-  function finishRound(round){
-    if(round!==visibleRoundCount()-1||group.waitingForRound)return;
-    group.waitingForRound=round+2;save();
-    function unlock(){
-      if(ses.superset!==group||group.waitingForRound!==round+2)return;
-      delete group.waitingForRound;
-      if(selectionDone()&&roundComplete(round))group.openRounds=Math.max(group.openRounds,round+2);
-      save();
-      if(card.isConnected)drawSuperset(true);else if(tab==='log'||tab==='today')render();
-    }
-    unlock.superset=group;
-    startRest(unlock);
+  function rate(row,index,rating){
+    if(S.sessions[key]!==ses||ses.superset!==group||!rows.includes(row)||!repsComplete(index)||completed()!==index)return;
+    const ratings=row.efforts||(row.efforts=[]);
+    ratings[index]={e:rating,effortAt:ratings[index]?.effortAt||Date.now()};
+    save();
+    if(!rated(index))return;
+    startRest(group);
+    drawSuperset(false);
   }
   function resetRoundGate(){
-    if(restOnClose&&restOnClose.superset===group){restOnClose=null;stopRest();}
-    delete group.waitingForRound;group.openRounds=Math.max(1,completed()+1,enteredRoundCount());
+    clearTimeout(fadeTimeout);
+    if(restSuperset===group)stopRest();
   }
   function cancel(){
     if(!rows.some(function(x){return !!x.name;})){ses.superset=null;save();render();return;}
@@ -3188,19 +3209,19 @@ function supersetTile(ses,key,u){
   }
   function commit(){
     var count=completed();
-    if(!count||activeExercise(ses)||cardioIsActive(ses))return;
+    if(!count||fadeRemaining(count)||repsComplete(count)||activeExercise(ses)||cardioIsActive(ses))return;
     var stamp=Date.now(),groupId='ss-'+stamp+'-'+Math.random().toString(36).slice(2,8);
     rows.forEach(function(x){
       var round=ses.exercises.reduce(function(n,e){return e.name===x.name?Math.max(n,e.round||1):n;},0)+1;
       const sets=x.reps.slice(0,count).map(function(rep,i){
-        const rating=group.efforts?.[i];
+        const rating=effort(x,i);
         return {w:String(x.weight),r:String(rep),e:rating?.e||0,ok:true,superset:true,
           supersetRound:i+1,completedAt:x.repCompletedAt?.[i]||null,effortAt:rating?.effortAt||null};
       });
       ses.exercises.push({name:x.name,target:group.target||'8-12',plannedSupersetId:group.plannedId||null,
         round,sets,done:true,active:false,submittedAt:stamp,superset:true,supersetId:groupId});
     });
-    ses.superset=null;if(restOnClose&&restOnClose.superset===group)stopRest();save();render();
+    ses.superset=null;resetRoundGate();save();render();
   }
   function templates(){
     return (Array.isArray(S.settings.savedSupersets)?S.settings.savedSupersets:[]).filter(function(t){
@@ -3243,9 +3264,9 @@ function supersetTile(ses,key,u){
       var available=h('select',{});exOptions(available);
       var valid=new Set(Array.from(available.options).map(function(o){return o.value;}));
       if(item.exercises.some(function(n){return !valid.has(n);})){templateMessage('One or more exercises in this saved superset are no longer available.');return;}
-      if(restOnClose&&restOnClose.superset===group){restOnClose=null;stopRest();}
+      resetRoundGate();
       rows.splice(0,rows.length,...item.exercises.map(function(name){return {name:name,weight:previousLoad(name),reps:[]};}));
-      delete group.efforts;delete group.pendingAnotherRow;delete group.waitingForRound;group.addAnotherDecision=false;group.openRounds=1;
+      delete group.efforts;delete group.pendingAnotherRow;group.addAnotherDecision=false;
       table.scrollLeft=0;save();drawSuperset();
     }
     showSavedSupersetPicker(list,function(item){
@@ -3267,7 +3288,7 @@ function supersetTile(ses,key,u){
   card.addEventListener('click',function(e){if(!templateMenu.contains(e.target))setTemplateMenu(false);});
   card.appendChild(h('div',{class:'ex-h superset-heading'},[group.plannedId?null:templateMenu,h('div',{class:'ex-n',text:'SUPERSET'}),h('button',{class:'rmx',text:'✕','aria-label':'Cancel superset',onclick:cancel})]));if(group.plannedId)card.appendChild(h('div',{class:'planned-exercise-target',style:'text-align:center',text:group.plannedRounds+' planned sets × '+group.target+' reps'}));
   var table=h('div',{class:'superset-table'}),submit=h('button',{class:'btn pri',text:'SUBMIT 0 SETS',onclick:commit});
-  setupSupersetScroller(table);card.appendChild(table);card.appendChild(effortPanel);card.appendChild(h('div',{class:'superset-controls'},[submit]));
+  setupSupersetScroller(table);card.appendChild(table);card.appendChild(h('div',{class:'superset-controls'},[submit]));
   function exerciseWheel(onPick,current,onClear){
     var sel=h('select',{class:'sel'});sel.appendChild(h('option',{value:'',text:'Exercise'}));exOptions(sel);
     Array.from(sel.querySelectorAll('optgroup')).forEach(function(g){if(g.label.toLowerCase()==='cardio')g.remove();});
@@ -3291,16 +3312,25 @@ function supersetTile(ses,key,u){
     var cells=table.querySelectorAll('[data-ss-rep]');
     cells.forEach(function(el){
       var idx=Number(el.dataset.ssRep),row=rows[Number(el.dataset.ssRow)];
-      el.disabled=!allWeightsReady||(idx>0&&!roundComplete(idx-1));
+      el.disabled=!allWeightsReady||(idx>0&&!rated(idx-1));
       el.classList.toggle('incomplete-field',!el.disabled&&!(Number.isInteger(Number(row.reps[idx]))&&Number(row.reps[idx])>0));
     });
-    var n=completed();showRoundEffort(selectionDone()?n:0);submit.hidden=!selectionDone();submit.disabled=!selectionDone()||!n||!!activeExercise(ses)||cardioIsActive(ses);
+    var n=completed();
+    submit.hidden=!selectionDone();
+    submit.disabled=submit.hidden||!n||table.classList.contains('superset-rating')||!!activeExercise(ses)||cardioIsActive(ses);
     submit.textContent='SUBMIT '+n+' SET'+(n===1?'':'S');
 
   }
   function drawSuperset(reveal){
-    var left=table.scrollLeft,columns=visibleRoundCount(),selecting=!selectionDone();
-    table.replaceChildren();table.classList.toggle('superset-selecting',selecting);table.style.setProperty('--ss-rounds',String(Math.max(1,columns)));
+    clearTimeout(fadeTimeout);
+    const left=table.scrollLeft,selecting=!selectionDone(),count=completed();
+    const remaining=selecting?0:fadeRemaining(count);
+    const current=remaining?count-1:count,columns=current+1;
+    const rating=!selecting&&repsComplete(current);
+    table.replaceChildren();
+    table.classList.toggle('superset-selecting',selecting);
+    table.classList.toggle('superset-rating',rating);
+    table.style.setProperty('--ss-rounds',String(columns));
     if(!selecting)supersetScrollHeader(table,columns,false,u);
 
     rows.forEach(function(row,i){
@@ -3309,7 +3339,7 @@ function supersetTile(ses,key,u){
       if(group.plannedId)line.appendChild(h('div',{class:'superset-completed-name',text:compactSupersetName(row.name),title:row.name}));else line.appendChild(exerciseWheel(function(name){
         if(name===row.name)return;
         if(rows.some(function(r,k){return k!==i&&r.name===name;})){drawSuperset();return;}
-        row.name=name;row.weight=previousLoad(name);row.reps=[];delete row.repCompletedAt;delete group.efforts;resetRoundGate();save();drawSuperset();
+        row.name=name;row.weight=previousLoad(name);row.reps=[];delete row.repCompletedAt;delete row.efforts;delete group.efforts;resetRoundGate();save();drawSuperset();
       },row.name,function(){
         rows.splice(i,1);delete group.efforts;
         if(rows.length>=2){group.pendingAnotherRow=rows.length-1;}else{delete group.pendingAnotherRow;}
@@ -3333,12 +3363,32 @@ function supersetTile(ses,key,u){
           var min=kind==='load'?(assistedExercise(row.name)?-150:0):5,max=kind==='load'?300:20,inc=kind==='load'?.5:1;
           var initial=kind==='load'?(Number(row.weight)||0):(Number(row.reps[round])||10);
           if(initial>max)max=Math.ceil(initial+20);if(initial<min)min=Math.floor(initial);
-          openAnchoredNumberWheel(btn,min,max,inc,initial,'Select '+kind,String,function(v){var wasComplete=kind==='reps'?roundComplete(round):false;if(kind==='load')row.weight=String(v);else{row.reps[round]=String(v);(row.repCompletedAt||(row.repCompletedAt=[]))[round]??=Date.now();}btn.textContent=String(v);save();updateAvailability();if(kind==='reps'&&!wasComplete&&roundComplete(round))finishRound(round);});
+          openAnchoredNumberWheel(btn,min,max,inc,initial,'Select '+kind,String,function(v){
+            if(!btn.isConnected||ses.superset!==group)return;
+            const wasComplete=repsComplete(current);
+            if(kind==='load')row.weight=String(v);
+            else{
+              row.reps[round]=String(v);
+              (row.repCompletedAt||(row.repCompletedAt=[]))[round]??=Date.now();
+            }
+            btn.textContent=String(v);save();
+            if(!wasComplete&&repsComplete(current))drawSuperset(true);
+            else updateAvailability();
+          });
         });
         return btn;
       }
       line.appendChild(supersetNumberButton(row.weight,u==='kg'?'KG':'Lbs','load',0));
       for(var j=0;j<columns;j++)line.appendChild(supersetNumberButton(row.reps[j],'Reps','reps',j));
+      if(rating){
+        const button=effortButton(effort(row,current)?.e,value=>rate(row,current,value),row.name+' set '+columns);
+        button.dataset.ssEffort=i;
+        line.appendChild(button);
+        if(remaining){
+          button.disabled=true;
+          button.animate([{opacity:remaining/fadeMs},{opacity:0}],{duration:remaining,fill:'forwards'});
+        }
+      }
       appendSupersetScrollRow(table,line);
     });
     if(rows.length<12&&(rows.length<2||group.addAnotherDecision===true)&&group.pendingAnotherRow===undefined){
@@ -3352,8 +3402,12 @@ function supersetTile(ses,key,u){
       table.appendChild(blank);
     }
     updateAvailability();updateTemplateMenu();restoreSupersetScroll(table,left,!!reveal);
+    // Reveal the next column even when rest is off, still running, or cancelled.
+    if(remaining)fadeTimeout=setTimeout(function(){
+      if(card.isConnected&&ses.superset===group)drawSuperset(true);
+    },remaining);
   }
-  drawSuperset(visibleRoundCount()>3);return card;
+  drawSuperset(true);return card;
 }
 
 /* ---------- Log a Session (standalone tracker for today) ---------- */
@@ -4786,7 +4840,7 @@ function effortBpm(match){
   return match ? (match.delta>=1000?'≈':'')+match.bpm : '—';
 }
 function historyHeartRate(card,tile,cells){
-  const taps=cells.map(c=>c.at).filter(t=>Number.isSafeInteger(t)&&t>0);
+  const taps=cells.flatMap(c=>c.times).filter(t=>Number.isSafeInteger(t)&&t>0);
   if(!taps.length){
     if(cells.length)card.append(h('div',{class:'history-rate-note',text:'— No Effort times recorded for these sets.'}));
     return;
@@ -4806,12 +4860,12 @@ function historyHeartRate(card,tile,cells){
       const samples=await readFitnessWindow(Math.min(...taps)-pad,Math.max(...taps)+pad+1,requestAccess);
       if(id!==version||!card.isConnected)return;
       let approximate=false,missing=false;
-      for(const {at,cell} of cells){
-        const match=GymHeartRate.atEffort(samples,at);
+      for(const {times,cell} of cells){
+        const match=GymHeartRate.peakAtEfforts(samples,times);
         cell.textContent=effortBpm(match);
         cell.toggleAttribute('data-missing',!match);
         if(match){
-          const label=match.bpm+' bpm at '+fitnessClock(match.at)+' · Effort '+fitnessClock(at);
+          const label=match.bpm+' bpm at '+fitnessClock(match.at)+' · Effort '+fitnessClock(match.effortAt);
           cell.title=label;cell.setAttribute('aria-label',label);
           if(match.delta>=1000)approximate=true;
         }else missing=true;
@@ -4847,7 +4901,7 @@ function viewHistory(){
       const cells=[];
       function bpmCell(tag,at,divider=''){
         const cell=h(tag,{class:'history-bpm'+divider,text:'—','data-missing':'','aria-label':'No heart rate reading'});
-        cells.push({cell,at:Number(at)});
+        cells.push({cell,times:[].concat(at).map(Number)});
         return cell;
       }
       cardioList(s).forEach(function(c){
@@ -4900,8 +4954,8 @@ function viewHistory(){
         grid.appendChild(body);
         const rateRow=h('tr',{},[h('td'),h('th',{scope:'row','aria-label':'Heart rate in BPM',text:'♥'})]);
         for(let i=0;i<count;i++){
-          const rated=exercises.find(ex=>ex.sets[i]?.effortAt);
-          rateRow.append(bpmCell('td',rated?.sets[i].effortAt));
+          const taps=exercises.map(ex=>ex.sets[i]?.effortAt);
+          rateRow.append(bpmCell('td',taps));
         }
         grid.appendChild(h('tfoot',{},[rateRow]));
         table.appendChild(grid);
@@ -5034,10 +5088,12 @@ function fitnessSetList(group,samples){
   const details=h('details',{class:'fitness-details'},[h('summary',{text:'Set times and readings'})]);
   for(const row of group.sets){
     const tap=row.effortAt;
+    const match=GymHeartRate.peakAtEfforts(samples,row.effortTimes||[tap]);
+    const rating=row.effortTimes?.length>1?'Peak at Effort':EFF[row.rating]||'Effort';
     const time=row.to?fitnessClock(row.from)+' – '+fitnessClock(row.to):'Time unavailable';
     details.append(h('div',{class:'fitness-times'},[
       h('span',{text:'S'+row.index+' · '+time}),
-      h('span',{text:tap?(EFF[row.rating]||'Effort')+' · '+effortBpm(GymHeartRate.atEffort(samples,tap))+' bpm':row.to?'Completion':'—'})
+      h('span',{text:tap?rating+' · '+effortBpm(match)+' bpm':row.to?'Completion':'—'})
     ]));
   }
   if(group.sets.some(s=>s.effortAt))details.append(h('div',{class:'note',text:fitnessApprox}));
@@ -5954,7 +6010,7 @@ var PAGE_HELP={
   fitness:[
     ['Sessions. ', 'Choose a workout, then tap an exercise to see its readings below the list. Tap or slide across a graph to check a time.'],
     ['Compare. ', 'Choose two sessions and select a whole workout or an exercise for each. Both lines start at zero elapsed time.'],
-    ['Heart rate. ', 'Peak is the highest reading on the graph. History uses the closest reading to the Effort tap. '+fitnessApprox],
+    ['Heart rate. ', 'Peak is the highest reading on the graph. History uses the closest reading to each Effort tap. For a superset, the heart row shows the highest of those readings for each set. '+fitnessApprox],
     ['Timing. ', 'Set timing controls the estimated duration of weights sets. Blank stretches mean a break between sets or a gap in readings.']
   ],
   manualPreview:[
