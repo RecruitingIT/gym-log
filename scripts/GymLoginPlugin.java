@@ -27,7 +27,16 @@ public class GymLoginPlugin extends Plugin {
         return manager!=null && manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)==0;
     }
     @PluginMethod public void status(PluginCall call){
-        call.resolve(new JSObject().put("available",supported()).put("email",prefs().getString("email","")));
+        String email=prefs().getString("email","");
+        String alias=prefs().getString("alias","");
+        // A backup can restore the preference without the installation's Android Keystore key.
+        boolean needsSetup=false;
+        if(!email.isEmpty()){
+            try{needsSetup=alias.isEmpty()||!store().containsAlias(alias);}
+            catch(Exception e){call.reject("Use your PIN to sign in.");return;}
+        }
+        call.resolve(new JSObject().put("available",supported())
+            .put("email",needsSetup?"":email).put("setupEmail",needsSetup?email:""));
     }
     private KeyStore store() throws Exception {
         KeyStore ks=KeyStore.getInstance("AndroidKeyStore");
@@ -74,7 +83,7 @@ public class GymLoginPlugin extends Plugin {
             BiometricPrompt prompt=new BiometricPrompt.Builder(getActivity())
                 .setTitle(setup?"Enable biometric login":"Sign in to Gym Log")
                 .setSubtitle(email).setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setNegativeButton("Cancel",getContext().getMainExecutor(),(d,w)->{
+                .setNegativeButton(setup?"Cancel":"Use PIN",getContext().getMainExecutor(),(d,w)->{
                     if(pending==signal)pending=null;
                     if(setup)remove(alias);
                     call.reject("Cancelled");
