@@ -4932,7 +4932,7 @@ function fitnessWorkout(session){
 }
 const fitnessClock=at=>new Date(at).toTimeString().slice(0,8);
 const fitnessUnavailable='Health Connect requires the Android app on Android 14 or later.';
-const fitnessApprox='≈ Closest reading was 1–15 seconds from Effort.';
+const fitnessApprox='≈ Closest reading was 1–15 seconds from Effort rating.';
 async function readFitnessWindow(from,to,requestAccess=false){
   const api=window.Capacitor?.Plugins?.GymHealth;
   if(!api)throw new Error(fitnessUnavailable);
@@ -4973,7 +4973,7 @@ function historyHeartRate(card,tile,cells){
     try{
       const samples=await readFitnessWindow(Math.min(...taps)-pad,Math.max(...taps)+pad+1,requestAccess);
       if(id!==version||!card.isConnected)return;
-      let approximate=false,missing=false;
+      let approximate=false,missing=false,hasReading=false;
       for(const {times,cell} of cells){
         const match=GymHeartRate.peakAtEfforts(samples,times);
         cell.textContent=effortBpm(match);
@@ -4981,10 +4981,14 @@ function historyHeartRate(card,tile,cells){
         if(match){
           const label=match.bpm+' bpm at '+fitnessClock(match.at)+' · Effort '+fitnessClock(match.effortAt);
           cell.title=label;cell.setAttribute('aria-label',label);
+          hasReading=true;
           if(match.delta>=1000)approximate=true;
         }else missing=true;
       }
-      note.textContent=approximate?fitnessApprox:missing?'— No reading within 15 seconds of an Effort tap.':'';
+      const explanation=approximate?fitnessApprox:missing?'— No reading within 15 seconds of an Effort tap.':'';
+      note.replaceChildren();
+      if(hasReading)note.append(h('div',{text:'BPM taken from point of effort rating selection'}));
+      if(explanation)note.append(h('div',{text:explanation}));
       note.hidden=!note.textContent;
     }catch(e){
       if(id===version&&card.isConnected)note.replaceChildren(fitnessError(e,()=>refresh(true)));
@@ -6138,10 +6142,10 @@ var homeLoginGlow=false;
 var pageHelpTab='',closePageHelp=null;
 var PAGE_HELP={
   fitness:[
-    ['Sessions. ', 'Choose a workout, then tap an exercise to see its readings below the list. Tap or slide across a graph to check a time.'],
-    ['Compare. ', 'Choose two sessions and select a whole workout or an exercise for each. Both lines start at zero elapsed time.'],
-    ['Heart rate. ', 'Peak is the highest reading on the graph. History uses the closest reading to each Effort tap. For a superset, the heart row shows the highest of those readings for each set. '+fitnessApprox],
-    ['Timing. ', 'Set timing controls the estimated duration of weights sets. Blank stretches mean a break between sets or a gap in readings.']
+    ['Sessions. ', 'Choose a workout, then tap an exercise to see its readings below the list. Tap or slide and pinch to zoom across a graph to check a time.'],
+    ['Compare. ', 'Choose two sessions and select a whole workout or an exercise for each.'],
+    ['Heart rate ', 'uses the closest reading to each Effort rating selection. For a superset, the heart row shows the highest of those readings for each set.'],
+    ['', fitnessApprox]
   ],
   manualPreview:[
     ['', 'Review your training plan before implementing it.'],
