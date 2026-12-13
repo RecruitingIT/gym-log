@@ -652,6 +652,10 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .workout-exercise{position:relative}
 
 .login-pin::placeholder{font-size:calc(16px + var(--text-increase, 0px));letter-spacing:0;}
+.login-pin{width:calc(122px + 6 * var(--text-increase,0px));max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box}
+.login-pin-signin.pin-incomplete{opacity:.42;filter:grayscale(1)}
+@media(prefers-reduced-motion:no-preference){.superset-effort-dialog[open]{animation:dropdown-reveal 360ms ease-out both}}
+
 .settings-train .card,.settings-data .card,.settings-train .fld>label,.settings-train .note,.settings-data .note{color:#fff}
 .settings-data .data-tile .data-tile-actions .btn{font-size:calc(16px + var(--text-increase, 0px));padding:11px 10px;min-height:0;line-height:normal;border-width:1px}
 .schedule-reset-actions .btn.schedule-reset{padding:15px 8px;font-size:20px;line-height:normal;border:0;border-radius:12px;background:var(--appearance-accent-soft,#C18B50);color:var(--appearance-ink,#19365D);min-height:0}
@@ -1241,6 +1245,8 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-plan-preview-page .projected-stage>.weekly-preview-panel{padding:0}
 .weekly-preview-panel>.weekly-preview-scroll{background:none;border:0;margin:0;padding:20px}
 .weekly-preview-panel .weekly-preview-heading{margin-top:0;margin-bottom:5px}
+.superset-completed .superset-completed-name,.superset-completed .superset-value{font-size:calc(16px + var(--text-increase,0px))}
+.superset-completed .superset-completed-name{color:color-mix(in srgb,var(--acc) 72%,var(--txt))}
 </style>
 </head>
 <body>
@@ -1869,12 +1875,14 @@ function cloudCard(card){
       pin.classList.add('login-pin');pin.setAttribute('aria-label','6 digit pin');
       enter.style.display='none';
       var pinGroup=h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
-      pin.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
+      pin.style.cssText='display:block;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
       pinGroup.appendChild(pin);card.appendChild(pinGroup);
-      var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
+      var pb=h('button',{class:'btn pri login-pin-signin pin-incomplete',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;try{var r=await sb.auth.signInWithPassword({email:cloud.email,password:pin.value});if(r.error)throw r.error;knownEmail(r.data.user.email,true);cloud.step='email';cloud.msg='';await cloudStart(r.data.user);applyScheme();tab='home';homeLoginGlow=true;}catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';}render();if(tab==='home')window.scrollTo(0,0);
       }});pinGroup.appendChild(pb);
+      function updatePinSignIn(){pb.classList.toggle('pin-incomplete',!/^\d{6}$/.test(pin.value));}
+      pin.addEventListener('input',updatePinSignIn);pin.addEventListener('change',updatePinSignIn);updatePinSignIn();
       var magic=h('button',{class:'btn',text:'Sign in with magic code instead',onclick:function(){
         if(magic.disabled)return;
         var d=h('dialog',{style:'width:min(90vw,360px);box-sizing:border-box;border:1px solid var(--acc);border-radius:16px;background:var(--cardA);color:var(--txt);padding:20px'});
@@ -2898,6 +2906,18 @@ function appendSessionSupersets(root,ses,key,tk,u,day,entries){
   if(ses.superset&&!shownActive)root.appendChild(supersetTile(ses,key,u));
   if(ses.superset)root.querySelectorAll('.workout-exercise:not(.done):not(.round-edit-recovery) button,.planned-superset-ready button').forEach(function(btn){if(!btn.closest('.superset-card')||btn.closest('.planned-superset-ready'))btn.disabled=true;});
 }
+function fadeCoveredSupersetControls(popup,card){
+  if(!card)return function(){};
+  const bounds=popup.getBoundingClientRect(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animations=[];
+  card.querySelectorAll('.superset-row button,.superset-row input,.superset-row select').forEach(function(control){
+    const rect=control.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0||rect.right<=bounds.left||rect.left>=bounds.right||rect.bottom<=bounds.top||rect.top>=bounds.bottom)return;
+    const opacity=getComputedStyle(control).opacity;
+    animations.push(control.animate([{opacity:opacity,offset:0},{opacity:0,offset:.69},{opacity:0,offset:1}],{duration:reduced?0:360,easing:'ease-out',fill:'forwards'}));
+  });
+  return function(){animations.forEach(function(animation){animation.cancel();});};
+}
 function completedSupersetTile(exercises,u,ses,key){
   var card=h('div',{class:'card done superset-card workout-exercise superset-completed'});
   card.appendChild(h('div',{class:'ex-h'},[h('div',{class:'ex-n',text:'SUPERSET'})]));
@@ -3028,11 +3048,12 @@ function supersetTile(ses,key,u){
       if(effort.picker||group.effortRound!==round)return;
       var previous=effort.visible.get(row);
       if(previous){clearTimeout(previous.timer);previous.fading=false;btn.style.opacity='1';}
-      var dialog=h('dialog',{'aria-label':row.name+' effort'});
+      var dialog=h('dialog',{class:'superset-effort-dialog','aria-label':row.name+' effort'});
+      var restoreCovered=function(){};
       dialog.style.cssText='background:var(--card,#203f6c);color:var(--appearance-text,#DCE6F1);border:1px solid var(--acc);border-radius:12px;padding:12px';
       effort.picker=dialog;
       dialog.addEventListener('close',function(){
-        dialog.remove();effort.picker=null;
+        restoreCovered();dialog.remove();effort.picker=null;
         var active=effort.visible.get(row);
         if(active)scheduleEffortFade(row,active,2000);
         settleEffort();
@@ -3048,6 +3069,7 @@ function supersetTile(ses,key,u){
       });
       dialog.addEventListener('click',function(e){if(e.target===dialog)dialog.close();});
       document.body.appendChild(dialog);dialog.showModal();
+      restoreCovered=fadeCoveredSupersetControls(dialog,card);
     };
     return btn;
   }
