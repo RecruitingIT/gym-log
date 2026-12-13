@@ -1933,7 +1933,8 @@ async function signInWithPin(email,password,{manual=false,restore=false}={}){
   if(result.error)throw result.error;
   const user=result.data.user;
   const preference=biometricPreference(user.user_metadata);
-  if(preference===false)restore=false;
+  // The authenticated account preference is authoritative even if the pre-login lookup omitted it.
+  restore=preference===true||(preference!==false&&restore);
   const offerSetup=manual&&preference!==false&&(restore||!knownEmail(user.email));
   knownEmail(user.email,true);
   cloud.step='email';cloud.msg='';
