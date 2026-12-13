@@ -8,6 +8,7 @@ import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.HeartRateRecord;
 import android.os.Build;
 import android.os.OutcomeReceiver;
+import android.os.ext.SdkExtensions;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.PermissionState;
@@ -20,7 +21,8 @@ import com.getcapacitor.annotation.PermissionCallback;
 import java.time.Instant;
 
 @CapacitorPlugin(name = "GymHealth", permissions = {
-    @Permission(alias = "heartRate", strings = {"android.permission.health.READ_HEART_RATE"})
+    @Permission(alias = "heartRate", strings = {"android.permission.health.READ_HEART_RATE"}),
+    @Permission(alias = "history", strings = {"android.permission.health.READ_HEALTH_DATA_HISTORY"})
 })
 public class GymHealthPlugin extends Plugin {
     @PluginMethod
@@ -40,6 +42,17 @@ public class GymHealthPlugin extends Plugin {
     private void heartRatePermission(PluginCall call) {
         if (getPermissionState("heartRate") == PermissionState.GRANTED) read(call);
         else call.reject("Heart-rate access was not granted. You can allow it in Health Connect settings.");
+    }
+
+    private boolean historyAvailable() {
+        return Build.VERSION.SDK_INT >= 35 ||
+            (Build.VERSION.SDK_INT == 34 && SdkExtensions.getExtensionVersion(34) >= 13);
+    }
+
+    @PermissionCallback
+    private void historyPermission(PluginCall call) {
+        if (getPermissionState("history") == PermissionState.GRANTED) read(call);
+        else call.reject("Older heart-rate data requires additional history access. You can allow it in Health Connect settings.");
     }
 
     private void read(PluginCall call) {
@@ -82,6 +95,15 @@ public class GymHealthPlugin extends Plugin {
                     }
 
                     @Override public void onError(HealthConnectException error) {
+                        // Recent history is already covered by the normal heart-rate permission.
+                        // Only ask for expanded access after an older-date read fails.
+                        if (from < System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+                                && historyAvailable()
+                                && getPermissionState("history") != PermissionState.GRANTED
+                                && error.getErrorCode() == HealthConnectException.ERROR_SECURITY) {
+                            requestPermissionForAlias("history", call, "historyPermission");
+                            return;
+                        }
                         call.reject("Health Connect could not read this window. Check your permissions and try a recent workout.");
                     }
                 });
