@@ -1082,7 +1082,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .schedule-file-choices>.btn{width:100%;white-space:normal}
 #app .history-session-list-heading{text-shadow:none}
 .history-round-top{position:relative}
-.history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:0;border-top:1px dotted var(--acc);opacity:.65;pointer-events:none}
+.history-round-top::before{content:'';position:absolute;top:-2px;left:0;right:0;border-top:2px dotted var(--acc);opacity:.85;pointer-events:none}
 #app .schedule-page .schedule-workout:has(+.schedule-file-actions){margin-bottom:0}
 .schedule-page .schedule-file-actions{margin-top:-1px}
 .schedule-page .schedule-file-actions>.schedule-file-menu{margin-top:6px}
@@ -1199,8 +1199,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-confirm .schedule-superset-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
 .schedule-superset-actions>.btn{min-width:0;width:100%;padding-inline:4px}
 #app .history-edit{text-transform:none}
-#app .page-header-row .history-edit{position:relative}
-#app .history-edit::after{content:'';position:absolute;inset:-6px 0 -6px -8px}
+#app .page-header-row .history-edit{position:relative;min-height:44px;min-width:min(44px,100%);z-index:2;touch-action:manipulation}
+#app .history-edit::after{content:'';position:absolute;inset:-4px 0 -4px -4px;pointer-events:none}
+.history-edit-wrapper:not(.history-session-shell){display:contents}.history-edit-wrapper>.history-delete[hidden]{display:none}
 .saved-plan-dialog>.superset-load-panel{border:1px solid var(--acc);padding:12px}
 .superset-load-panel>h3{color:var(--acc);margin:0 0 8px}
 .superset-load-entries{display:grid;gap:5px;margin-bottom:8px}
@@ -4670,7 +4671,12 @@ function activityHistoryKeys(){
 }
 function viewHistory(){
   var root=h('div'), u=U();
-  root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),h('button',{class:'btn history-edit',text:historyEditing?'Done':'Edit',onclick:function(){historyEditing=!historyEditing;render();}})]));
+  var historyRows=[];
+  var editButton=h('button',{type:'button',class:'btn history-edit',text:historyEditing?'Done':'Edit','aria-pressed':String(historyEditing),onclick:function(){
+    historyEditing=!historyEditing;editButton.textContent=historyEditing?'Done':'Edit';editButton.setAttribute('aria-pressed',String(historyEditing));
+    historyRows.forEach(function(row){row.update();});
+  }});
+  root.appendChild(h('div',{class:'history-heading'},[h('h1',{text:'Activity History'}),editButton]));
   function historyDate(k){var s=S.sessions[k];return String(s.date||k.slice(0,10)).slice(0,10);}
   function historyTime(k){var s=S.sessions[k],m=k.match(/-completed-(\d+)$/);return m?Number(m[1]):Number(s.submittedAt)||Number(s.sessionSubmittedAt)||0;}
   function historyLabel(k){var d=new Date(historyDate(k)+'T12:00:00');if(isNaN(d.getTime()))return historyDate(k);return d.toLocaleDateString('en-GB',{weekday:'long'})+' '+d.toLocaleDateString('en-GB',{day:'2-digit',month:'2-digit',year:'2-digit'});}
@@ -4731,11 +4737,10 @@ function viewHistory(){
     tile.appendChild(body);
     if(tile.open)fillSession(body);
     else tile.querySelector('summary').addEventListener('click',function(){fillSession(body);},{once:true});
-    if(historyEditing){
-      root.appendChild(h('div',{class:'card history-session-shell'},[
-        tile,h('button',{class:'btn history-delete',text:'Delete',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}})
-      ]));
-    }else root.appendChild(tile);
+    var deleteButton=h('button',{type:'button',class:'btn history-delete',text:'Delete',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}});
+    var shell=h('div',{class:'history-edit-wrapper'},[tile,deleteButton]);
+    function update(){shell.classList.toggle('card',historyEditing);shell.classList.toggle('history-session-shell',historyEditing);tile.classList.toggle('card',!historyEditing);deleteButton.hidden=!historyEditing;}
+    historyRows.push({update:update});update();root.appendChild(shell);
   });
   return root;
 }
@@ -5219,7 +5224,7 @@ function viewSettings(){
       figures.appendChild(h('button',{type:'button',class:'appearance-choice','aria-pressed':String(muscleFigurePreference()===option[0]),onclick:function(){lsSet('gl-muscle-figure',option[0]);render();}},[h('span',{text:option[1]})]));
     });
     card.appendChild(figures);
-    card.appendChild(h('p',{class:'small',text:'Automatic follows your profile gender. You can choose either figure at any time.'}));
+    card.appendChild(h('p',{class:'small',text:'Automatic follows your profile gender.'}));
     root.appendChild(card);
     card=h('div',{class:'card',style:'margin-top:14px'});
     var seasonal=h('div',{class:'card',style:'margin-top:14px'});
@@ -5238,10 +5243,11 @@ function viewSettings(){
       seasonalSwitch.querySelector('span').textContent=enabled?'On':'Off';
     }},[h('span',{text:enabled?'On':'Off'})]);
     seasonal.appendChild(seasonalSwitch);
-    card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Accessibility'}));
+    card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Text Size'}));
     var sizes=h('div',{class:'seg',role:'group','aria-label':'Text size'});
     [['standard','Standard'],['large','Large'],['extra-large','Extra Large']].forEach(function(option){sizes.appendChild(h('button',{type:'button',class:'sg text-size-choice'+(webAppearance.textSize===option[0]?' on':''),'aria-pressed':String(webAppearance.textSize===option[0]),text:option[1],onclick:function(){webAppearance.textSize=option[0];saveWebAppearance();}}));});
-    card.appendChild(fld('Text size',sizes,'Increase text, labels and headings throughout the app.'));
+    card.appendChild(sizes);
+    card.appendChild(h('div',{class:'note',text:'Increase text, labels and headings throughout the app.'}));
   }else{
     function dataTile(title,summary,label,dest){
       var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
