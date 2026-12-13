@@ -653,6 +653,10 @@ body.rest-timer-visible #app .dayban,body.rest-timer-visible #app .submit-sessio
 .workout-exercise{position:relative}
 
 .login-pin::placeholder{font-size:calc(16px + var(--text-increase, 0px));letter-spacing:0;}
+.login-pin{width:calc(122px + 6 * var(--text-increase,0px));max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box}
+.login-pin-signin.pin-incomplete{opacity:.42;filter:grayscale(1)}
+@media(prefers-reduced-motion:no-preference){.superset-effort-dialog[open]{animation:dropdown-reveal 360ms ease-out both}}
+
 .login-pin-row{display:flex;align-items:center;gap:12px;width:100%}
 .login-pin-row .login-pin{flex:none}
 .login-pin-row .note{flex:1;min-width:0;margin:0;line-height:1.18;text-align:left;overflow-wrap:anywhere}
@@ -1279,7 +1283,7 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 .history-bpm{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .history-bpm-heading{font-size:calc(14px + var(--text-increase,0px))}
 .history-superset-grid tfoot .history-bpm{text-align:center;padding-inline:3px}
-.history-superset-grid tfoot th{padding:0;font-size:1.2em;line-height:1}.history-heart-icon{display:inline-block;transform:scaleY(.82);transform-origin:center;line-height:1}
+.history-superset-grid tfoot th{padding:0;font-size:1.2em;line-height:1}.history-heart-icon{display:inline-block;transform:scaleY(.82);transform-origin:center;line-height:1;opacity:.8}
 .history-superset-grid td.history-bpm,.history-set-grid .history-bpm{color:var(--txt)}
 .history-bpm[data-missing]{opacity:.55}
 .history-rate-note{margin-top:10px;color:var(--mut);font-size:calc(13px + var(--text-increase,0px))}
@@ -1328,6 +1332,8 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 .fitness-actions[hidden]{display:none}
 .fitness-actions .note{margin-top:0;flex:1 1 160px}
 .fitness-actions .btn{min-height:44px}
+.superset-completed .superset-completed-name,.superset-completed .superset-value{font-size:calc(16px + var(--text-increase,0px))}
+.superset-completed .superset-completed-name{color:color-mix(in srgb,var(--acc) 72%,var(--txt))}
 </style>
 </head>
 <body>
@@ -1900,6 +1906,7 @@ async function biometricPanel(card){
     const enabled=state.email===email&&preference!==false;
     box.append(h('div',{class:'ex-n',text:'Biometric login'}),h('p',{class:'note',text:enabled?'Enabled on this phone.':state.available?'Enter your current PIN to enable biometrics. Anyone enrolled on this phone can sign in.'+(state.email?' This replaces the previous biometric login.':''):'Set up a strong biometric on Android 11 or later to use this feature.'}));
     const pin=pinInput('Current PIN'),msg=h('div',{class:'note'});
+    pin.classList.add('login-pin');pin.setAttribute('aria-label','Current PIN');pin.style.display='block';
     if(!enabled&&state.available)box.append(pin);
     const button=h('button',{class:'btn',style:'margin-top:8px',text:enabled?'Turn off biometrics':'Enable biometrics',onclick:async function(){
       button.disabled=true;
@@ -2118,16 +2125,18 @@ function cloudCard(card){
       pin.classList.add('login-pin');pin.setAttribute('aria-label','6 digit pin');
       enter.style.display='none';
       var pinGroup=h('div',{class:'login-method',style:'display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding:8px 4px;margin:12px 0;overflow:visible'});
-      pin.style.cssText='display:block;width:112px;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
+      pin.style.cssText='display:block;max-width:100%;text-align:center;letter-spacing:3px;box-sizing:border-box;margin:0;position:relative;scroll-margin:16px';
       const pinRow=h('div',{class:'login-pin-row'},[pin]);
       pinGroup.appendChild(pinRow);card.appendChild(pinGroup);
       let restore=false;
-      var pb=h('button',{class:'btn pri',text:'SIGN IN',onclick:async function(){
+      var pb=h('button',{class:'btn pri login-pin-signin pin-incomplete',text:'SIGN IN',onclick:async function(){
         if(!/^[0-9]{6}$/.test(pin.value)){cloud.msg='Enter your six-digit PIN.';render();return;}
         pb.disabled=true;
         try{await signInWithPin(cloud.email,pin.value,{manual:true,restore});}
         catch(e){cloud.msg='PIN sign-in failed. Check your PIN or reset it by email.';render();}
       }});pinGroup.appendChild(pb);
+      function updatePinSignIn(){pb.classList.toggle('pin-incomplete',!/^\d{6}$/.test(pin.value));}
+      pin.addEventListener('input',updatePinSignIn);pin.addEventListener('change',updatePinSignIn);updatePinSignIn();
       pin.addEventListener('keydown',function(e){
         if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();pb.click();}
       });
@@ -2483,6 +2492,18 @@ function cardioCard(ses,key,tk,n,back,plannedMinutes){
 }
 // Recover a submitted round reopened while a superset was already in progress.
 function roundEditDuringSuperset(ses,ex){return !!ses.superset&&!ex.done&&ex.active===true&&!ex.supersetId&&ex.sets.length>0&&ex.sets.every(function(s){return s.ok!==false;});}
+function fadeCoveredSupersetControls(popup,card){
+  if(!card)return function(){};
+  const bounds=popup.getBoundingClientRect(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animations=[];
+  card.querySelectorAll('.superset-row button,.superset-row input,.superset-row select').forEach(function(control){
+    const rect=control.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0||rect.right<=bounds.left||rect.left>=bounds.right||rect.bottom<=bounds.top||rect.top>=bounds.bottom)return;
+    const opacity=getComputedStyle(control).opacity;
+    animations.push(control.animate([{opacity:opacity,offset:0},{opacity:0,offset:.69},{opacity:0,offset:1}],{duration:reduced?0:360,easing:'ease-out',fill:'forwards'}));
+  });
+  return function(){animations.forEach(function(animation){animation.cancel();});};
+}
 function effortButton(value,select,context){
   const button=h('button',{type:'button','aria-expanded':'false',onclick:open});
   function paint(){
@@ -2497,8 +2518,9 @@ function effortButton(value,select,context){
     const gap=9,height=Math.min(44,Math.floor((window.innerHeight-16-4*gap)/5));
     const top=Math.max(8,Math.min(rect.top+(rect.height-height)/2-2*(height+gap),window.innerHeight-5*height-4*gap-8));
     spectrum.style.cssText='left:'+rect.left+'px;top:'+top+'px;width:'+rect.width+'px;grid-auto-rows:'+height+'px;gap:'+gap+'px';
+    let restoreCovered=function(){};
     function close(){
-      overlay.remove();document.removeEventListener('keydown',escape);
+      restoreCovered();overlay.remove();document.removeEventListener('keydown',escape);
       window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);
       button.setAttribute('aria-expanded','false');button.focus({preventScroll:true});
     }
@@ -2515,6 +2537,7 @@ function effortButton(value,select,context){
     overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
     document.addEventListener('keydown',escape);document.body.appendChild(overlay);
     button.setAttribute('aria-expanded','true');
+    restoreCovered=fadeCoveredSupersetControls(spectrum,button.closest('.superset-card'));
     window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
     spectrum.children[2].focus({preventScroll:true});
   }
