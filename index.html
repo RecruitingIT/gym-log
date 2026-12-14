@@ -1340,12 +1340,6 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 .fitness-actions .btn{min-height:44px}
 .superset-completed .superset-completed-name,.superset-completed .superset-value{font-size:calc(16px + var(--text-increase,0px))}
 .superset-completed .superset-completed-name{color:color-mix(in srgb,var(--acc) 72%,var(--txt))}
-.workout-streak{display:grid;justify-items:center;gap:5px;text-align:center;line-height:1.35}
-.workout-streak strong,.home-workout-streak{color:#ff922b}
-.workout-streak-flame{display:inline-block;width:1em;height:1em;vertical-align:-.1em;background:#ff922b;clip-path:path('M8 0C9 5 15 7 15 11A7 7 0 0 1 1 11C1 8 3 6 4 5C4 8 6 8 6 7C8 5 8 2 8 0Z');font-size:16px}
-.home-workout-streak{margin:12px auto 0;padding:7px 14px}
-.workout-streak-settings{display:grid;gap:7px;margin:12px 0}
-.workout-streak-settings .sel{min-width:0;flex:1}
 </style>
 </head>
 <body>
@@ -2102,7 +2096,6 @@ function cloudCard(card){
     card.appendChild(h('div',{class:'note'},[h('span',{text:'Signed in as '}),h('span',{style:'color:#ff922b',text:cloud.user.email||''}),h('span',{text:'. '+(cloud.state==='err'?'Last sync failed; it will retry.':'Your workouts are backed up to the cloud and will load on any phone you sign in on.')})]));
     card.appendChild(h('div',{class:'ex-n',style:'margin-top:20px;color:#fff',text:'Access'}));
     if(cloud.state==='err'||pendingGet().length)card.appendChild(h('div',{class:'note',text:'Sync pending — retries automatically'}));
-    card.appendChild(streakFrequencySettings());
     changePinPanel(card);biometricPanel(card);
     if(cloud.msg&&cloud.msg!=='Signed in.')card.appendChild(msg);
     deleteAccountPanel(card);
@@ -2175,7 +2168,7 @@ function cloudCard(card){
       var section=h('div',{class:'registration-fields registration-tile',style:'margin-top:12px'});
       var profile=cloud.profile||(cloud.profile={});
       var recovery=cloud.step==='recovery'||cloud.recovery===true;
-      var fields=[['gender','Gender',['Female','Male','Non-binary','Other','Prefer not to say']],['age','Age bracket',['Under 18','18–24','25–34','35–44','45–54','55–64','65+','Prefer not to say']],['location','Location',["England","Ireland","Scotland","Wales","-----","Afghanistan","Albania","Algeria","American Samoa","Andorra","Angola","Anguilla","Antarctica","Antigua & Barbuda","Argentina","Armenia","Aruba","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bermuda","Bhutan","Bolivia","Bosnia & Herzegovina","Botswana","Bouvet Island","Brazil","British Indian Ocean Territory","British Virgin Islands","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Caribbean Netherlands","Cayman Islands","Central African Republic","Chad","Chile","China","Christmas Island","Cocos (Keeling) Islands","Colombia","Comoros","Congo - Brazzaville","Congo - Kinshasa","Cook Islands","Costa Rica","Côte d’Ivoire","Croatia","Cuba","Curaçao","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Falkland Islands (Islas Malvinas)","Faroe Islands","Fiji","Finland","France","French Guiana","French Polynesia","French Southern Territories","Gabon","Gambia","Georgia","Germany","Ghana","Gibraltar","Greece","Greenland","Grenada","Guadeloupe","Guam","Guatemala","Guernsey","Guinea","Guinea-Bissau","Guyana","Haiti","Heard & McDonald Islands","Honduras","Hong Kong","Hungary","Iceland","India","Indonesia","Iran","Iraq","Isle of Man","Israel","Italy","Jamaica","Japan","Jersey","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macao","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Martinique","Mauritania","Mauritius","Mayotte","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Montserrat","Morocco","Mozambique","Myanmar (Burma)","Namibia","Nauru","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","Niue","Norfolk Island","North Korea","North Macedonia","Northern Mariana Islands","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Pitcairn Islands","Poland","Portugal","Puerto Rico","Qatar","Réunion","Romania","Russia","Rwanda","Samoa","San Marino","São Tomé & Príncipe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Sint Maarten","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Georgia & South Sandwich Islands","South Korea","South Sudan","Spain","Sri Lanka","St Barthélemy","St Helena","St Kitts & Nevis","St Lucia","St Martin","St Pierre & Miquelon","St Vincent & the Grenadines","Sudan","Suriname","Svalbard & Jan Mayen","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tokelau","Tonga","Trinidad & Tobago","Tunisia","Türkiye","Turkmenistan","Turks & Caicos Islands","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","US Outlying Islands","US Virgin Islands","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wallis & Futuna","Western Sahara","Yemen","Zambia","Zimbabwe","Prefer not to say"]],['frequency','How often do you train?',STREAK_FREQUENCIES]];
+      var fields=[['gender','Gender',['Female','Male','Non-binary','Other','Prefer not to say']],['age','Age bracket',['Under 18','18–24','25–34','35–44','45–54','55–64','65+','Prefer not to say']],['location','Location',["England","Ireland","Scotland","Wales","-----","Afghanistan","Albania","Algeria","American Samoa","Andorra","Angola","Anguilla","Antarctica","Antigua & Barbuda","Argentina","Armenia","Aruba","Australia","Austria","Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bermuda","Bhutan","Bolivia","Bosnia & Herzegovina","Botswana","Bouvet Island","Brazil","British Indian Ocean Territory","British Virgin Islands","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada","Cape Verde","Caribbean Netherlands","Cayman Islands","Central African Republic","Chad","Chile","China","Christmas Island","Cocos (Keeling) Islands","Colombia","Comoros","Congo - Brazzaville","Congo - Kinshasa","Cook Islands","Costa Rica","Côte d’Ivoire","Croatia","Cuba","Curaçao","Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Falkland Islands (Islas Malvinas)","Faroe Islands","Fiji","Finland","France","French Guiana","French Polynesia","French Southern Territories","Gabon","Gambia","Georgia","Germany","Ghana","Gibraltar","Greece","Greenland","Grenada","Guadeloupe","Guam","Guatemala","Guernsey","Guinea","Guinea-Bissau","Guyana","Haiti","Heard & McDonald Islands","Honduras","Hong Kong","Hungary","Iceland","India","Indonesia","Iran","Iraq","Isle of Man","Israel","Italy","Jamaica","Japan","Jersey","Jordan","Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Macao","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Martinique","Mauritania","Mauritius","Mayotte","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Montserrat","Morocco","Mozambique","Myanmar (Burma)","Namibia","Nauru","Nepal","Netherlands","New Caledonia","New Zealand","Nicaragua","Niger","Nigeria","Niue","Norfolk Island","North Korea","North Macedonia","Northern Mariana Islands","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Pitcairn Islands","Poland","Portugal","Puerto Rico","Qatar","Réunion","Romania","Russia","Rwanda","Samoa","San Marino","São Tomé & Príncipe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Sint Maarten","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Georgia & South Sandwich Islands","South Korea","South Sudan","Spain","Sri Lanka","St Barthélemy","St Helena","St Kitts & Nevis","St Lucia","St Martin","St Pierre & Miquelon","St Vincent & the Grenadines","Sudan","Suriname","Svalbard & Jan Mayen","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tokelau","Tonga","Trinidad & Tobago","Tunisia","Türkiye","Turkmenistan","Turks & Caicos Islands","Tuvalu","Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","US Outlying Islands","US Virgin Islands","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Wallis & Futuna","Western Sahara","Yemen","Zambia","Zimbabwe","Prefer not to say"]],['frequency','How often do you train?',['Less than once a week','1–2 days per week','3–4 days per week','5–6 days per week','Every day']]];
       var verifyArea=h('div',{class:'registration-verify',style:'margin-top:7px'});
       function updateComplete(){verifyArea.style.display=recovery||fields.every(function(f){return String(profile[f[0]]||'').trim();})?'flex':'none';}
       if(!recovery)section.appendChild(h('div',{class:'registration-welcome'},[
@@ -5659,139 +5652,9 @@ function workoutAchievements(sessions,keys){
   });
   return earned;
 }
-var STREAK_FREQUENCIES=['Less than once a week',...Array.from({length:7},function(_,i){
-  return (i+1)+(i===0?' day':' days')+' per week';
-})];
-function streakTarget(label){
-  var target=STREAK_FREQUENCIES.indexOf(label);
-  if(target>=0)return target;
-  return ({'1–2 days per week':1,'3–4 days per week':3,'5–6 days per week':5,'Every day':7})[label]??null;
-}
-
-// UTC calendar arithmetic on local workout date keys avoids daylight-saving offsets.
-function streakDate(key){return new Date(key+'T00:00:00Z');}
-function streakKey(date){return date.toISOString().slice(0,10);}
-function streakShift(key,days){
-  var date=streakDate(key);
-  date.setUTCDate(date.getUTCDate()+days);
-  return streakKey(date);
-}
-function streakMonday(key){return streakShift(key,-((streakDate(key).getUTCDay()+6)%7));}
-function streakPeriodEnd(key,monthly){
-  if(!monthly)return streakShift(streakMonday(key),7);
-  var date=streakDate(key.slice(0,7)+'-01');
-  date.setUTCMonth(date.getUTCMonth()+1);
-  return streakKey(date);
-}
-function workoutStreak(dates,today,initial,changes){
-  var days=[...new Set(dates.filter(function(day){
-    return /^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today&&!isNaN(streakDate(day));
-  }))].sort();
-  var first=days[0]||today;
-  var start=initial===0?first.slice(0,7)+'-01':streakMonday(first);
-  var target=initial, current=0, longest=[0,0], earned=0, protection=false;
-  var dayIndex=0, changeIndex=0, count=0;
-  if(changes[0]?.from<start)start=changes[0].from;
-  while(start<=today){
-    if(changes[changeIndex]?.from===start){
-      var next=changes[changeIndex++].target;
-      if((target===0)!==(next===0)){current=0;earned=0;protection=false;}
-      target=next;
-    }
-    var monthly=target===0, end=streakPeriodEnd(start,monthly);
-    var nextChange=changes[changeIndex]?.from;
-    if(nextChange&&nextChange<end)end=nextChange;
-    while(days[dayIndex]<start)dayIndex++;
-    count=0;
-    while(days[dayIndex]<end){count++;dayIndex++;}
-    if(count>=(target||1)){
-      current++;
-      var unit=monthly?1:0;
-      longest[unit]=Math.max(longest[unit],current);
-      if(!monthly&&!protection&&++earned===12){protection=true;earned=0;}
-    }else if(end<=today){
-      if(!monthly&&protection)protection=false;
-      else {current=0;earned=0;}
-    }
-    if(end>today)break;
-    start=end;
-  }
-  return {current:current,longest:longest[target===0?1:0],target:target,count:count,protection:protection};
-}
-function streakProfile(){
-  return cloud.user?.user_metadata?.gym_log_profile||{};
-}
-function streakDateToday(){
-  var local=new Date();
-  return streakKey(new Date(local.getTime()-local.getTimezoneOffset()*60000));
-}
-function streakCard(compact){
-  if(!cloud.user)return null;
-  var profile=streakProfile(), initial=streakTarget(profile.training_frequency);
-  if(initial===null)return h('button',{type:'button',class:'btn workout-streak',text:'Set up your workout streak',onclick:openStreakSettings});
-  var dates=activityHistoryKeys().map(function(key){return String(S.sessions[key].date||key).slice(0,10);});
-  var streak=workoutStreak(dates,streakDateToday(),initial,profile.streak_target_changes||[]);
-  var monthly=streak.target===0, unit=monthly?'month':'week';
-  var title=streak.current+' '+unit+(streak.current===1?'':'s')+' in a row';
-  var progress=Math.min(streak.count,streak.target||1)+' / '+(streak.target||1)+' training '+(streak.target>1?'days':'day')+' this '+unit;
-  var children=[
-    h('strong',{},[h('span',{class:'workout-streak-flame','aria-hidden':'true'}),' '+title]),
-    h('span',{text:progress})
-  ];
-  if(compact)return h('button',{type:'button',class:'btn workout-streak home-workout-streak',onclick:function(){tab='achievements';render();window.scrollTo(0,0);}},children);
-  children.push(h('span',{text:'Longest streak · '+streak.longest+' '+unit+(streak.longest===1?'':'s')}));
-  if(!monthly)children.push(h('span',{text:streak.protection?'Missed-week protection available':'Earn missed-week protection after 12 successful weeks'}));
-  children.push(h('button',{type:'button',class:'btn',text:'Change training frequency',onclick:openStreakSettings}));
-  return h('div',{class:'card workout-streak'},children);
-}
-function openStreakSettings(){
-  tab='settings';setTab='account';render();
-  document.getElementById('streak-frequency')?.focus();
-}
-function streakFrequencySettings(){
-  var profile=streakProfile(), changes=profile.streak_target_changes||[];
-  var today=streakDateToday(), pending=changes[changes.length-1];
-  var target=pending?.target??streakTarget(profile.training_frequency);
-  var select=h('select',{class:'sel',id:'streak-frequency'},[
-    h('option',{value:'',disabled:true,text:'Choose your frequency'}),
-    ...STREAK_FREQUENCIES.map(function(label,i){return h('option',{value:String(i),text:label});})
-  ]);
-  select.value=target===null?'':String(target);
-  var note=h('div',{class:'note',text:pending?.from>today?
-    STREAK_FREQUENCIES[pending.target]+' starts on '+streakDate(pending.from).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})+'.':
-    target===null?'Choose a frequency to start tracking your streak.':'Changes take effect next Monday.'});
-  var save=h('button',{class:'btn',type:'button',text:'Save',onclick:async function(){
-    if(save.disabled)return;
-    save.disabled=true;select.disabled=true;
-    var userId=cloud.user.id, next=Number(select.value);
-    var date=streakDateToday(), from=streakShift(streakMonday(date),7);
-    var updated={...profile};
-    if(target===null)updated.training_frequency=STREAK_FREQUENCIES[next];
-    else{
-      var previous=changes.filter(function(change){return change.from<from;});
-      var effective=previous[previous.length-1]?.target??streakTarget(profile.training_frequency);
-      updated.streak_target_changes=next===effective?previous:[...previous,{from:from,target:next}];
-    }
-    try{
-      var result=await sb.auth.updateUser({data:{gym_log_profile:updated}});
-      if(result.error)throw result.error;
-      if(cloud.user?.id===userId){cloud.user=result.data.user;render();}
-    }catch(error){
-      note.textContent='Could not save training frequency. Try again.';
-      select.disabled=false;save.disabled=false;
-    }
-  }});
-  save.disabled=true;
-  select.addEventListener('change',function(){save.disabled=select.value===''||Number(select.value)===target;});
-  return h('div',{class:'workout-streak-settings'},[
-    h('label',{for:'streak-frequency',class:'ex-n',text:'Training Frequency'}),
-    h('div',{class:'row'},[select,save]),note
-  ]);
-}
 function viewAchievements(){
   var keys=activityHistoryKeys(),earned=workoutAchievements(S.sessions,keys);
   var root=h('div',{},[h('h1',{text:'Achievements'})]);
-  root.appendChild(streakCard(false)||h('p',{class:'note',text:'Sign in to see your workout streak.'}));
   var badges=h('section',{class:'card achievement-tile'},[h('h2',{class:'ex-n settings-tile-title',text:'Badges'})]);
   function reward(title,description,unlocked,symbol,colour,numbered){
     return h('div',{class:'pe achievement-reward'+(unlocked?'':' achievement-reward-locked')},[
@@ -5987,8 +5850,6 @@ function viewHome(){
   var grid=h('div',{class:'home-grid'});
   B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;tab=b[2];render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[(b[2]==='log'?dumbbellIcon():h('div',{class:'aic',text:b[0]})),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
-  var streak=streakCard(true);
-  if(streak)wrap.appendChild(streak);
   return wrap;
 }
 
