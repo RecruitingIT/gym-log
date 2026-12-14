@@ -2084,8 +2084,9 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
     var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',style:'position:fixed;left:'+Math.max(8,Math.min(rect.left+(rect.width-width)/2,window.innerWidth-width-8))+'px;top:'+Math.max(safeTop,Math.min(rect.top-height/2+rect.height/2,window.innerHeight-height-8))+'px;width:'+width+'px;height:'+height+'px;padding:0;overflow-y:auto;touch-action:pan-y;scroll-snap-type:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--acc);border-radius:12px;background:var(--cardA);box-sizing:border-box'});
     if(flashOnly){wheel.style.height=(Math.min(rows,Array.from(n.options).filter(function(o){return o.value&&!o.disabled||o.disabled&&o.textContent==='-----';}).length+n.querySelectorAll('optgroup').length)*step+2)+'px';wheel.style.padding='0';wheel.style.overflowX='hidden';wheel.style.scrollbarGutter='auto';}
     var entries=[],selected=null,lastHaptic=0,frame=0,choiceTimer=0;
-    function close(){clearTimeout(choiceTimer);cancelAnimationFrame(frame);overlay.remove();trigger.setAttribute('aria-expanded','false');document.removeEventListener('keydown',escape);window.removeEventListener('resize',onResize);if(viewport){viewport.removeEventListener('resize',onResize);viewport.removeEventListener('scroll',onResize);}}
-    function onResize(){if(equipmentPicker)fitGroups();else close();}
+    var equipmentTransition=null;
+    function close(){if(equipmentTransition)equipmentTransition.cancel();clearTimeout(choiceTimer);cancelAnimationFrame(frame);overlay.remove();trigger.setAttribute('aria-expanded','false');document.removeEventListener('keydown',escape);window.removeEventListener('resize',onResize);if(viewport){viewport.removeEventListener('resize',onResize);viewport.removeEventListener('scroll',onResize);}}
+    function onResize(){if(equipmentPicker){if(equipmentTransition)equipmentTransition.cancel();fitGroups();}else close();}
     function escape(e){if(e.key==='Escape'){close();trigger.focus();}else if(e.key==='Enter'&&selected){e.preventDefault();choose(selected.option);}}
     function choose(o){if(choiceTimer)return;choiceTimer=1;if(navigator.vibrate)try{navigator.vibrate(5);}catch(e){}commitChoice(o);}
     function commitChoice(o){n.value=o.value;trigger.textContent=o.textContent;close();onChoose(o);if(cust&&n.value==='__other'&&cust.isConnected)cust.focus();else if(trigger.isConnected)trigger.focus({preventScroll:true});}
@@ -2140,17 +2141,44 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         wheel.replaceChildren();entries=[];openGroup=null;selected=null;wheel.scrollTop=0;wheel.style.height='auto';
       }
       function equipmentAction(text,fn){
-        return h('button',{type:'button',class:'weight-wheel-option',text:text,style:'display:block;width:100%;min-height:44px;border-radius:0;box-sizing:border-box;text-align:left;padding:0 12px;color:var(--acc);font-family:Alatsi,sans-serif;font-weight:700;font-size:calc(16px + var(--text-increase, 0px))',onclick:fn});
+        return h('button',{type:'button',class:'weight-wheel-option',text:text,style:'display:block;width:100%;min-height:44px;border-radius:0;box-sizing:border-box;text-align:left;padding:0 12px;color:#fff;font-family:Alatsi,sans-serif;font-weight:700;font-size:calc(16px + var(--text-increase, 0px))',onclick:fn});
+      }
+      function animateEquipmentMenu(from){
+        if(!from||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+        var to=wheel.getBoundingClientRect(),delta=to.height-from.height;
+        if(Math.abs(delta)<1)return;
+        var topLimit=Math.max(safeTop,(viewport?viewport.offsetTop:0)+8);
+        var bottomLimit=(viewport?viewport.offsetTop+viewport.height:window.innerHeight)-8;
+        var bounce=Math.min(8,Math.abs(delta)*.08)*Math.sign(delta);
+        var peakHeight=Math.max(44,Math.min(bottomLimit-topLimit,to.height+bounce));
+        var peakTop=Math.max(topLimit,Math.min(bottomLimit-peakHeight,to.top-(peakHeight-to.height)/2));
+        equipmentTransition=wheel.animate([
+          {height:from.height+'px',top:from.top+'px',easing:'cubic-bezier(.18,.75,.25,1)'},
+          {height:peakHeight+'px',top:peakTop+'px',offset:.78,easing:'ease-out'},
+          {height:to.height+'px',top:to.top+'px'}
+        ],{duration:220});
+      }
+      function startEquipmentTransition(){
+        var bounds=wheel.getBoundingClientRect();
+        if(equipmentTransition)equipmentTransition.cancel();
+        return bounds;
       }
       function showEquipment(focus){
+        var from=focus?startEquipmentTransition():null;
         resetEquipmentMenu();
         wheel.appendChild(equipmentAction('Free Weights',function(){showExercises(false);}));
         wheel.appendChild(equipmentAction('Weights Machine',function(){showExercises(true);}));
-        if(focus){fitGroups();wheel.firstElementChild.focus();}
+        if(focus){fitGroups();animateEquipmentMenu(from);wheel.firstElementChild.focus({preventScroll:true});}
       }
       function showExercises(machine){
+        var from=startEquipmentTransition();
         resetEquipmentMenu();
-        wheel.appendChild(equipmentAction('‹ '+(machine?'Weights Machine':'Free Weights'),function(){showEquipment(true);}));
+        var title=machine?'Weights Machine':'Free Weights';
+        var back=equipmentAction(title,function(){showEquipment(true);});
+        back.style.position='relative';back.style.textAlign='center';back.style.padding='0 40px';back.style.color='var(--acc)';
+        back.setAttribute('aria-label',title+' — back to equipment choices');
+        back.appendChild(h('span',{text:'‹','aria-hidden':'true',style:'position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:1.5em;line-height:1;color:#fff'}));
+        wheel.appendChild(back);
         var search=h('input',{type:'search',placeholder:'Find an exercise','aria-label':'Search exercises',autocomplete:'off',enterkeyhint:'search',style:'width:calc(100% - 16px);margin:4px 8px;min-height:40px;box-sizing:border-box;font-size:16px;user-select:text;-webkit-user-select:text;touch-action:manipulation'});
         var content=h('div');
         wheel.appendChild(search);wheel.appendChild(content);
@@ -2183,7 +2211,8 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         search.addEventListener('input',populate);
         search.addEventListener('keydown',function(event){if(event.key==='Enter'){event.preventDefault();if(entries.length===1)choose(entries[0].option);}});
         populate();
-        wheel.firstElementChild.focus();
+        animateEquipmentMenu(from);
+        wheel.firstElementChild.focus({preventScroll:true});
       }
       showEquipment(false);grouped=true;
     }else addGroups(Array.from(n.children));
