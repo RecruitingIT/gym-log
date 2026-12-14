@@ -2080,7 +2080,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
   trigger.addEventListener('click',function(){
     var overlay=h('div',{class:'effort-anchor-overlay',role:'dialog','aria-modal':'true','aria-label':label});
     var equipmentPicker=label==='Exercise'||label==='Weights',viewport=equipmentPicker?window.visualViewport:null;
-    var app=document.getElementById('app'),title=(equipmentPicker||label==='Cardio')&&app.contains(trigger)?app.querySelector('h1.bigh'):null;
+    var app=document.getElementById('app'),title=(equipmentPicker||label==='Cardio')&&app.contains(trigger)?app.querySelector('h1.bigh, .schedule-heading-row h1'):null;
     var rect=trigger.getBoundingClientRect(),step=44,ios=CSS.supports('-webkit-touch-callout','none'),baseTop=ios?Math.max(8,parseFloat(getComputedStyle(app).paddingTop)||0):8;
     function pickerTop(){return Math.max(baseTop,title?title.getBoundingClientRect().bottom+8:0,(viewport?viewport.offsetTop:0)+8);}
     var safeTop=pickerTop(),rows=Math.max(3,Math.min(equipmentPicker?13:11,2*Math.floor((Math.floor((window.innerHeight-safeTop-16)/step)-1)/2)+1)),height=Math.min(rows*step,Math.max(step,n.querySelectorAll('option').length*step+(n.querySelectorAll('optgroup').length*step))),width=label==='Weights'||label==='Exercise'?Math.min(window.innerWidth-16,Math.max(rect.width,Math.ceil((function(){var c=document.createElement('canvas').getContext('2d');c.font='16px Alatsi, sans-serif';return Math.max.apply(null,Array.from(n.options).map(function(o){return c.measureText(o.textContent||'').width;}));})())+72)):Math.min(270,trigger.classList.contains('registration-wheel-trigger')?Math.max(220,rect.width*1.5):rect.width*0.82,window.innerWidth-24),pad=(height-step)/2;
