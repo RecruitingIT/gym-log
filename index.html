@@ -3646,7 +3646,7 @@ function singleOpenMuscleDetails(container){
   var frame=0, figureSelection=null;
   function highlight(key){
     container.querySelectorAll('[data-muscle-hit]').forEach(function(hit){
-      hit.setAttribute('aria-pressed',String(hit.dataset.muscleHit===key));
+      hit.setAttribute('aria-pressed',String(hit.dataset.muscleHit===muscleDisplayKey(key)));
     });
   }
   function selectShape(event){
