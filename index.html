@@ -258,8 +258,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .muscle-map-page{overflow-anchor:none}.mmap-views{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
 .mmap-panel{min-width:0;text-align:center;background:transparent;border:0;border-radius:12px;padding:2px}
 .mmap-panel svg{display:block;width:100%;height:auto;max-height:440px;overflow:visible}
-.mmap-hit-shape{fill:transparent;stroke:transparent;stroke-width:2px;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:fill;cursor:pointer}
-.mmap-hit[aria-pressed="true"] .mmap-hit-shape,.mmap-hit:focus-visible .mmap-hit-shape{stroke:#fff}
+.mmap-hit-shape{fill:transparent;pointer-events:fill;cursor:pointer}
+.mmap-hit[aria-pressed="true"],.mmap-hit:focus-visible{filter:var(--mmap-outline)}
+.mmap-hit[aria-pressed="true"] .mmap-hit-shape,.mmap-hit:focus-visible .mmap-hit-shape{fill:#fff}
 .mmap-hit:focus-visible{outline:none}
 .mmap-breakdown[data-muscle-key][open] .mmap-row{color:var(--acc)}
 .mmap-breakdown[data-muscle-key] summary{scroll-margin:16px}
@@ -5307,6 +5308,8 @@ function drawGymMuscles(model,side,heat,options){
   var female=model==='female',front=side==='front', width=female?569:322,height=female?1383:812;
   var uid='gym-region-'+(++drawGymMuscles.serial), source='<image href="'+(female?'muscle-female-hd.png':'muscle-'+side+'.png')+'" x="'+(female&&!front?-569:0)+'" width="'+(female?1138:322)+'" height="'+height+'"/>';
   var defs='<clipPath id="'+uid+'-frame"><rect width="'+width+'" height="'+height+'"/></clipPath>',layers='',hits='';
+  // Draw an outline from the clipped group's alpha, never from the raw hit paths.
+  if(options.interactive)defs+='<filter id="'+uid+'-outline" x="0" y="0" width="'+width+'" height="'+height+'" filterUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="'+(female?2.5:1.5)+'" result="expanded"/><feComposite in="expanded" in2="SourceAlpha" operator="out" result="edge"/><feFlood flood-color="#fff"/><feComposite in2="edge" operator="in"/></filter>';
   var geometry=GYM_MUSCLE_GEOMETRY[model+(front?'Front':'Back')];
   Object.keys(geometry).forEach(function(key){
     var fallback={front:'shoulders',side:'shoulders',flex:'forearms',ext:'forearms',gast:'calves',sol:'calves'};
@@ -5340,7 +5343,7 @@ function drawGymMuscles(model,side,heat,options){
     });
     if(hitShapes){
       var name=GYM_MUSCLE_NAMES.find(function(m){return m[0]===key;});
-      hits+='<g class="mmap-hit" role="button" tabindex="0" aria-pressed="false" aria-label="'+name[1]+'" data-muscle-hit="'+key+'">'+hitShapes+'</g>';
+      hits+='<g class="mmap-hit" style="--mmap-outline:url(#'+uid+'-outline)" role="button" tabindex="0" aria-pressed="false" aria-label="'+name[1]+'" data-muscle-hit="'+key+'">'+hitShapes+'</g>';
     }
   });
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="'+(options.interactive?'group':'img')+'" aria-label="'+side+' anatomical muscle map"><defs>'+defs+'</defs><g clip-path="url(#'+uid+'-frame)">'+(options.overlayOnly?'':source)+'<g opacity=".8">'+layers+'</g>'+hits+'</g></svg>';
