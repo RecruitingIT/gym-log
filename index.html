@@ -5360,17 +5360,7 @@ function fitnessChart(lines){
   const guide=svg('line',{y1:10,y2:136,stroke:'currentColor',opacity:.6,'stroke-dasharray':'3 3'});
   const tooltip=svg('g',{visibility:'hidden','pointer-events':'none'}),tipBg=svg('rect',{rx:5,fill:'var(--inp)',stroke:'var(--mut)','stroke-width':.6}),tipText=svg('text',{fill:'currentColor','font-size':11});tooltip.append(tipBg,tipText);
   cursor.append(guide);
-  const markers=[],traces=[],bands=[];
-  const bandLayer=svg('g',{'aria-hidden':'true','pointer-events':'none'});
-  plot.append(bandLayer);
-  lines.forEach(({series},index)=>{
-    if(!series)return;
-    const color=index?'var(--trace-b)':'var(--acc)';
-    for(const range of series.bands||[]){
-      const rect=svg('rect',{y:16,height:120,fill:color,opacity:.13});
-      bandLayer.append(rect);bands.push({rect,range});
-    }
-  });
+  const markers=[],traces=[];
   lines.forEach(({series},index)=>{
     if(!series?.points.length)return;
     const color=index?'var(--trace-b)':'var(--acc)',points=series.points;
@@ -5398,11 +5388,6 @@ function fitnessChart(lines){
     for(let i=0;i<=ticks;i++){
       const elapsed=viewStart+i*viewSpan/ticks;
       timeAxis.append(svg('text',{...axis,x:36+291*i/ticks,y:155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
-    }
-    for(const {rect,range} of bands){
-      const start=Math.max(viewStart,range.from),end=Math.min(viewStart+viewSpan,range.to);
-      rect.setAttribute('visibility',end>start?'visible':'hidden');
-      rect.setAttribute('x',x(start));rect.setAttribute('width',Math.max(0,x(end)-x(start)));
     }
     for(const {path,points,dots} of traces){
       path.setAttribute('d',points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' '));
@@ -5495,7 +5480,6 @@ function fitnessChart(lines){
   });
   redraw();
   chart.append(graph,caption);
-  if(lines.some(({series})=>series?.estimated))chart.append(h('div',{class:'note',text:'Shaded bands are estimated for sets recorded before START and rest timing was saved.'}));
   return chart;
 }
 function fitnessGroupLabel(group){
@@ -6497,8 +6481,7 @@ var homeLoginGlow=false;
 var pageHelpTab='',closePageHelp=null;
 var PAGE_HELP={
   fitness:[
-    ['', 'Pinch to zoom on graphs. Two finger drag to move.'],
-    ['', 'Shaded bands on exercise graph represent sets.']
+    ['', 'Pinch to zoom on graphs. Two finger drag to move.']
   ],
   manualPreview:[
     ['', 'Review your training plan before implementing it.'],
