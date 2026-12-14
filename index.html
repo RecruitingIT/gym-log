@@ -2080,9 +2080,12 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
   trigger.addEventListener('click',function(){
     var overlay=h('div',{class:'effort-anchor-overlay',role:'dialog','aria-modal':'true','aria-label':label});
     var equipmentPicker=label==='Exercise'||label==='Weights',viewport=equipmentPicker?window.visualViewport:null;
-    var app=document.getElementById('app'),title=(equipmentPicker||label==='Cardio')&&app.contains(trigger)?app.querySelector('h1.bigh, .schedule-heading-row h1'):null;
+    var app=document.getElementById('app');
+    var scheduleHeading=equipmentPicker&&app.querySelector('.schedule-page .schedule-heading-row');
+    var title=scheduleHeading||((equipmentPicker||label==='Cardio')&&app.contains(trigger)?app.querySelector('h1.bigh'):null);
+    var scheduleFloor=scheduleHeading?Math.max(0,scheduleHeading.getBoundingClientRect().bottom+12):0;
     var rect=trigger.getBoundingClientRect(),step=44,ios=CSS.supports('-webkit-touch-callout','none'),baseTop=ios?Math.max(8,parseFloat(getComputedStyle(app).paddingTop)||0):8;
-    function pickerTop(){return Math.max(baseTop,title?title.getBoundingClientRect().bottom+8:0,(viewport?viewport.offsetTop:0)+8);}
+    function pickerTop(){return Math.max(baseTop,scheduleFloor,title?title.getBoundingClientRect().bottom+(scheduleHeading?12:8):0,(viewport?viewport.offsetTop:0)+8);}
     var safeTop=pickerTop(),rows=Math.max(3,Math.min(equipmentPicker?13:11,2*Math.floor((Math.floor((window.innerHeight-safeTop-16)/step)-1)/2)+1)),height=Math.min(rows*step,Math.max(step,n.querySelectorAll('option').length*step+(n.querySelectorAll('optgroup').length*step))),width=label==='Weights'||label==='Exercise'?Math.min(window.innerWidth-16,Math.max(rect.width,Math.ceil((function(){var c=document.createElement('canvas').getContext('2d');c.font='16px Alatsi, sans-serif';return Math.max.apply(null,Array.from(n.options).map(function(o){return c.measureText(o.textContent||'').width;}));})())+72)):Math.min(270,trigger.classList.contains('registration-wheel-trigger')?Math.max(220,rect.width*1.5):rect.width*0.82,window.innerWidth-24),pad=(height-step)/2;
     var wheel=h('div',{class:'weight-wheel anchored-weight-wheel',style:'position:fixed;left:'+Math.max(8,Math.min(rect.left+(rect.width-width)/2,window.innerWidth-width-8))+'px;top:'+Math.max(safeTop,Math.min(rect.top-height/2+rect.height/2,window.innerHeight-height-8))+'px;width:'+width+'px;height:'+height+'px;padding:0;overflow-y:auto;touch-action:pan-y;scroll-snap-type:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border:1px solid var(--acc);border-radius:12px;background:var(--cardA);box-sizing:border-box'});
     if(flashOnly){wheel.style.height=(Math.min(rows,Array.from(n.options).filter(function(o){return o.value&&!o.disabled||o.disabled&&o.textContent==='-----';}).length+n.querySelectorAll('optgroup').length)*step+2)+'px';wheel.style.padding='0';wheel.style.overflowX='hidden';wheel.style.scrollbarGutter='auto';}
@@ -2110,7 +2113,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
       wheel.style.height='auto';
       var hh=Math.min(rows*step+2,wheel.scrollHeight+2,Math.max(step,bottom-top-8));
       wheel.style.height=hh+'px';
-      wheel.style.top=Math.max(top,Math.min(rect.top-hh/2+rect.height/2,bottom-hh-8))+'px';
+      wheel.style.top=(scheduleHeading?top:Math.max(top,Math.min(rect.top-hh/2+rect.height/2,bottom-hh-8)))+'px';
     }
     function addGroups(nodes){nodes.forEach(function(node){if(node.tagName==='OPTGROUP'){
       var header=h('button',{type:'button',text:node.label.toUpperCase(),'aria-expanded':'false',style:'width:100%;height:44px;min-height:44px;display:flex;align-items:center;justify-content:flex-start;color:#fff;background:rgba(113,177,226,.30);font-family:Alatsi,sans-serif;font-weight:700;font-size:calc(17px + var(--text-increase, 0px));letter-spacing:1px;box-sizing:border-box;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:0 12px;text-align:left'});
@@ -2154,9 +2157,9 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         var bottomLimit=(viewport?viewport.offsetTop+viewport.height:window.innerHeight)-8;
         var bounce=Math.min(8,Math.abs(delta)*.08)*Math.sign(delta);
         var peakHeight=Math.max(44,Math.min(bottomLimit-topLimit,to.height+bounce));
-        var peakTop=Math.max(topLimit,Math.min(bottomLimit-peakHeight,to.top-(peakHeight-to.height)/2));
+        var peakTop=scheduleHeading?to.top:Math.max(topLimit,Math.min(bottomLimit-peakHeight,to.top-(peakHeight-to.height)/2));
         equipmentTransition=wheel.animate([
-          {height:from.height+'px',top:from.top+'px',easing:'cubic-bezier(.18,.75,.25,1)'},
+          {height:from.height+'px',top:(scheduleHeading?to.top:from.top)+'px',easing:'cubic-bezier(.18,.75,.25,1)'},
           {height:peakHeight+'px',top:peakTop+'px',offset:.78,easing:'ease-out'},
           {height:to.height+'px',top:to.top+'px'}
         ],{duration:220});
