@@ -261,7 +261,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
 .mmap-hit-shape{fill:transparent;pointer-events:fill;cursor:pointer}
 .mmap-hit[aria-pressed="true"],.mmap-hit:focus-visible{filter:var(--mmap-outline)}
 .mmap-hit[aria-pressed="true"] .mmap-hit-shape,.mmap-hit:focus-visible .mmap-hit-shape{fill:#fff}
-.mmap-hit:focus-visible{outline:none}
+.mmap-hit,.mmap-hit:focus,.mmap-hit:focus-visible,.mmap-panel svg[role="group"]:focus{outline:none!important}
 .mmap-breakdown[data-muscle-key][open] .mmap-row{color:var(--acc)}
 .mmap-breakdown[data-muscle-key] summary{scroll-margin:16px}
 .mmap-panel .small{margin-top:3px;font-size:calc(14px + var(--text-increase, 0px));letter-spacing:.08em}
@@ -3656,6 +3656,7 @@ function singleOpenMuscleDetails(container){
       if(event.key!=='Enter'&&event.key!==' ')return;
       event.preventDefault();
     }
+    if(event.type==='click'&&event.detail>0&&document.activeElement===hit)hit.blur();
     var key=hit.dataset.muscleHit;
     var details=container.querySelector('details[data-muscle-key="'+key+'"]');
     if(!details){
