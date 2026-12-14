@@ -2170,13 +2170,13 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         var from=focus?startEquipmentTransition():null;
         resetEquipmentMenu();
         wheel.appendChild(equipmentAction('Free Weights',function(){showExercises(false);}));
-        wheel.appendChild(equipmentAction('Weights Machine',function(){showExercises(true);}));
+        wheel.appendChild(equipmentAction('Weights Machines',function(){showExercises(true);}));
         if(focus){fitGroups();animateEquipmentMenu(from);wheel.firstElementChild.focus({preventScroll:true});}
       }
       function showExercises(machine){
         var from=startEquipmentTransition();
         resetEquipmentMenu();
-        var title=machine?'Weights Machine':'Free Weights';
+        var title=machine?'Weights Machines':'Free Weights';
         var back=equipmentAction(title,function(){showEquipment(true);});
         back.style.position='relative';back.style.textAlign='center';back.style.padding='0 40px';back.style.color='var(--acc)';
         back.setAttribute('aria-label',title+' — back to equipment choices');
