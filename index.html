@@ -2081,7 +2081,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
     var overlay=h('div',{class:'effort-anchor-overlay',role:'dialog','aria-modal':'true','aria-label':label});
     var equipmentPicker=label==='Exercise'||label==='Weights',viewport=equipmentPicker?window.visualViewport:null;
     var app=document.getElementById('app');
-    var scheduleHeading=equipmentPicker&&app.querySelector('.schedule-page .schedule-heading-row');
+    var scheduleHeading=equipmentPicker&&tab==='plan'?app.querySelector('.schedule-nav-row.page-header-row'):null;
     var title=scheduleHeading||((equipmentPicker||label==='Cardio')&&app.contains(trigger)?app.querySelector('h1.bigh'):null);
     var scheduleFloor=scheduleHeading?Math.max(0,scheduleHeading.getBoundingClientRect().bottom+12):0;
     var rect=trigger.getBoundingClientRect(),step=44,ios=CSS.supports('-webkit-touch-callout','none'),baseTop=ios?Math.max(8,parseFloat(getComputedStyle(app).paddingTop)||0):8;
