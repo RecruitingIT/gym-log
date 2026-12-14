@@ -1,4 +1,4 @@
-name: Gym Log Android debug APK
+name: Gym Log Android APK
 on:
   workflow_dispatch:
   push:
@@ -36,9 +36,48 @@ jobs:
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npm run android:sync
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - name: Set V16 version
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path("android/app/build.gradle")
+          content = gradle.read_text()
+          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>16', content)
+          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V16"', content)
+          if (codes, names) != (1, 1):
+              raise SystemExit("Unable to set the Android version in the generated Capacitor project.")
+          gradle.write_text(content)
+          PY
+      - name: Build release APK
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleRelease
+      - name: Sign and verify APK
+        env:
+          GYM_LOG_ANDROID_KEYSTORE_BASE64: ${{ secrets.GYM_LOG_ANDROID_KEYSTORE_BASE64 }}
+          GYM_LOG_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.GYM_LOG_ANDROID_KEYSTORE_PASSWORD }}
+          GYM_LOG_ANDROID_CERT_SHA256: ${{ vars.GYM_LOG_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GYM_LOG_ANDROID_KEYSTORE_BASE64" || -z "$GYM_LOG_ANDROID_KEYSTORE_PASSWORD" || -z "$GYM_LOG_ANDROID_CERT_SHA256" ]]; then
+            echo "::error::Configure the persistent Gym Log Android keystore secrets and certificate fingerprint before publishing an APK."
+            exit 1
+          fi
+          umask 077
+          keystore="$(mktemp --suffix=.p12)"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$GYM_LOG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          input=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$build_tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/gym-log-aligned.apk"
+          "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V16.apk "$RUNNER_TEMP/gym-log-aligned.apk"
+          "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V16.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
+          actual="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/gym-log-certificate.txt")"
+          expected="$(printf '%s' "$GYM_LOG_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          [[ "$actual" == "$expected" ]] || { echo "::error::APK signer differs from the pinned Gym Log certificate."; exit 1; }
+          package="$("$build_tools/aapt" dump badging Gym-Log-V16.apk | sed -n '1p')"
+          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='16'"* && "$package" == *"versionName='V16'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: gym-log-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Gym-Log-V16
+          path: Gym-Log-V16.apk
           if-no-files-found: error
