@@ -5800,19 +5800,12 @@ function showGymSplash(){
     splashModel=model;figure.classList.toggle('gs-female',female);
     svg.setAttribute('viewBox',female?'0 0 569 1383':'0 0 322 812');
     svg.replaceChildren();
-    var ns='http://www.w3.org/2000/svg',regions=MM_REG.front;
-    if(female){
-      var activation={};Object.keys(MM_FEMALE_REG.front).forEach(function(k){activation[k]=1;});
-      var markup=femaleMuscleSvg('front',activation,{overlayOnly:true,palette:function(k){return /^chest/.test(k)?'#d84c35':/shoulder|quad|lat|back/i.test(k)?'#ff912f':'#f5c34d';}});
-      var parsed=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
-      Array.from(parsed.childNodes).forEach(function(node){svg.appendChild(document.importNode(node,true));});
-    }else{
-      Object.keys(regions).forEach(function(k){
-        var p=document.createElementNS(ns,'path');
-        p.setAttribute('d',regions[k]);p.setAttribute('fill',/^chest/.test(k)?'#d84c35':/shoulder|quad|lat|back/i.test(k)?'#ff912f':'#f5c34d');p.setAttribute('fill-opacity','.82');
-        svg.appendChild(p);
-      });
-    }
+    var activation=Object.fromEntries(Object.keys(GYM_MUSCLE_GEOMETRY[model+'Front']).map(function(key){return [key,1];}));
+    var markup=drawGymMuscles(model,'front',activation,{overlayOnly:true,palette:function(key){
+      return /^chest/.test(key)?'#d84c35':/^(front|side|quads|lats|lowerBack)$/.test(key)?'#ff912f':'#f5c34d';
+    }});
+    var parsed=new DOMParser().parseFromString(markup,'image/svg+xml').documentElement;
+    Array.from(parsed.childNodes).forEach(function(node){svg.appendChild(document.importNode(node,true));});
     figureImage.src=female?'muscle-female-hd.png':'muscle-front.png';
     if(hat)hat.classList.toggle('christmas-hat-female',female);
   }
@@ -5940,7 +5933,10 @@ window.addEventListener('pagehide',touchGymActivity);
 window.addEventListener('pageshow',function(e){if(e.persisted)resumeGymSplash();});
 ['pointerdown','keydown','touchstart'].forEach(function(event){document.addEventListener(event,function(){if(Date.now()-splashLast>1000)touchGymActivity();},{passive:true});});
 applyScheme();
-if(!document.hidden){showGymSplash();touchGymActivity();}else{splashLast=0;}
+if(!document.hidden){
+  try{showGymSplash();touchGymActivity();}
+  catch(error){document.getElementById('gym-splash')?.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;console.error('Gym Log splash failed',error);}
+}else{splashLast=0;}
 
 init();
 
