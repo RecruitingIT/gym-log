@@ -1,0 +1,51 @@
+name: Gym Log iOS preview
+on:
+  push:
+    branches: [ios-preview]
+    paths:
+      - '.github/workflows/ios-preview.yml'
+      - 'package-lock.json'
+      - 'ios/**'
+      - 'index.html'
+      - 'scripts/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.ref == 'refs/heads/ios-preview'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/heart-rate.test.cjs
+      - name: Prepare Xcode project
+        run: |
+          set -euo pipefail
+          npm run build:web
+          if ! npx --no-install cap add ios --packagemanager SPM; then
+            # CLI 7 can first discover CocoaPods before creating the SPM template.
+            # Proceed only if it generated the intended project; sync anew below.
+            test -s ios/App/CapApp-SPM/Package.swift
+            test -s ios/App/App.xcodeproj/project.pbxproj
+          fi
+          npx --no-install cap sync ios
+          sips -z 1024 1024 icon-512.png --out ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+          test -s ios/App/App/public/index.html
+      - name: Build for iPhone without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/gym-log-ios" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/gym-log-ios/Build/Products/Debug-iphoneos/App.app"
+          test -s "$app/App"
+          test -s "$app/public/index.html"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist"
