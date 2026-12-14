@@ -5310,6 +5310,13 @@ function drawGymMuscles(model,side,heat,options){
   var defs='<clipPath id="'+uid+'-frame"><rect width="'+width+'" height="'+height+'"/></clipPath>',layers='',hits='';
   // Draw an outline from the clipped group's alpha, never from the raw hit paths.
   if(options.interactive)defs+='<filter id="'+uid+'-outline" x="0" y="0" width="'+width+'" height="'+height+'" filterUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="'+(female?2.5:1.5)+'" result="expanded"/><feComposite in="expanded" in2="SourceAlpha" operator="out" result="edge"/><feFlood flood-color="#fff"/><feComposite in2="edge" operator="in"/></filter>';
+  var contour='';
+  if(female&&front){
+    defs+='<radialGradient id="'+uid+'-contour-feather" cx="50%" cy="52%"><stop offset="0" stop-color="white"/><stop offset=".59" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>';
+    defs+='<mask id="'+uid+'-contour-mask" maskUnits="userSpaceOnUse" x="279" y="647" width="47" height="53"><ellipse cx="301" cy="675" rx="17" ry="24" fill="url(#'+uid+'-contour-feather)"/></mask>';
+    defs+='<filter id="'+uid+'-contour-smooth" filterUnits="userSpaceOnUse" x="278" y="645" width="48" height="58"><feGaussianBlur stdDeviation="4.6 2.2"/></filter>';
+    contour='<g mask="url(#'+uid+'-contour-mask)"><g filter="url(#'+uid+'-contour-smooth)">'+source+'</g></g>';
+  }
   var geometry=GYM_MUSCLE_GEOMETRY[model+(front?'Front':'Back')];
   Object.keys(geometry).forEach(function(key){
     var fallback={front:'shoulders',side:'shoulders',flex:'forearms',ext:'forearms',gast:'calves',sol:'calves'};
@@ -5346,7 +5353,7 @@ function drawGymMuscles(model,side,heat,options){
       hits+='<g class="mmap-hit" style="--mmap-outline:url(#'+uid+'-outline)" role="button" tabindex="0" aria-pressed="false" aria-label="'+name[1]+'" data-muscle-hit="'+key+'">'+hitShapes+'</g>';
     }
   });
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="'+(options.interactive?'group':'img')+'" aria-label="'+side+' anatomical muscle map"><defs>'+defs+'</defs><g clip-path="url(#'+uid+'-frame)">'+(options.overlayOnly?'':source)+'<g opacity=".8">'+layers+'</g>'+hits+'</g></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" role="'+(options.interactive?'group':'img')+'" aria-label="'+side+' anatomical muscle map"><defs>'+defs+'</defs><g clip-path="url(#'+uid+'-frame)">'+(options.overlayOnly?'':source)+contour+'<g opacity=".8">'+layers+'</g>'+hits+'</g></svg>';
 }
 drawGymMuscles.serial=0;
 function femaleMuscleSvg(side,heat,options){return drawGymMuscles('female',side,heat,options);}
