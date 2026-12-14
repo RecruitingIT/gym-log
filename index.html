@@ -2134,7 +2134,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         wheel.replaceChildren();entries=[];openGroup=null;selected=null;wheel.scrollTop=0;wheel.style.height='auto';
       }
       function equipmentAction(text,fn){
-        return h('button',{type:'button',class:'weight-wheel-option',text:text,style:'display:block;width:100%;min-height:44px;border-radius:0;box-sizing:border-box;text-align:left;padding:0 12px;color:var(--acc);font:700 16px Alatsi,sans-serif',onclick:fn});
+        return h('button',{type:'button',class:'weight-wheel-option',text:text,style:'display:block;width:100%;min-height:44px;border-radius:0;box-sizing:border-box;text-align:left;padding:0 12px;color:var(--acc);font-family:Alatsi,sans-serif;font-weight:700;font-size:calc(16px + var(--text-increase, 0px))',onclick:fn});
       }
       function showEquipment(focus){
         resetEquipmentMenu();
