@@ -22,6 +22,7 @@ if (main) {
   await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/fit/gymlog/app/GymLoginPlugin.java'));
   await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
   await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/fit/gymlog/app/GymRestTimerPlugin.java'));
+  await copyFile('scripts/GymRestAudioService.java', resolve(android, 'java/fit/gymlog/app/GymRestAudioService.java'));
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
     const marker = 'extends BridgeActivity {';
     if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
@@ -60,5 +61,12 @@ if (main) {
   if (!xml.includes('android.permission.POST_NOTIFICATIONS')) xml = xml.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
   if (!xml.includes('android.permission.POST_PROMOTED_NOTIFICATIONS')) xml = xml.replace('<application','<uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />\n    <application');
   if (!xml.includes('GymRestTimerPlugin$DismissReceiver')) xml = xml.replace('</application>','<receiver android:name=".GymRestTimerPlugin$DismissReceiver" android:exported="false" />\n    </application>');
+  for (const permission of ['FOREGROUND_SERVICE','FOREGROUND_SERVICE_SPECIAL_USE','WAKE_LOCK']) {
+    if (!xml.includes('android.permission.'+permission+'"')) xml = xml.replace('<application','<uses-permission android:name="android.permission.'+permission+'" />\n    <application');
+  }
+  if (!xml.includes('.GymRestAudioService')) xml = xml.replace('</application>',`<service android:name=".GymRestAudioService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-initiated workout rest timer: short, precisely timed audible alerts during a workout while the screen is off or another app is visible." />
+        </service>
+    </application>`);
   await writeFile(manifest, xml);
 }

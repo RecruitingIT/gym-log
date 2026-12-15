@@ -57,6 +57,32 @@ public class GymRestTimerPlugin extends Plugin {
     @PermissionCallback private void permissionResult(PluginCall call){
         call.resolve(new JSObject().put("allowed",allowed()));
     }
+    // Audio scheduling is independent of the optional lock-screen countdown.
+    @PluginMethod public void scheduleAudio(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            long end=call.getData().optLong("end",-1), duration=call.getData().optLong("total",-1), token=call.getData().optLong("session",-1);
+            long left=Math.min(duration,end-System.currentTimeMillis());
+            if(token<=0||duration<=0||duration>120000||left<=0){
+                call.resolve(new JSObject().put("scheduled",false));return;
+            }
+            Intent intent=new Intent(getContext(),GymRestAudioService.class)
+                .putExtra("endElapsed",SystemClock.elapsedRealtime()+left)
+                .putExtra("total",duration).putExtra("session",token)
+                .putExtra("tenPlayed",call.getData().optBoolean("tenPlayed",false))
+                .putExtra("fivePlayed",call.getData().optBoolean("fivePlayed",false));
+            try{
+                if(Build.VERSION.SDK_INT>=26)getContext().startForegroundService(intent);
+                else getContext().startService(intent);
+                call.resolve(new JSObject().put("scheduled",true));
+            }catch(RuntimeException e){call.reject("Could not start background rest audio",e);}
+        });
+    }
+    @PluginMethod public void stopAudio(PluginCall call){
+        getActivity().runOnUiThread(()->{
+            getContext().stopService(new Intent(getContext(),GymRestAudioService.class));
+            call.resolve();
+        });
+    }
     @PluginMethod public void start(PluginCall call){
         getActivity().runOnUiThread(()->{
             // JSON durations are usually Integer, whereas epoch times are Long.
