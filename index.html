@@ -1519,15 +1519,20 @@ var restAudioContext=null,restAudioBus=null;
 function restLockBridge(){return window.Capacitor?.Plugins?.GymRestTimer;}
 function restLockEnabled(){try{return localStorage.getItem('gl-native-rest-lock')==='1';}catch(e){return false;}}
 function restLockStop(){var api=restLockBridge();if(api)api.stop().catch(function(){});}
+var restLockMessage='';
 function restLockSync(){
   var api=restLockBridge();if(!api)return;
   if(!restLockEnabled()||!restEnd||restEnd<=Date.now()){restLockStop();return;}
   var accent=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
-  api.start({end:restEnd,total:restTotal,session:restStarted,color:accent}).catch(function(){});
+  var token=restStarted;
+  api.start({end:restEnd,total:restTotal,session:token,color:accent}).then(function(r){
+    if(restStarted!==token||!restEnd)return;
+    restLockMessage=r?.posted?'Android confirmed timer notification.':(r?.reason==='Dismissed'?'Notification dismissed.':'Android did not confirm the notification.');
+  }).catch(function(e){if(restStarted===token&&restEnd)restLockMessage=e?.message||'Could not start the lock screen timer.';});
 }
 function restLockSetting(){
   var on=restLockEnabled();
-  return fld('Lock screen timer',seg([[false,'Off'],[true,'On']],on,async function(value){
+  var field=fld('Lock screen timer',seg([[false,'Off'],[true,'On']],on,async function(value){
     var api=restLockBridge();if(!api)return;
     if(value){
       try{var status=await api.enable();if(!status.allowed){window.alert('Allow Gym Log notifications in Android settings to display the lock screen timer.');return;}}catch(e){window.alert('Notification access is unavailable.');return;}
@@ -1535,6 +1540,23 @@ function restLockSetting(){
     try{localStorage.setItem('gl-native-rest-lock',value?'1':'0');}catch(e){}
     restLockSync();render();
   }));
+  if(on){
+    var status=h('div',{class:'note',text:restLockMessage});
+    field.appendChild(h('button',{class:'btn',type:'button',text:'Test lock screen timer',onclick:async function(){
+      if(restEnd){status.textContent='Finish your current rest timer before testing.';return;}
+      var api=restLockBridge();if(!api)return;
+      var now=Date.now();
+      try{
+        var permission=await api.enable();
+        if(!permission.allowed){status.textContent='Android notifications are blocked.';return;}
+        if(restEnd){status.textContent='Finish your current rest timer before testing.';return;}
+        var r=await api.start({end:now+30000,total:30000,session:now,color:getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()});
+        status.textContent=r?.posted?'30-second test posted. Lock your phone to check.':'Android did not confirm the test notification.';
+      }catch(e){status.textContent=e?.message||'Test notification failed.';}
+    }}));
+    field.appendChild(status);
+  }
+  return field;
 }
 function unlockRestAudio(){
   try{

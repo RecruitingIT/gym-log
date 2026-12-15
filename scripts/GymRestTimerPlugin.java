@@ -58,17 +58,27 @@ public class GymRestTimerPlugin extends Plugin {
     }
     @PluginMethod public void start(PluginCall call){
         getActivity().runOnUiThread(()->{
-            Long end=call.getLong("end"), duration=call.getLong("total"), token=call.getLong("session");
-            if(end==null||duration==null||token==null||duration<=0||duration>600000){
+            // JSON durations are usually Integer, whereas epoch times are Long.
+            long end=call.getData().optLong("end",-1), duration=call.getData().optLong("total",-1), token=call.getData().optLong("session",-1);
+            if(end<=0||token<=0||duration<=0||duration>600000){
                 call.reject("Invalid rest timer");return;
             }
             long left=Math.min(duration,end-System.currentTimeMillis());
-            if(left<=0||!allowed()){clear();call.resolve();return;}
-            if(dismissedSession==token){call.resolve();return;}
+            if(left<=0){clear();call.resolve(new JSObject().put("posted",false).put("reason","Timer expired"));return;}
+            if(!allowed()){clear();call.reject("Android notifications are blocked.");return;}
+            if(dismissedSession==token){call.resolve(new JSObject().put("posted",false).put("reason","Dismissed"));return;}
             handler.removeCallbacks(tick);
             session=token;total=duration;endElapsed=SystemClock.elapsedRealtime()+left;
             try{accent=Color.parseColor(call.getString("color","#FAA944"));}catch(Exception ignored){accent=0xffffa944;}
-            running=true;active=this;publish();call.resolve();
+            running=true;active=this;publish();
+            if(!running){call.reject("Could not post rest timer notification.");return;}
+            handler.postDelayed(()->{
+                boolean posted=false;
+                for(android.service.notification.StatusBarNotification n:manager().getActiveNotifications()){
+                    if(n.getId()==ID){posted=true;break;}
+                }
+                call.resolve(new JSObject().put("posted",posted));
+            },350);
         });
     }
     private void publish(){
@@ -102,7 +112,7 @@ public class GymRestTimerPlugin extends Plugin {
             extras.putBoolean("android.requestPromotedOngoing",true);
             b.addExtras(extras);
         }
-        try{manager().notify(ID,b.build());}catch(SecurityException e){clear();return;}
+        try{manager().notify(ID,b.build());}catch(RuntimeException e){android.util.Log.w("GymRestTimer","Notification failed",e);clear();return;}
         handler.postDelayed(tick,Math.min(1000,left));
     }
     private void clear(){
