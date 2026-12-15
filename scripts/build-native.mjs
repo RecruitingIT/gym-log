@@ -21,6 +21,7 @@ const main = await readFile(activity, 'utf8').catch(error => {
 if (main) {
   await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/fit/gymlog/app/GymLoginPlugin.java'));
   await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
+  await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/fit/gymlog/app/GymRestTimerPlugin.java'));
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
     const marker = 'extends BridgeActivity {';
     if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
@@ -34,6 +35,12 @@ if (main) {
   }
   if (main.includes('registerPlugin(GymHealthPlugin.class)') && !main.includes('registerPlugin(GymLoginPlugin.class)')) {
     await writeFile(activity,main.replace('registerPlugin(GymHealthPlugin.class);','registerPlugin(GymHealthPlugin.class);\n        registerPlugin(GymLoginPlugin.class);'));
+  }
+  let registered = await readFile(activity,'utf8');
+  if (!registered.includes('registerPlugin(GymRestTimerPlugin.class)')) {
+    if (!registered.includes('registerPlugin(GymHealthPlugin.class);')) throw new Error('Cannot register rest timer.');
+    registered = registered.replace('registerPlugin(GymHealthPlugin.class);','registerPlugin(GymHealthPlugin.class);\n        registerPlugin(GymRestTimerPlugin.class);');
+    await writeFile(activity,registered);
   }
   const manifest = resolve(android, 'AndroidManifest.xml');
   let xml = await readFile(manifest, 'utf8');
@@ -50,5 +57,8 @@ if (main) {
         </activity-alias>
     </application>`);
   }
+  if (!xml.includes('android.permission.POST_NOTIFICATIONS')) xml = xml.replace('<application','<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
+  if (!xml.includes('android.permission.POST_PROMOTED_NOTIFICATIONS')) xml = xml.replace('<application','<uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />\n    <application');
+  if (!xml.includes('GymRestTimerPlugin$DismissReceiver')) xml = xml.replace('</application>','<receiver android:name=".GymRestTimerPlugin$DismissReceiver" android:exported="false" />\n    </application>');
   await writeFile(manifest, xml);
 }

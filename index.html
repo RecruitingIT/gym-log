@@ -1516,6 +1516,26 @@ function conv(v,from,to){
 /* ---------- rest timer ---------- */
 var restEnd=0,restTotal=0,restTick=null,restAlarm=null,restLastSec=-1,restStarted=0,restWarningPlayed=false,restTenPlayed=false,restWarningTimers=[];
 var restAudioContext=null,restAudioBus=null;
+function restLockBridge(){return window.Capacitor?.Plugins?.GymRestTimer;}
+function restLockEnabled(){try{return localStorage.getItem('gl-native-rest-lock')==='1';}catch(e){return false;}}
+function restLockStop(){var api=restLockBridge();if(api)api.stop().catch(function(){});}
+function restLockSync(){
+  var api=restLockBridge();if(!api)return;
+  if(!restLockEnabled()||!restEnd||restEnd<=Date.now()){restLockStop();return;}
+  var accent=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
+  api.start({end:restEnd,total:restTotal,session:restStarted,color:accent}).catch(function(){});
+}
+function restLockSetting(){
+  var on=restLockEnabled();
+  return fld('Lock screen timer',seg([[false,'Off'],[true,'On']],on,async function(value){
+    var api=restLockBridge();if(!api)return;
+    if(value){
+      try{var status=await api.enable();if(!status.allowed){window.alert('Allow Gym Log notifications in Android settings to display the lock screen timer.');return;}}catch(e){window.alert('Notification access is unavailable.');return;}
+    }
+    try{localStorage.setItem('gl-native-rest-lock',value?'1':'0');}catch(e){}
+    restLockSync();render();
+  }));
+}
 function unlockRestAudio(){
   try{
     var AudioCtx=window.AudioContext||window.webkitAudioContext;
@@ -1629,7 +1649,7 @@ function syncRestPageHelp(){
   if(button)button.disabled=visible;
 }
 var closeRestCancel=null;
-function stopRest(){if(closeRestCancel)closeRestCancel(false);clearRestWarnings();restSuperset=null;restTimingUpdate=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';}
+function stopRest(){restLockStop();if(closeRestCancel)closeRestCancel(false);clearRestWarnings();restSuperset=null;restTimingUpdate=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';}
 function startRest(superset=null,timingUpdate=null){
   restTimingUpdate=timingUpdate;
   if(closeRestCancel)closeRestCancel(false);
@@ -1638,13 +1658,13 @@ function startRest(superset=null,timingUpdate=null){
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;restTenPlayed=false;
   var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';syncRestMute();restControls.style.display='flex';
-  restAlarm=setTimeout(updRest,restTotal);scheduleRestWarnings();updRest();requestAnimationFrame(revealRestExercise);
+  restLockSync();restAlarm=setTimeout(updRest,restTotal);scheduleRestWarnings();updRest();requestAnimationFrame(revealRestExercise);
 }
 function updRest(){
   if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
   if(left<=0){
-    cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;clearRestWarnings();restEnd=0;
+    cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;clearRestWarnings();restEnd=0;restLockStop();
     document.getElementById('restT').textContent='0:00';
     document.getElementById('rest').style.setProperty('--rest-progress','0');
     var restBox=document.getElementById('rest').getBoundingClientRect();
@@ -1671,7 +1691,7 @@ restChange.addEventListener('click',function(){
   var overlay=h('div',{class:'training-confirm exercise-remove-dialog rest-duration-dialog',role:'dialog','aria-modal':'true','aria-label':'Change rest timer duration'});
   function close(){overlay.remove();}
   var options=h('div',{class:'row',style:'flex-wrap:wrap;justify-content:center;gap:8px'});
-  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn setting-choice rest-duration-choice'+(+S.settings.restSecs===v?' on':''),'aria-pressed':String(+S.settings.restSecs===v),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(restEnd&&restTimingUpdate)restTimingUpdate(v*1000);if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
+  [0,30,45,60,90,120].forEach(function(v){options.appendChild(h('button',{class:'btn setting-choice rest-duration-choice'+(+S.settings.restSecs===v?' on':''),'aria-pressed':String(+S.settings.restSecs===v),text:v?v+'s':'Off',onclick:function(){S.settings.restSecs=v;saveSettings();close();if(restEnd&&restTimingUpdate)restTimingUpdate(v*1000);if(!v){stopRest();return;}if(restEnd){restTotal=v*1000;restEnd=restStarted+restTotal;restLockSync();clearTimeout(restAlarm);restAlarm=setTimeout(updRest,Math.max(0,restEnd-Date.now()));scheduleRestWarnings();updRest();}}}));});
   overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Change rest timer duration'}),h('p',{text:'Applies to this rest and future sets.'}),options,h('button',{class:'btn',text:'Cancel',onclick:close})]));
   overlay.addEventListener('click',function(e){if(e.target===overlay)close();});document.body.appendChild(overlay);
 });
@@ -6195,6 +6215,7 @@ function viewSettings(){
     restDurationChoices.querySelectorAll('button').forEach(function(b){b.classList.add('rest-duration-choice');});
     card.appendChild(fld('Rest timer after each set',restDurationChoices));
     card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
+    if(restLockBridge())card.appendChild(restLockSetting());
   }else if(setTab==='appearance'){
     card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
