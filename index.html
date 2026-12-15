@@ -454,7 +454,8 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .rest-mute-switch.on .rest-mute-track:after{transform:translateX(16px)}
 .rest-mute-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:12px}
 .settings-train .rest-mute-setting.fld>label{margin:0;min-width:0}
-.rest-mute-setting .rest-mute-label{min-width:2ch;text-align:center}
+.rest-mute-setting .rest-mute-label{min-width:3ch;text-align:center}
+.rest-lock-setting.rest-mute-setting{border:0;padding:0;margin-bottom:0}
 @media(prefers-reduced-motion:reduce){.rest-mute-track:after{transition:none}}
 .btn.add-ex-secondary{background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1px solid var(--appearance-accent,#FAA944);color:var(--txt)}
 .card.done{background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 82%,#000),color-mix(in srgb,var(--cardB) 82%,#000))}
@@ -1538,15 +1539,24 @@ function restLockSync(){
 }
 function restLockSetting(){
   var on=restLockEnabled();
-  var field=fld('Lock screen timer',seg([[false,'Off'],[true,'On']],on,async function(value){
-    var api=restLockBridge();if(!api)return;
-    if(value){
-      try{var status=await api.enable();if(!status.allowed){window.alert('Allow Gym Log notifications in Android settings to display the lock screen timer.');return;}}catch(e){window.alert('Notification access is unavailable.');return;}
-    }
-    try{localStorage.setItem('gl-native-rest-lock',value?'1':'0');}catch(e){}
-    restLockSync();render();
-  }));
-  return field;
+  var button=h('button',{type:'button',class:'rest-mute-switch rest-lock-switch'+(on?' on':''),role:'switch','aria-label':'Lock screen timer','aria-checked':String(on),onclick:async function(){
+    var api=restLockBridge();if(!api||button.disabled)return;
+    var value=!restLockEnabled();
+    button.disabled=true;
+    try{
+      if(value){
+        var status=await api.enable();
+        if(!status.allowed){window.alert('Allow Gym Log notifications in Android settings to display the lock screen timer.');return;}
+      }
+      localStorage.setItem('gl-native-rest-lock',value?'1':'0');
+      button.classList.toggle('on',value);
+      button.setAttribute('aria-checked',String(value));
+      button.querySelector('.rest-mute-label').textContent=value?'On':'Off';
+      restLockSync();
+    }catch(e){window.alert('Could not change the lock screen timer setting.');}
+    finally{button.disabled=false;}
+  }},[h('span',{class:'rest-mute-label',text:on?'On':'Off'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
+  return h('div',{class:'fld rest-mute-setting rest-lock-setting'},[h('label',{text:'Lock screen timer'}),button]);
 }
 function unlockRestAudio(){
   try{
@@ -1604,7 +1614,7 @@ function playRestCompleteBeeps(){
 function syncRestMute(){
   var muted=!!S.settings.restMuted;
   if(restAudioBus&&restAudioContext){restAudioBus.gain.setValueAtTime(muted?0:1,restAudioContext.currentTime);}
-  document.querySelectorAll('.rest-mute-switch').forEach(function(button){
+  document.querySelectorAll('.rest-mute-switch:not(.rest-lock-switch)').forEach(function(button){
     button.classList.toggle('on',!muted);button.setAttribute('aria-checked',String(!muted));
     if(button.classList.contains('rest-mute-settings-switch'))button.querySelector('.rest-mute-label').textContent=muted?'Off':'On';
   });

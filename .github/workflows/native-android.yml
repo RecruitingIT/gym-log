@@ -36,15 +36,15 @@ jobs:
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npm run android:sync
-      - name: Set V22 version
+      - name: Set V23 version
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           gradle = Path("android/app/build.gradle")
           content = gradle.read_text()
-          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>22', content)
-          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V22"', content)
+          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>23', content)
+          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V23"', content)
           if (codes, names) != (1, 1):
               raise SystemExit("Unable to set the Android version in the generated Capacitor project.")
           gradle.write_text(content)
@@ -66,25 +66,25 @@ jobs:
             printf '%s' "$GYM_LOG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
             input=android/app/build/outputs/apk/release/app-release-unsigned.apk
             "$build_tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V22.apk "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V22.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
+            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V23.apk "$RUNNER_TEMP/gym-log-aligned.apk"
+            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V23.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
             actual="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/gym-log-certificate.txt")"
             expected="$(printf '%s' "$GYM_LOG_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             [[ "$actual" == "$expected" ]] || { echo "::error::APK signer differs from the pinned Gym Log certificate."; exit 1; }
           elif [[ -z "$GYM_LOG_ANDROID_KEYSTORE_BASE64" && -z "$GYM_LOG_ANDROID_KEYSTORE_PASSWORD" && -z "$GYM_LOG_ANDROID_CERT_SHA256" ]]; then
-            # V22 is authorised for one-off distribution with a temporary debug signer.
-            echo "::warning::V22 is using a temporary debug signer. In-place upgrade compatibility is not expected."
+            # V23 is authorised for one-off distribution with a temporary debug signer.
+            echo "::warning::V23 is using a temporary debug signer. In-place upgrade compatibility is not expected."
             (cd android && ./gradlew assembleDebug)
-            cp android/app/build/outputs/apk/debug/app-debug.apk Gym-Log-V22.apk
-            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V22.apk
+            cp android/app/build/outputs/apk/debug/app-debug.apk Gym-Log-V23.apk
+            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V23.apk
           else
             echo "::error::The persistent signing configuration is incomplete."
             exit 1
           fi
-          package="$("$build_tools/aapt" dump badging Gym-Log-V22.apk | sed -n '1p')"
-          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='22'"* && "$package" == *"versionName='V22'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
+          package="$("$build_tools/aapt" dump badging Gym-Log-V23.apk | sed -n '1p')"
+          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='23'"* && "$package" == *"versionName='V23'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: Gym-Log-V22
-          path: Gym-Log-V22.apk
+          name: Gym-Log-V23
+          path: Gym-Log-V23.apk
           if-no-files-found: error
