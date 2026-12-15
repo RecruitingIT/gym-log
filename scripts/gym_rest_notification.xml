@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="2dp" android:paddingBottom="4dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:text="Rest timer"
+            android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:maxLines="1"/>
+        <Chronometer android:id="@+id/gym_rest_countdown" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:textAppearance="@android:style/TextAppearance.Material.Notification.Title"
+            android:countDown="true" android:maxLines="1"/>
+    </LinearLayout>
+    <ImageView android:id="@+id/gym_rest_progress" android:layout_width="match_parent"
+        android:layout_height="9dp" android:layout_marginTop="5dp" android:scaleType="fitXY"
+        android:contentDescription="Rest time remaining"/>
+</LinearLayout>

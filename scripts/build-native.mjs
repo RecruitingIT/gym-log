@@ -22,6 +22,8 @@ if (main) {
   await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/fit/gymlog/app/GymLoginPlugin.java'));
   await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
   await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/fit/gymlog/app/GymRestTimerPlugin.java'));
+  await mkdir(resolve(android,'res/layout'),{recursive:true});
+  await copyFile('scripts/gym_rest_notification.xml',resolve(android,'res/layout/gym_rest_notification.xml'));
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
     const marker = 'extends BridgeActivity {';
     if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
