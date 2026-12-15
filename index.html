@@ -447,7 +447,9 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .rest-mute-track{position:relative;width:38px;height:22px;flex:none;border-radius:20px;background:var(--inp);box-shadow:inset 0 2px 4px #0005}
 .rest-mute-track:after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.25,1.35,.5,1)}
 .rest-mute-switch.on .rest-mute-track:after{transform:translateX(16px)}
-.rest-mute-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid var(--line);font-size:calc(16px + var(--text-increase, 0px))}
+.rest-mute-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:12px}
+.settings-train .rest-mute-setting.fld>label{margin:0;min-width:0}
+.rest-mute-setting .rest-mute-label{min-width:2ch;text-align:center}
 @media(prefers-reduced-motion:reduce){.rest-mute-track:after{transition:none}}
 .btn.add-ex-secondary{background:linear-gradient(135deg,var(--cardA),var(--cardB));border:1px solid var(--appearance-accent,#FAA944);color:var(--txt)}
 .card.done{background:linear-gradient(135deg,color-mix(in srgb,var(--cardA) 82%,#000),color-mix(in srgb,var(--cardB) 82%,#000))}
@@ -1493,15 +1495,16 @@ function syncRestMute(){
   if(restAudioBus&&restAudioContext){restAudioBus.gain.setValueAtTime(muted?0:1,restAudioContext.currentTime);}
   document.querySelectorAll('.rest-mute-switch').forEach(function(button){
     button.classList.toggle('on',!muted);button.setAttribute('aria-checked',String(!muted));
+    if(button.classList.contains('rest-mute-settings-switch'))button.querySelector('.rest-mute-label').textContent=muted?'Off':'On';
   });
 }
-function makeRestMuteSwitch(){
+function makeRestMuteSwitch(inSettings=false){
   var muted=!!S.settings.restMuted;
-  return h('button',{type:'button',class:'rest-mute-switch'+(!muted?' on':''),role:'switch','aria-label':'Beeps','aria-checked':String(!muted),onclick:function(){
+  return h('button',{type:'button',class:'rest-mute-switch'+(inSettings?' rest-mute-settings-switch':'')+(!muted?' on':''),role:'switch','aria-label':inSettings?'Rest timer beeps':'Beeps','aria-checked':String(!muted),onclick:function(){
     S.settings.restMuted=!S.settings.restMuted;
     lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();syncRestMute();
     if(!S.settings.restMuted)unlockRestAudio();
-  }},[h('span',{class:'rest-mute-label',text:'Beeps'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
+  }},[h('span',{class:'rest-mute-label',text:inSettings?(muted?'Off':'On'):'Beeps'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
 }
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
@@ -5587,7 +5590,7 @@ function viewSettings(){
     var restDurationChoices=seg([[0,'Off'],[30,'30s'],[45,'45s'],[60,'60s'],[90,'90s'],[120,'2 min']],st.restSecs,function(v){st.restSecs=+v;saveSettings();render();});
     restDurationChoices.querySelectorAll('button').forEach(function(b){b.classList.add('rest-duration-choice');});
     card.appendChild(fld('Rest timer after each set',restDurationChoices));
-    card.appendChild(h('div',{class:'rest-mute-setting'},[h('span',{text:'Mute rest timer beeps'}),makeRestMuteSwitch()]));
+    card.appendChild(h('div',{class:'fld rest-mute-setting'},[h('label',{text:'Rest timer beeps'}),makeRestMuteSwitch(true)]));
   }else if(setTab==='appearance'){
     card.appendChild(h('h2',{class:'ex-n settings-tile-title',text:'Colour theme'}));
     var choices=h('div',{class:'appearance-choices',role:'group','aria-label':'Colour theme'});
