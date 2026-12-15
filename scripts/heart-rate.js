@@ -16,7 +16,10 @@ const GymHeartRate = (() => {
   }
 
   function cardioWindow(cardio) {
-    return interval(cardio.startedAt, timestamp(cardio.completedAt)||timestamp(cardio.effortAt)||timestamp(cardio.loggedAt));
+    // The effort rating marks the end of cardio; the entered duration defines the start.
+    const end=timestamp(cardio.effortAt), minutes=Number(cardio.min);
+    if(!end||!Number.isFinite(minutes)||minutes<=0)return null;
+    return interval(end-Math.round(minutes*60000),end);
   }
 
   function weightsWindow(exercise) {
