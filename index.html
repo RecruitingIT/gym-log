@@ -1539,7 +1539,7 @@ function restLockSync(){
 }
 function restLockSetting(){
   var on=restLockEnabled();
-  var button=h('button',{type:'button',class:'rest-mute-switch rest-lock-switch'+(on?' on':''),role:'switch','aria-label':'Lock screen timer','aria-checked':String(on),onclick:async function(){
+  var button=h('button',{type:'button',class:'training-recovery-switch mmap-mode-switch seasonal-features-switch rest-lock-switch'+(on?' on':''),role:'switch','aria-label':'Lock screen timer','aria-checked':String(on),onclick:async function(){
     var api=restLockBridge();if(!api||button.disabled)return;
     var value=!restLockEnabled();
     button.disabled=true;
@@ -1549,13 +1549,11 @@ function restLockSetting(){
         if(!status.allowed){window.alert('Allow Gym Log notifications in Android settings to display the lock screen timer.');return;}
       }
       localStorage.setItem('gl-native-rest-lock',value?'1':'0');
-      button.classList.toggle('on',value);
-      button.setAttribute('aria-checked',String(value));
-      button.querySelector('.rest-mute-label').textContent=value?'On':'Off';
+      setRestSettingsSwitch(button,value);
       restLockSync();
     }catch(e){window.alert('Could not change the lock screen timer setting.');}
     finally{button.disabled=false;}
-  }},[h('span',{class:'rest-mute-label',text:on?'On':'Off'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
+  }},[h('span',{text:on?'On':'Off'})]);
   return h('div',{class:'fld rest-mute-setting rest-lock-setting'},[h('label',{text:'Lock screen timer'}),button]);
 }
 function unlockRestAudio(){
@@ -1611,21 +1609,37 @@ function playRestCompleteBeeps(){
     });
   }catch(e){}
 }
+// Match the Seasonal App Features switch without changing the in-workout Beeps control.
+function setRestSettingsSwitch(button,on){
+  var changed=button.classList.contains('on')!==on;
+  button.classList.toggle('on',on);
+  button.setAttribute('aria-checked',String(on));
+  button.querySelector('span').textContent=on?'On':'Off';
+  if(changed){
+    button.classList.remove('bounce-on','bounce-off');
+    if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      void button.offsetWidth;
+      button.classList.add(on?'bounce-on':'bounce-off');
+    }
+  }
+}
 function syncRestMute(){
   var muted=!!S.settings.restMuted;
   if(restAudioBus&&restAudioContext){restAudioBus.gain.setValueAtTime(muted?0:1,restAudioContext.currentTime);}
-  document.querySelectorAll('.rest-mute-switch:not(.rest-lock-switch)').forEach(function(button){
+  document.querySelectorAll('.rest-mute-switch').forEach(function(button){
     button.classList.toggle('on',!muted);button.setAttribute('aria-checked',String(!muted));
-    if(button.classList.contains('rest-mute-settings-switch'))button.querySelector('.rest-mute-label').textContent=muted?'Off':'On';
+  });
+  document.querySelectorAll('.rest-mute-settings-switch').forEach(function(button){
+    setRestSettingsSwitch(button,!muted);
   });
 }
 function makeRestMuteSwitch(inSettings=false){
   var muted=!!S.settings.restMuted;
-  return h('button',{type:'button',class:'rest-mute-switch'+(inSettings?' rest-mute-settings-switch':'')+(!muted?' on':''),role:'switch','aria-label':inSettings?'Rest timer beeps':'Beeps','aria-checked':String(!muted),onclick:function(){
+  return h('button',{type:'button',class:(inSettings?'training-recovery-switch mmap-mode-switch seasonal-features-switch rest-mute-settings-switch':'rest-mute-switch')+(!muted?' on':''),role:'switch','aria-label':inSettings?'Rest timer beeps':'Beeps','aria-checked':String(!muted),onclick:function(){
     S.settings.restMuted=!S.settings.restMuted;
     lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();syncRestMute();
     if(!S.settings.restMuted)unlockRestAudio();
-  }},[h('span',{class:'rest-mute-label',text:inSettings?(muted?'Off':'On'):'Beeps'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
+  }},inSettings?[h('span',{text:muted?'Off':'On'})]:[h('span',{class:'rest-mute-label',text:'Beeps'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
 }
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
@@ -1950,7 +1964,7 @@ async function offerBiometrics(email,pin,{firstLogin=false,restore=false}={}){
 async function biometricPanel(card){
   const api=loginBridge(),email=cloud.user.email.toLowerCase();
   if(!api)return;
-  const box=h('div',{style:'margin-top:16px'});
+  const box=h('div',{style:'margin-top:16px;padding-bottom:30px'});
   card.appendChild(box);
   try{
     const state=await api.status(),user=cloud.user;
