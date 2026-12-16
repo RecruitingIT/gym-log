@@ -1644,7 +1644,13 @@ function scheduleRestWarnings(){
   });
   checkRestWarnings();
 }
+function syncGymBanner(){
+  var showAd=ready&&tab!=='home'&&!document.body.classList.contains('rest-timer-visible');
+  document.body.classList.toggle('gym-ad-visible',showAd);
+  document.getElementById('gym-ad-banner').hidden=!showAd;
+}
 function syncRestPageHelp(){
+  syncGymBanner();
   var visible=document.body.classList.contains('rest-timer-visible');
   var button=app.querySelector('.page-info-button');
   if(visible&&closePageHelp)closePageHelp(false);
@@ -6118,7 +6124,8 @@ function render(){
   var y=window.scrollY;
   if(ready)
   app.innerHTML='';
-  var showAd=ready&&tab!=='home';
+  syncGymBanner();
+  var showAd=document.body.classList.contains('gym-ad-visible');
   document.body.classList.toggle('gym-ad-visible',showAd);
   document.getElementById('gym-ad-banner').hidden=!showAd;
   if(showAd){
