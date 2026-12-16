@@ -6348,7 +6348,8 @@ function viewFeedback(){
   var root=h('div',{class:'left feedback-page'},[h('h1',{text:'Feedback'})]);
   var card=h('div',{class:'card',style:'margin-top:14px'});
   var ratingRow=h('div',{role:'group','aria-label':'Rate Gym Log out of five','style':'display:flex;gap:4px;justify-content:space-between;margin:12px 0 18px'});
-  var buttons=[];
+  var buttons=[],hoverRating=0;
+  ratingRow.addEventListener('pointerleave',function(){hoverRating=0;paint();});
   var field=h('textarea',{id:'feedback-text',rows:'6',maxlength:'2000',placeholder:'Tell us what you like or what we could improve…',style:'width:100%;box-sizing:border-box;resize:vertical;min-height:130px',oninput:function(){feedbackText=field.value;feedbackStatus='';status.textContent='';}});
   field.value=feedbackText;
   var status=h('p',{class:'note',role:'status','aria-live':'polite',text:feedbackStatus});
@@ -6365,14 +6366,14 @@ function viewFeedback(){
     finally{feedbackSending=false;status.textContent=feedbackStatus;paint();}
   }});
   function paint(){
-    buttons.forEach(function(b,i){var active=i<feedbackRating;b.setAttribute('aria-pressed',String(active));b.style.color=active?'var(--acc)':'var(--mut)';b.disabled=feedbackSending;});
+    buttons.forEach(function(b,i){var selected=i<feedbackRating,preview=hoverRating>0&&!feedbackSending,active=preview?i<hoverRating:selected;b.setAttribute('aria-pressed',String(selected));b.style.color=active?'var(--acc)':'var(--mut)';b.querySelector('svg').style.opacity=preview&&active ? 0.55 : 1;b.disabled=feedbackSending;});
     send.disabled=feedbackSending||!feedbackRating;
     send.textContent=feedbackSending?'Submitting…':'Submit Feedback';
     field.disabled=feedbackSending;
   }
   for(let i=1;i<=5;i++){
-    var b=h('button',{type:'button','aria-label':i+' out of 5 dumbbells',style:'flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:4px;cursor:pointer',onclick:function(){feedbackRating=i;feedbackStatus='';status.textContent='';paint();}});
-    b.innerHTML='<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" style="max-width:100%"><g transform="rotate(-35 32 32)" fill="currentColor"><rect x="9" y="28" width="46" height="8" rx="3"/><rect x="5" y="20" width="8" height="24" rx="3"/><rect x="15" y="14" width="11" height="36" rx="3"/><rect x="38" y="14" width="11" height="36" rx="3"/><rect x="51" y="20" width="8" height="24" rx="3"/></g></svg>';
+    var b=h('button',{type:'button','aria-label':i+' out of 5 dumbbells',style:'flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:4px;cursor:pointer',onpointerenter:function(e){if(e.pointerType==='mouse'&&!feedbackSending){hoverRating=i;paint();}},onclick:function(){hoverRating=0;feedbackRating=i;feedbackStatus='';status.textContent='';paint();}});
+    b.innerHTML='<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" style="max-width:100%;transition:opacity 120ms ease,color 120ms ease"><g transform="rotate(-35 32 32)" fill="currentColor"><rect x="9" y="28" width="46" height="8" rx="3"/><rect x="5" y="20" width="8" height="24" rx="3"/><rect x="15" y="14" width="11" height="36" rx="3"/><rect x="38" y="14" width="11" height="36" rx="3"/><rect x="51" y="20" width="8" height="24" rx="3"/></g></svg>';
     buttons.push(b);ratingRow.appendChild(b);
   }
   card.append(h('h2',{class:'ex-n settings-tile-title',text:'How would you rate Gym Log?'}),ratingRow,h('label',{for:'feedback-text',text:'Your feedback (optional)'}),field,h('p',{class:'small',text:'Please do not include personal or medical information.'}),send,status);
