@@ -1715,6 +1715,16 @@ var restChange=h('button',{class:'btn rest-change',text:'Change rest timer durat
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
 document.body.appendChild(restControls);
 var restAd=document.getElementById('gym-rest-ad'),restAdRequest=0;
+var restAdCreatives=[["4905608","616146"],["4905604","397750"],["4905606","616146"],["4905614","616147"],["4905601","616145"]];
+var restAdRecent=[];
+try{var savedRestAdRecent=JSON.parse(localStorage.getItem('gym-rest-ad-recent')||'[]');if(Array.isArray(savedRestAdRecent))restAdRecent=savedRestAdRecent.filter(function(id){return restAdCreatives.some(function(c){return c[0]===id;});}).slice(-2);}catch(e){}
+function chooseRestAd(){
+  var eligible=restAdCreatives.filter(function(c){return restAdRecent.indexOf(c[0])===-1;});
+  var chosen=eligible[Math.floor(Math.random()*eligible.length)];
+  restAdRecent=restAdRecent.concat(chosen[0]).slice(-2);
+  try{localStorage.setItem('gym-rest-ad-recent',JSON.stringify(restAdRecent));}catch(e){}
+  return chosen;
+}
 function hideRestAd(){restAdRequest++;restAd.hidden=true;}
 function positionRestAd(){
   var top=Math.ceil(document.getElementById('rest').getBoundingClientRect().bottom+10);
@@ -1730,6 +1740,9 @@ function showRestAd(){
   creative.removeAttribute('src');old.replaceWith(creative);
   creative.addEventListener('load',function(){if(request===restAdRequest&&restEnd>Date.now()&&positionRestAd())restAd.hidden=false;},{once:true});
   creative.addEventListener('error',function(){if(request===restAdRequest)hideRestAd();},{once:true});
+  var selected=chooseRestAd(),query='?s='+selected[0]+'&v=19863&q='+selected[1]+'&r=3190402';
+  restAd.querySelector('a').href='https://www.awin1.com/cread.php'+query;
+  creative.dataset.src='https://www.awin1.com/cshow.php'+query;
   creative.src=creative.dataset.src;
 }
 restAd.querySelector('.rest-ad-close').addEventListener('click',hideRestAd);
