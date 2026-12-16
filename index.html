@@ -1718,7 +1718,7 @@ var restChange=h('button',{class:'btn rest-change',text:'Change rest timer durat
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
 document.body.appendChild(restControls);
 var restAd=document.getElementById('gym-rest-ad'),restAdRequest=0;
-var restAdCreatives=[["4905608","616146"],["4905604","397750"],["4905606","616146"],["4905614","616147"],["4905601","616145"]];
+var restAdCreatives=[["4905608","616146"],["4905606","616146"],["4905614","616147"],["4905601","616145"]];
 var restAdRecent=[];
 try{var savedRestAdRecent=JSON.parse(localStorage.getItem('gym-rest-ad-recent')||'[]');if(Array.isArray(savedRestAdRecent))restAdRecent=savedRestAdRecent.filter(function(id){return restAdCreatives.some(function(c){return c[0]===id;});}).slice(-2);}catch(e){}
 function chooseRestAd(){
