@@ -216,7 +216,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);border-colo
   }
 }
 @media(prefers-reduced-motion:no-preference){
-  :is(.schedule-file-choices,.saved-exercise-menu[open]>div,.weekly-edit-menu,.anchored-weight-wheel,.effort-anchor-menu,.schedule-workout-tip.open,.page-help-panel.open>.page-help-clip,.superset-template-menu.open .superset-template-options),
+  :is(.schedule-file-choices,.weekly-edit-menu,.anchored-weight-wheel,.effort-anchor-menu,.schedule-workout-tip.open,.page-help-panel.open>.page-help-clip,.superset-template-menu.open .superset-template-options),
   .anchored-weight-wheel button[aria-expanded="true"]+div{
     transform-origin:top center;animation:dropdown-reveal 360ms ease-out both;
   }
@@ -1224,10 +1224,11 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .superset-load-tile.saved-workout-preview{padding:8px 9px;overflow-wrap:anywhere}.saved-workout-preview>ul{margin:0}
 .saved-exercise-editor.schedule-exercise{display:grid;grid-template-columns:32px minmax(0,1fr) 34px;align-items:start;gap:5px}
 .saved-exercise-editor .schedule-drag-handle{position:static;transform:none;border:0;background:transparent;box-shadow:none;width:32px;min-height:36px}
-.saved-exercise-menu{position:relative;justify-self:end}
-.saved-exercise-menu>summary{display:grid;place-items:center;width:34px;min-height:36px;cursor:pointer;list-style:none}
-.saved-exercise-menu>summary::-webkit-details-marker{display:none}
-.saved-exercise-menu>div{position:absolute;right:0;z-index:2;display:grid;gap:4px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.saved-exercise-menu{grid-column:3;grid-row:1;justify-self:end;display:grid;place-items:center;width:34px;min-height:36px;padding:0;border:0;background:transparent;color:var(--txt);font:inherit;cursor:pointer}
+.saved-exercise-options{grid-column:2/-1;grid-row:2;justify-self:end;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:100%;box-sizing:border-box;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--cardA)}
+.saved-exercise-options[hidden]{display:none}
+#app .saved-exercise-options>.btn{flex:0 0 auto;width:auto;min-width:max-content;max-width:100%;white-space:nowrap;overflow-wrap:normal;word-break:normal;padding:8px 12px}
+@media(prefers-reduced-motion:no-preference){.saved-exercise-options:not([hidden]){animation:dropdown-reveal 180ms ease-out both;transform-origin:top right}}
 .saved-week-edit-day{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px}.saved-week-edit-day>summary{cursor:pointer}
 .history-superset-scroll{margin-top:10px;overflow-x:auto}
 .history-superset-grid{width:100%;border-collapse:collapse;font-size:calc(14px + var(--text-increase,0px))}
@@ -4542,14 +4543,19 @@ function appendSavedExerciseEditor(card,p,namesOnly,editing){
         moveExercise(i,i+(event.key==='ArrowUp'?-1:1));
       }});
       var content=h('div',{},[h('div',{text:label}),namesOnly?null:h('div',{class:'small',text:x[1]+' × '+x[2]})]);
-      var menu=h('details',{class:'schedule-file-menu saved-exercise-menu'},[
-        h('summary',{'aria-label':'Exercise options',text:'⋮'}),
-        h('div',{},[
-          h('button',{class:'btn',text:'Replace',onclick:function(){menu.open=false;chooseExercise(i);}}),
-          h('button',{class:'btn',text:'Delete',onclick:function(){p.ex.splice(i,1);draw();}})
-        ])
+      var menu=h('button',{type:'button',class:'saved-exercise-menu','aria-label':'Exercise options','aria-expanded':'false',text:'⋮',onclick:function(){
+        var opening=options.hidden;
+        var page=rows.closest('.saved-workout-tile')||rows;
+        page.querySelectorAll('.saved-exercise-options:not([hidden])').forEach(function(panel){
+          panel.hidden=true;panel.previousElementSibling.setAttribute('aria-expanded','false');
+        });
+        options.hidden=!opening;menu.setAttribute('aria-expanded',String(opening));
+      }});
+      var options=h('div',{class:'saved-exercise-options',hidden:''},[
+        h('button',{class:'btn',type:'button',text:'Replace',onclick:function(){chooseExercise(i);}}),
+        h('button',{class:'btn',type:'button',text:'Delete',onclick:function(){p.ex.splice(i,1);draw();}})
       ]);
-      rows.appendChild(h('div',{class:'saved-exercise-editor schedule-exercise','data-index':String(i)},[grip,content,menu]));
+      rows.appendChild(h('div',{class:'saved-exercise-editor schedule-exercise','data-index':String(i)},[grip,content,menu,options]));
     });
   }
   if(editing)enableScheduleReorder(rows,function(order){p.ex=order.map(function(index){return p.ex[index];});draw();},true);
