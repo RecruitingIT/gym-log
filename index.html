@@ -1354,11 +1354,15 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 @keyframes feedbackThanksIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#app .feedback-submit.feedback-sent:disabled,.feedback-thanks{animation:none}.feedback-submit.feedback-sent::before,.feedback-submit.feedback-sent::after{display:none}}
 
-/* Reserved advertising inventory; no ad network or tracking is loaded. */
+/* Fixed-height affiliate advertising inventory. */
 :root{--gym-ad-height:60px}
 #gym-ad-banner{position:fixed;z-index:35;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:var(--gym-ad-height);box-sizing:border-box;background:var(--g1);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:5px max(8px,env(safe-area-inset-right,0px)) 5px max(8px,env(safe-area-inset-left,0px))}
 #gym-ad-banner[hidden]{display:none}
-#gym-ad-banner .gym-ad-slot{width:min(100%,320px);height:50px;box-sizing:border-box;display:grid;place-items:center;border:1px dashed var(--line);border-radius:5px;color:var(--mut);font-size:12px;letter-spacing:.03em}
+#gym-ad-banner .gym-ad-slot{width:min(100%,320px);height:50px;box-sizing:border-box;display:flex;align-items:center;gap:5px;color:var(--mut);font-size:10px}
+#gym-ad-banner .gym-ad-link{flex:1;min-width:0;height:50px;display:grid;place-items:center;text-decoration:none;color:var(--txt);overflow:hidden}
+#gym-ad-banner .gym-ad-link img{grid-area:1/1;width:100%;height:50px;object-fit:contain;display:block}
+#gym-ad-banner .gym-ad-link img[hidden],#gym-ad-banner .gym-ad-fallback[hidden]{display:none}
+#gym-ad-banner .gym-ad-fallback{grid-area:1/1;font-size:12px;text-align:center}
 body.gym-ad-visible #app{padding-bottom:calc(90px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
 body.gym-ad-visible #app:has(>.schedule-page){padding-bottom:calc(14px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
 body.gym-ad-visible .schedule-page{min-height:calc(100svh - 62px - var(--gym-ad-height) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
@@ -1371,7 +1375,7 @@ body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-a
 </head>
 <body>
 <div id="app"></div>
-<aside id="gym-ad-banner" aria-label="Advertisement space" hidden><div class="gym-ad-slot">Advertisement space</div></aside>
+<aside id="gym-ad-banner" aria-label="Advertisement" hidden><div class="gym-ad-slot"><span aria-hidden="true">Ad</span><a class="gym-ad-link" rel="sponsored noopener" href="https://www.awin1.com/cread.php?s=2719828&amp;v=19863&amp;q=397750&amp;r=3190402" aria-label="Advertisement: Optimum Nutrition UK"><span class="gym-ad-fallback">Optimum Nutrition UK</span><img id="gym-ad-creative" data-src="https://www.awin1.com/cshow.php?s=2719828&amp;v=19863&amp;q=397750&amp;r=3190402" alt="Optimum Nutrition UK" hidden></a></div></aside>
 <div class="saved" id="saved">Saved</div>
 <div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Cancel timer">✕</button></div>
 <script>
@@ -6755,6 +6759,15 @@ function render(){
   var showAd=ready&&tab!=='home';
   document.body.classList.toggle('gym-ad-visible',showAd);
   document.getElementById('gym-ad-banner').hidden=!showAd;
+  if(showAd){
+    var adCreative=document.getElementById('gym-ad-creative');
+    if(!adCreative.hasAttribute('src')){
+      var adFallback=adCreative.previousElementSibling;
+      adCreative.addEventListener('load',function(){adCreative.hidden=false;adFallback.hidden=true;},{once:true});
+      adCreative.addEventListener('error',function(){adCreative.hidden=true;adFallback.hidden=false;},{once:true});
+      adCreative.src=adCreative.dataset.src;
+    }
+  }
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements','fitness'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
