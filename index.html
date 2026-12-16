@@ -1263,6 +1263,17 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .home-workout-streak{margin:12px auto 0;padding:7px 14px}
 .workout-streak-settings{display:grid;gap:7px;margin:12px 0}
 .workout-streak-settings .sel{min-width:0;flex:1}
+
+/* Feedback submission celebration */
+.feedback-submit{position:relative;min-height:46px}
+#app .feedback-submit.feedback-sent:disabled{opacity:1;filter:none;cursor:default;color:var(--g1);background:var(--acc);border-color:var(--acc);animation:feedbackVictoryLift 720ms cubic-bezier(.22,.75,.28,1) both}
+.feedback-submit.feedback-sent::before,.feedback-submit.feedback-sent::after{content:'';position:absolute;pointer-events:none;left:50%;top:50%;width:8px;height:8px;border-radius:2px;background:var(--acc);opacity:0;box-shadow:-38px -12px 0 var(--acc),38px -12px 0 var(--acc),-23px -32px 0 var(--txt),23px -32px 0 var(--txt),-48px 18px 0 var(--acc),48px 18px 0 var(--acc);animation:feedbackVictoryBurst 760ms ease-out both}
+.feedback-submit.feedback-sent::after{border-radius:50%;width:5px;height:5px;animation-delay:80ms}
+.feedback-thanks{color:var(--txt);text-align:center;line-height:1.5;margin-top:14px;animation:feedbackThanksIn 420ms ease-out 380ms both}
+@keyframes feedbackVictoryLift{0%{transform:scale(1)}20%{transform:scale(.93) translateY(2px)}45%{transform:scale(1.045) translateY(-9px)}67%{transform:scale(.99) translateY(2px)}84%{transform:scale(1.015) translateY(-2px)}100%{transform:none}}
+@keyframes feedbackVictoryBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-12deg)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-85%) scale(2.7) rotate(15deg)}}
+@keyframes feedbackThanksIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#app .feedback-submit.feedback-sent:disabled,.feedback-thanks{animation:none}.feedback-submit.feedback-sent::before,.feedback-submit.feedback-sent::after{display:none}}
 </style>
 </head>
 <body>
@@ -5704,16 +5715,17 @@ function viewExerciseLibrary(){
   });return root;
 }
 var feedbackRating=0,feedbackText='',feedbackSending=false,feedbackStatus='';
+var FEEDBACK_THANKS='All feedback is valuable, thank you for taking the time to review';
 function viewFeedback(){
   var root=h('div',{class:'left feedback-page'},[h('h1',{text:'Feedback'})]);
   var card=h('div',{class:'card',style:'margin-top:14px'});
   var ratingRow=h('div',{role:'group','aria-label':'Rate Gym Log out of five','style':'display:flex;gap:4px;justify-content:space-between;margin:12px 0 18px'});
   var buttons=[],hoverRating=0;
   ratingRow.addEventListener('pointerleave',function(){hoverRating=0;paint();});
-  var field=h('textarea',{id:'feedback-text',rows:'6',maxlength:'2000',placeholder:'Tell us what you like or what we could improve…',style:'width:100%;box-sizing:border-box;resize:vertical;min-height:130px',oninput:function(){feedbackText=field.value;feedbackStatus='';status.textContent='';}});
+  var field=h('textarea',{id:'feedback-text',rows:'6',maxlength:'2000',placeholder:'Tell us what you like or what we could improve…',style:'width:100%;box-sizing:border-box;resize:vertical;min-height:130px',oninput:function(){feedbackText=field.value;feedbackStatus='';status.textContent='';paint();}});
   field.value=feedbackText;
   var status=h('p',{class:'note',role:'status','aria-live':'polite',text:feedbackStatus});
-  var send=h('button',{class:'btn pri',type:'button',text:'Submit Feedback',style:'width:100%',onclick:async function(){
+  var send=h('button',{class:'btn pri feedback-submit',type:'button',text:'Submit Feedback',style:'width:100%',onclick:async function(){
     if(!feedbackRating||feedbackSending)return;
     feedbackSending=true;feedbackStatus='Submitting…';status.textContent=feedbackStatus;paint();
     try{
@@ -5721,14 +5733,17 @@ function viewFeedback(){
       if(platform!=='android'&&platform!=='ios')platform='web';
       var response=await fetch(SB_URL+'/rest/v1/gl_feedback',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({rating:feedbackRating,feedback:feedbackText.trim(),platform:platform})});
       if(!response.ok)throw new Error('Feedback submission failed');
-      feedbackRating=0;feedbackText='';field.value='';feedbackStatus='Thank you for your feedback!';
+      feedbackRating=0;hoverRating=0;feedbackText='';field.value='';feedbackStatus=FEEDBACK_THANKS;
     }catch(e){feedbackStatus='Feedback could not be sent. Please try again later.';}
     finally{feedbackSending=false;status.textContent=feedbackStatus;paint();}
   }});
   function paint(){
     buttons.forEach(function(b,i){var selected=i<feedbackRating,preview=hoverRating>0&&!feedbackSending,active=preview?i<hoverRating:selected;b.setAttribute('aria-pressed',String(selected));b.style.color=active?'var(--acc)':'var(--mut)';b.querySelector('svg').style.opacity=preview&&active ? 0.55 : 1;b.disabled=feedbackSending;});
+    var sent=feedbackStatus===FEEDBACK_THANKS;
     send.disabled=feedbackSending||!feedbackRating;
-    send.textContent=feedbackSending?'Submitting…':'Submit Feedback';
+    send.classList.toggle('feedback-sent',sent);
+    status.classList.toggle('feedback-thanks',sent);
+    send.textContent=feedbackSending?'Submitting…':sent?'✓ Feedback submitted':'Submit Feedback';
     field.disabled=feedbackSending;
   }
   for(let i=1;i<=5;i++){
