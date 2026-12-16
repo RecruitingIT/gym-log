@@ -1297,12 +1297,21 @@ body.gym-ad-visible .training-plan-page .training-implement{bottom:calc(8px + va
 body.gym-ad-visible .auto-week-footer{bottom:var(--gym-ad-height)}
 body.gym-ad-visible .rest:not(.rest-top){bottom:calc(20px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
 body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
+/* Dismissible rest-only affiliate creative; timer and controls retain their own layers. */
+#gym-rest-ad{position:fixed;inset:0;z-index:10999;background:rgba(7,20,36,.62);display:flex;justify-content:center;align-items:center;padding:var(--rest-ad-top,180px) 0 var(--rest-ad-bottom,130px);box-sizing:border-box}
+#gym-rest-ad[hidden]{display:none}
+#gym-rest-ad .rest-ad-panel{width:min(80vw,480px);height:100%;max-height:520px;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;background:#a9bdd0;border:1px solid #8fa7bd;border-radius:16px;overflow:hidden;color:#172b40;box-shadow:0 8px 26px #0007}
+#gym-rest-ad .rest-ad-header{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 12px;flex:none;font-size:12px}
+#gym-rest-ad .rest-ad-close{width:44px;height:44px;border:0;background:transparent;color:#172b40;font-size:23px;cursor:pointer}
+#gym-rest-ad a{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 8px;text-decoration:none}
+#gym-rest-ad img{display:block;width:100%;height:100%;object-fit:contain}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <aside id="gym-ad-banner" aria-label="Advertisement" hidden><div class="gym-ad-slot"><span aria-hidden="true">Ad</span><a class="gym-ad-link" rel="sponsored noopener" target="_blank" href="https://www.awin1.com/cread.php?s=2719828&amp;v=19863&amp;q=397750&amp;r=3190402" aria-label="Advertisement: Optimum Nutrition UK"><span class="gym-ad-fallback">Optimum Nutrition UK</span><img id="gym-ad-creative" data-src="https://www.awin1.com/cshow.php?s=2719828&amp;v=19863&amp;q=397750&amp;r=3190402" alt="Optimum Nutrition UK" hidden></a></div></aside>
 <div class="saved" id="saved">Saved</div>
+<aside id="gym-rest-ad" aria-label="Rest timer advertisement" hidden><div class="rest-ad-panel"><div class="rest-ad-header"><span>Ad</span><button class="rest-ad-close" type="button" aria-label="Dismiss advertisement">✕</button></div><a rel="sponsored noopener" target="_blank" href="https://www.awin1.com/cread.php?s=4905608&amp;v=19863&amp;q=616146&amp;r=3190402" aria-label="Advertisement: Optimum Nutrition UK"><img alt="Optimum Nutrition UK" data-src="https://www.awin1.com/cshow.php?s=4905608&amp;v=19863&amp;q=616146&amp;r=3190402"></a></div></aside>
 <div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Cancel timer">✕</button></div>
 <script>
 (function(){
@@ -1562,6 +1571,27 @@ function makeRestMuteSwitch(inSettings=false){
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
 document.body.appendChild(restControls);
+var restAd=document.getElementById('gym-rest-ad'),restAdRequest=0;
+function hideRestAd(){restAdRequest++;restAd.hidden=true;}
+function positionRestAd(){
+  var top=Math.ceil(document.getElementById('rest').getBoundingClientRect().bottom+10);
+  var bottom=Math.ceil(Math.max(0,window.innerHeight-restControls.getBoundingClientRect().top)+10);
+  restAd.style.setProperty('--rest-ad-top',top+'px');
+  restAd.style.setProperty('--rest-ad-bottom',bottom+'px');
+  return window.innerHeight-top-bottom>=110;
+}
+function showRestAd(){
+  hideRestAd();
+  if(!positionRestAd())return;
+  var request=restAdRequest,old=restAd.querySelector('img'),creative=old.cloneNode(false);
+  creative.removeAttribute('src');old.replaceWith(creative);
+  creative.addEventListener('load',function(){if(request===restAdRequest&&restEnd>Date.now()&&positionRestAd())restAd.hidden=false;},{once:true});
+  creative.addEventListener('error',function(){if(request===restAdRequest)hideRestAd();},{once:true});
+  creative.src=creative.dataset.src;
+}
+restAd.querySelector('.rest-ad-close').addEventListener('click',hideRestAd);
+restAd.addEventListener('click',function(e){if(e.target===restAd)hideRestAd();});
+window.addEventListener('resize',function(){if(!restAd.hidden&&!positionRestAd())hideRestAd();});
 var restClearance=h('div',{'aria-hidden':'true',style:'height:0'});
 app.before(restClearance);
 function revealRestExercise(){
@@ -1621,7 +1651,7 @@ function syncRestPageHelp(){
   if(button)button.disabled=visible;
 }
 var closeRestCancel=null;
-function stopRest(){if(closeRestCancel)closeRestCancel(false);clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';if(onClose)onClose();}
+function stopRest(){hideRestAd();if(closeRestCancel)closeRestCancel(false);clearRestWarnings();var onClose=restOnClose;restOnClose=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';if(onClose)onClose();}
 function startRest(onClose){
   if(closeRestCancel)closeRestCancel(false);
   restOnClose=typeof onClose==='function'?onClose:null;
@@ -1629,13 +1659,13 @@ function startRest(onClose){
   var secs=+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();
   cancelAnimationFrame(restTick);clearTimeout(restAlarm);restStarted=Date.now();restTotal=secs*1000;restEnd=restStarted+restTotal;restLastSec=-1;restWarningPlayed=false;restTenPlayed=false;
   var el=document.getElementById('rest');el.classList.remove('rest-final');el.style.setProperty('--rest-progress','1');el.style.display='flex';el.style.background='';syncRestMute();restControls.style.display='flex';
-  restAlarm=setTimeout(updRest,restTotal);scheduleRestWarnings();updRest();requestAnimationFrame(revealRestExercise);
+  restAlarm=setTimeout(updRest,restTotal);scheduleRestWarnings();updRest();requestAnimationFrame(function(){revealRestExercise();if(restEnd)showRestAd();});
 }
 function updRest(){
   if(!restEnd)return;cancelAnimationFrame(restTick);
   var left=restEnd-Date.now();
   if(left<=0){
-    cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;clearRestWarnings();restEnd=0;
+    hideRestAd();cancelAnimationFrame(restTick);restTick=null;clearTimeout(restAlarm);restAlarm=null;clearRestWarnings();restEnd=0;
     document.getElementById('restT').textContent='0:00';
     document.getElementById('rest').style.setProperty('--rest-progress','0');
     var restBox=document.getElementById('rest').getBoundingClientRect();
