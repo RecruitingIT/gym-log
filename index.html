@@ -1353,10 +1353,25 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 @keyframes feedbackVictoryBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.25) rotate(-12deg)}25%{opacity:1}100%{opacity:0;transform:translate(-50%,-85%) scale(2.7) rotate(15deg)}}
 @keyframes feedbackThanksIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#app .feedback-submit.feedback-sent:disabled,.feedback-thanks{animation:none}.feedback-submit.feedback-sent::before,.feedback-submit.feedback-sent::after{display:none}}
+
+/* Reserved advertising inventory; no ad network or tracking is loaded. */
+:root{--gym-ad-height:60px}
+#gym-ad-banner{position:fixed;z-index:35;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:var(--gym-ad-height);box-sizing:border-box;background:var(--g1);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;padding:5px max(8px,env(safe-area-inset-right,0px)) 5px max(8px,env(safe-area-inset-left,0px))}
+#gym-ad-banner[hidden]{display:none}
+#gym-ad-banner .gym-ad-slot{width:min(100%,320px);height:50px;box-sizing:border-box;display:grid;place-items:center;border:1px dashed var(--line);border-radius:5px;color:var(--mut);font-size:12px;letter-spacing:.03em}
+body.gym-ad-visible #app{padding-bottom:calc(90px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
+body.gym-ad-visible #app:has(>.schedule-page){padding-bottom:calc(14px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
+body.gym-ad-visible .schedule-page{min-height:calc(100svh - 62px - var(--gym-ad-height) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+body.gym-ad-visible.rest-timer-visible #app{padding-bottom:max(calc(90px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px)),calc(var(--rest-bottom-clearance,0px) + var(--gym-ad-height) + 16px))}
+body.gym-ad-visible .training-plan-page .training-implement{bottom:calc(8px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
+body.gym-ad-visible .auto-week-footer{bottom:var(--gym-ad-height)}
+body.gym-ad-visible .rest:not(.rest-top){bottom:calc(20px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
+body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<aside id="gym-ad-banner" aria-label="Advertisement space" hidden><div class="gym-ad-slot">Advertisement space</div></aside>
 <div class="saved" id="saved">Saved</div>
 <div id="rest" class="rest" style="display:none"><span id="restL">REST</span><span id="restT"></span><button id="restX" aria-label="Cancel timer">✕</button></div>
 <script>
@@ -6737,6 +6752,9 @@ function render(){
   var y=window.scrollY;
   if(ready)
   app.innerHTML='';
+  var showAd=ready&&tab!=='home';
+  document.body.classList.toggle('gym-ad-visible',showAd);
+  document.getElementById('gym-ad-banner').hidden=!showAd;
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements','fitness'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
