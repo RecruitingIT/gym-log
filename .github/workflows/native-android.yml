@@ -36,7 +36,7 @@ jobs:
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npm run android:sync
-      - name: Configure API 36 and V29 version
+      - name: Configure API 36 and V30 version
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -47,6 +47,9 @@ jobs:
               sdk, count = re.subn(r"(?m)^(\s*" + key + r"\s*=\s*)\d+", r"\g<1>36", sdk)
               if count != 1:
                   raise SystemExit("Unable to set " + key)
+          sdk, count = re.subn(r"(?m)^(\s*minSdkVersion\s*=\s*)\d+", r"\g<1>24", sdk)
+          if count != 1:
+              raise SystemExit("Unable to set minSdkVersion")
           variables.write_text(sdk)
           root = Path("android/build.gradle")
           agp, count = re.subn(r"(com\.android\.tools\.build:gradle:)[0-9.]+", r"\g<1>8.10.1", root.read_text())
@@ -57,8 +60,8 @@ jobs:
           wrapper.write_text(re.sub(r"gradle-[0-9.]+-(bin|all)\.zip", r"gradle-8.11.1-\1.zip", wrapper.read_text()))
           gradle = Path("android/app/build.gradle")
           content = gradle.read_text()
-          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>29', content)
-          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V29"', content)
+          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>30', content)
+          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V30"', content)
           if (codes, names) != (1, 1):
               raise SystemExit("Unable to set the Android version in the generated Capacitor project.")
           gradle.write_text(content)
@@ -80,43 +83,45 @@ jobs:
             printf '%s' "$GYM_LOG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
             input=android/app/build/outputs/apk/release/app-release-unsigned.apk
             "$build_tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V29.apk "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V29.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
+            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V30.apk "$RUNNER_TEMP/gym-log-aligned.apk"
+            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V30.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
             actual="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/gym-log-certificate.txt")"
             expected="$(printf '%s' "$GYM_LOG_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             [[ "$actual" == "$expected" ]] || { echo "::error::APK signer differs from the pinned Gym Log certificate."; exit 1; }
-            jarsigner -keystore "$keystore" -storetype PKCS12 -storepass:env GYM_LOG_ANDROID_KEYSTORE_PASSWORD -signedjar Gym-Log-V29.aab android/app/build/outputs/bundle/release/app-release.aab gym-log
-            jarsigner -verify Gym-Log-V29.aab
-            bundle_cert="$(LC_ALL=C keytool -printcert -jarfile Gym-Log-V29.aab | awk -F 'SHA256: ' '/SHA256: / {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            jarsigner -keystore "$keystore" -storetype PKCS12 -storepass:env GYM_LOG_ANDROID_KEYSTORE_PASSWORD -signedjar Gym-Log-V30.aab android/app/build/outputs/bundle/release/app-release.aab gym-log
+            jarsigner -verify Gym-Log-V30.aab
+            bundle_cert="$(LC_ALL=C keytool -printcert -jarfile Gym-Log-V30.aab | awk -F 'SHA256: ' '/SHA256: / {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             [[ "$bundle_cert" == "$expected" ]] || { echo "::error::AAB signer differs from the pinned Gym Log certificate."; exit 1; }
             echo "Verified AAB upload certificate SHA-256: $bundle_cert"
           else
             echo "::error::Configure the persistent Gym Log signing secrets and certificate fingerprint."
             exit 1
           fi
-          package="$("$build_tools/aapt" dump badging Gym-Log-V29.apk | sed -n '1p')"
-          [[ "$package" == *"name='uk.co.loglotechnologies.gymlog'"* && "$package" == *"versionCode='29'"* && "$package" == *"versionName='V29'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
-          "$build_tools/aapt" dump badging Gym-Log-V29.apk | grep -F "targetSdkVersion:'36'"
+          package="$("$build_tools/aapt" dump badging Gym-Log-V30.apk | sed -n '1p')"
+          [[ "$package" == *"name='uk.co.loglotechnologies.gymlog'"* && "$package" == *"versionCode='30'"* && "$package" == *"versionName='V30'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
+          "$build_tools/aapt" dump badging Gym-Log-V30.apk | grep -F "targetSdkVersion:'36'"
+          "$build_tools/aapt" dump badging Gym-Log-V30.apk | grep -F "sdkVersion:'24'"
           curl --fail --silent --show-error --location --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
-          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Gym-Log-V29.aab
-          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Gym-Log-V29.aab --module=base > "$RUNNER_TEMP/bundle-manifest.xml"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Gym-Log-V30.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Gym-Log-V30.aab --module=base > "$RUNNER_TEMP/bundle-manifest.xml"
           python3 - <<'PY'
           import os, xml.etree.ElementTree as ET
           root = ET.parse(os.path.join(os.environ["RUNNER_TEMP"], "bundle-manifest.xml")).getroot()
           a = "{http://schemas.android.com/apk/res/android}"
           assert root.get("package") == "uk.co.loglotechnologies.gymlog", "Wrong AAB package"
-          assert root.get(a+"versionCode") == "29", "Wrong AAB versionCode"
+          assert root.get(a+"versionCode") == "30", "Wrong AAB versionCode"
           assert root.find("uses-sdk").get(a+"targetSdkVersion") == "36", "Wrong AAB target SDK"
+          assert root.find("uses-sdk").get(a+"minSdkVersion") == "24", "Wrong AAB minimum SDK"
           assert not any(p.get(a+"name") == "com.google.android.gms.permission.AD_ID" for p in root.findall("uses-permission")), "Unexpected advertising ID permission"
-          print("Verified AAB package, versionCode, target API 36 and absence of AD_ID permission")
+          print("Verified AAB package, versionCode, minimum API 24, target API 36 and absence of AD_ID permission")
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Gym-Log-V29-Play-AAB
-          path: Gym-Log-V29.aab
+          name: Gym-Log-V30-Play-AAB
+          path: Gym-Log-V30.aab
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Gym-Log-V29
-          path: Gym-Log-V29.apk
+          name: Gym-Log-V30
+          path: Gym-Log-V30.apk
           if-no-files-found: error
