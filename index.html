@@ -1538,12 +1538,24 @@ function restNativeAudioSync(){
     if(request===restNativeAudioRequest){restNativeAudio=false;console.warn('Native rest audio unavailable',e);}
   });
 }
-function restLockEnabled(){try{return localStorage.getItem('gl-native-rest-lock')==='1';}catch(e){return false;}}
+function restLockEnabled(){try{return localStorage.getItem('gl-native-rest-lock')!=='0';}catch(e){return false;}}
 function restLockStop(){var api=restLockBridge();if(api)api.stop().catch(function(){});}
-var restLockMessage='';
+var restLockMessage='',restLockPermissionPending=false;
 function restLockSync(){
   var api=restLockBridge();if(!api)return;
   if(!restLockEnabled()||!restEnd||restEnd<=Date.now()){restLockStop();return;}
+  if(restLockPermissionPending)return;
+  // Default on; request notification permission once, when the first rest timer is used.
+  if(localStorage.getItem('gl-native-rest-lock')===null){
+    localStorage.setItem('gl-native-rest-lock','1');
+    restLockPermissionPending=true;
+    api.enable().then(function(status){
+      restLockPermissionPending=false;
+      if(status?.allowed)restLockSync();
+      else restLockMessage='Allow Gym Log notifications in Android settings to display the lock screen timer.';
+    }).catch(function(e){restLockPermissionPending=false;restLockMessage=e?.message||'Could not request notification permission.';});
+    return;
+  }
   var accent=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim();
   var token=restStarted;
   api.start({end:restEnd,total:restTotal,session:token,color:accent}).then(function(r){
