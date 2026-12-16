@@ -5280,7 +5280,7 @@ function historyHeartRate(tile,activities){
         ]));
       }
     }catch{
-      // Health Connect permission and retry are available on the Fitness page.
+      // Health Connect permission and retry are available on the Heart Rate page.
     }
   }
   tile.addEventListener('toggle',()=>{if(tile.open)refresh();else revision++;});
@@ -5652,7 +5652,7 @@ function fitnessGroupLabel(group){
   return group.kind==='Superset'?group.name:exerciseDisplayName(group.name)+(group.kind==='Weights'?' - Round '+group.round:'');
 }
 function viewFitness(){
-  const root=h('div',{class:'fitness-page'},[h('h1',{text:'Fitness'})]);
+  const root=h('div',{class:'fitness-page'},[h('h1',{text:'Heart Rate'})]);
   const keys=newestHistoryKeys(),content=h('div'),cache=new Map();
   const counts=new Map(),labels=new Map();
   for(const k of keys)counts.set(historyDate(k),(counts.get(historyDate(k))||0)+1);
@@ -5749,7 +5749,7 @@ function viewFitness(){
 }
 function viewPerformance(){
   var root=h('div',{},[h('h1',{text:'Performance'})]), stack=h('div',{class:'stack performance-menu'});
-  [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Fitness','fitness','❤️'],['Achievements','achievements','🏆']].forEach(function(item){
+  [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Heart Rate','fitness','❤️'],['Achievements','achievements','🏆']].forEach(function(item){
     stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;tab=item[1];render();window.scrollTo(0,0);}},[h('span',{class:'aic','aria-hidden':'true',text:item[2]}),h('span',{class:'alb',text:item[0]})]));
   });
   root.appendChild(stack);return root;
@@ -6576,7 +6576,7 @@ function populatePageHelp(copy,key){
   copy.replaceChildren();
   PAGE_HELP[key].forEach(function(item){var p=h('p');if(item[0])p.appendChild(h('strong',{text:item[0]}));p.appendChild(document.createTextNode(item[1]));copy.appendChild(p);});
 }
-function pageHelpLabel(key){return 'Information about '+({fitness:'Fitness',plan:'Schedule',log:'Workout',muscle:'Gains',manualPreview:'Weekly Preview',trainingPreview:'Weekly Preview',projectedMap:'Projected Muscle Map'}[key]);}
+function pageHelpLabel(key){return 'Information about '+({fitness:'Heart Rate',plan:'Schedule',log:'Workout',muscle:'Gains',manualPreview:'Weekly Preview',trainingPreview:'Weekly Preview',projectedMap:'Projected Muscle Map'}[key]);}
 function updateWeeklyPreviewHelp(showing){
   var nav=app.querySelector('.page-header-row.has-page-help');if(!nav)return;
   var button=nav.querySelector('.page-info-button'),key=showing?'projectedMap':tab;
