@@ -1574,6 +1574,8 @@ function makeRestMuteSwitch(inSettings=false){
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
 var restControls=h('div',{class:'rest-controls',style:'display:none'},[restChange,makeRestMuteSwitch()]);
 document.body.appendChild(restControls);
+// Temporary web-only screenshot mode. Set false to restore both advertising placements.
+var gymScreenshotMode=true;
 var restAd=document.getElementById('gym-rest-ad'),restAdRequest=0;
 var restAdCreatives=[["4905608","616146"],["4905606","616146"],["4905614","616147"],["4905601","616145"]];
 var restAdRecent=[];
@@ -1595,7 +1597,7 @@ function positionRestAd(){
 }
 function showRestAd(){
   hideRestAd();
-  if(!positionRestAd())return;
+  if(gymScreenshotMode||!positionRestAd())return;
   var request=restAdRequest,old=restAd.querySelector('img'),creative=old.cloneNode(false);
   creative.removeAttribute('src');old.replaceWith(creative);
   creative.addEventListener('load',function(){if(request===restAdRequest&&restEnd>Date.now()&&positionRestAd())restAd.hidden=false;},{once:true});
@@ -1709,7 +1711,7 @@ function syncGymBannerRotation(){
 }
 document.addEventListener('visibilitychange',syncGymBannerRotation);
 function syncGymBanner(){
-  var showAd=ready&&tab!=='home'&&!document.body.classList.contains('rest-timer-visible');
+  var showAd=!gymScreenshotMode&&ready&&tab!=='home'&&!document.body.classList.contains('rest-timer-visible');
   document.body.classList.toggle('gym-ad-visible',showAd);
   document.getElementById('gym-ad-banner').hidden=!showAd;
   syncGymBannerRotation();
