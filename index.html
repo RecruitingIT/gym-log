@@ -1915,7 +1915,7 @@ function cloudCard(card){
     deleteAccountPanel(card);
     return;
   }else{
-    card.appendChild(h('div',{class:'note',style:cloud.recovery?'':'color:#fff',text:'Sign in to keep your workouts in the cloud so you can open them on another phone.'}));
+    card.appendChild(h('div',{class:'note',style:cloud.recovery?'':'color:#fff',text:'Signing in lets you save your workout history and monitor your progress by saving sessions in the cloud.'}));
 
     var em=h('input',{type:'email',placeholder:'Your email',value:cloud.email,autocapitalize:'off',autocomplete:'email',style:'flex:1;min-width:0'});
     var enter=h('button',{class:'btn pri',text:'Enter',onclick:async function(){
