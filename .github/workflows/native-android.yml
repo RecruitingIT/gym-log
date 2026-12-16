@@ -36,15 +36,15 @@ jobs:
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npm run android:sync
-      - name: Set V27 version
+      - name: Set V28 version
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           gradle = Path("android/app/build.gradle")
           content = gradle.read_text()
-          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>27', content)
-          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V27"', content)
+          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>28', content)
+          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V28"', content)
           if (codes, names) != (1, 1):
               raise SystemExit("Unable to set the Android version in the generated Capacitor project.")
           gradle.write_text(content)
@@ -66,8 +66,8 @@ jobs:
             printf '%s' "$GYM_LOG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
             input=android/app/build/outputs/apk/release/app-release-unsigned.apk
             "$build_tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V27.apk "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V27.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
+            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V28.apk "$RUNNER_TEMP/gym-log-aligned.apk"
+            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V28.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
             actual="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/gym-log-certificate.txt")"
             expected="$(printf '%s' "$GYM_LOG_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             [[ "$actual" == "$expected" ]] || { echo "::error::APK signer differs from the pinned Gym Log certificate."; exit 1; }
@@ -75,10 +75,10 @@ jobs:
             echo "::error::Configure the persistent Gym Log signing secrets and certificate fingerprint."
             exit 1
           fi
-          package="$("$build_tools/aapt" dump badging Gym-Log-V27.apk | sed -n '1p')"
-          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='27'"* && "$package" == *"versionName='V27'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
+          package="$("$build_tools/aapt" dump badging Gym-Log-V28.apk | sed -n '1p')"
+          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='28'"* && "$package" == *"versionName='V28'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: Gym-Log-V27
-          path: Gym-Log-V27.apk
+          name: Gym-Log-V28
+          path: Gym-Log-V28.apk
           if-no-files-found: error
