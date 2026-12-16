@@ -5703,12 +5703,48 @@ function viewExerciseLibrary(){
     });root.appendChild(card);
   });return root;
 }
+var feedbackRating=0,feedbackText='',feedbackSending=false,feedbackStatus='';
+function viewFeedback(){
+  var root=h('div',{class:'left feedback-page'},[h('h1',{text:'Feedback'})]);
+  var card=h('div',{class:'card',style:'margin-top:14px'});
+  var ratingRow=h('div',{role:'group','aria-label':'Rate Gym Log out of five','style':'display:flex;gap:4px;justify-content:space-between;margin:12px 0 18px'});
+  var buttons=[];
+  var field=h('textarea',{id:'feedback-text',rows:'6',maxlength:'2000',placeholder:'Tell us what you like or what we could improve…',style:'width:100%;box-sizing:border-box;resize:vertical;min-height:130px',oninput:function(){feedbackText=field.value;feedbackStatus='';status.textContent='';}});
+  field.value=feedbackText;
+  var status=h('p',{class:'note',role:'status','aria-live':'polite',text:feedbackStatus});
+  var send=h('button',{class:'btn pri',type:'button',text:'Submit Feedback',style:'width:100%',onclick:async function(){
+    if(!feedbackRating||feedbackSending)return;
+    feedbackSending=true;feedbackStatus='Submitting…';status.textContent=feedbackStatus;paint();
+    try{
+      var platform=window.Capacitor?.getPlatform?.()||'web';
+      if(platform!=='android'&&platform!=='ios')platform='web';
+      var response=await fetch(SB_URL+'/rest/v1/gl_feedback',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({rating:feedbackRating,feedback:feedbackText.trim(),platform:platform})});
+      if(!response.ok)throw new Error('Feedback submission failed');
+      feedbackRating=0;feedbackText='';field.value='';feedbackStatus='Thank you for your feedback!';
+    }catch(e){feedbackStatus='Feedback could not be sent. Please try again later.';}
+    finally{feedbackSending=false;status.textContent=feedbackStatus;paint();}
+  }});
+  function paint(){
+    buttons.forEach(function(b,i){var active=i<feedbackRating;b.setAttribute('aria-pressed',String(active));b.style.color=active?'var(--acc)':'var(--mut)';b.disabled=feedbackSending;});
+    send.disabled=feedbackSending||!feedbackRating;
+    send.textContent=feedbackSending?'Submitting…':'Submit Feedback';
+    field.disabled=feedbackSending;
+  }
+  for(let i=1;i<=5;i++){
+    var b=h('button',{type:'button','aria-label':i+' out of 5 dumbbells',style:'flex:1;min-width:0;min-height:48px;display:flex;align-items:center;justify-content:center;background:transparent;border:0;padding:4px;cursor:pointer',onclick:function(){feedbackRating=i;feedbackStatus='';status.textContent='';paint();}});
+    b.innerHTML='<svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true" style="max-width:100%"><g transform="rotate(-35 32 32)" fill="currentColor"><rect x="9" y="28" width="46" height="8" rx="3"/><rect x="5" y="20" width="8" height="24" rx="3"/><rect x="15" y="14" width="11" height="36" rx="3"/><rect x="38" y="14" width="11" height="36" rx="3"/><rect x="51" y="20" width="8" height="24" rx="3"/></g></svg>';
+    buttons.push(b);ratingRow.appendChild(b);
+  }
+  card.append(h('h2',{class:'ex-n settings-tile-title',text:'How would you rate Gym Log?'}),ratingRow,h('label',{for:'feedback-text',text:'Your feedback (optional)'}),field,h('p',{class:'small',text:'Please do not include personal or medical information.'}),send,status);
+  root.appendChild(card);paint();return root;
+}
+
 function viewSettings(){
   var st=S.settings, root=h('div',{class:'left settings-page'});
   root.appendChild(h('h1',{text:'Settings'}));
   if(!['account','train','appearance','data'].includes(setTab))setTab='account';
   root.classList.add('settings-'+setTab);
-  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','Data']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);},true));
+  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','App']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);},true));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
     if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);
@@ -5819,6 +5855,7 @@ function viewSettings(){
     ]));
   }
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);
+  if(setTab==='data'){var feedbackTile=h('div',{class:'card data-tile',style:'margin-top:14px'});feedbackTile.append(h('div',{class:'note',text:'Rate Gym Log and tell us what you think.'}),h('div',{class:'row data-tile-actions'},[h('button',{class:'btn pri',type:'button',text:'Feedback',onclick:function(){tab='feedback';render();window.scrollTo(0,0);}})]));root.appendChild(feedbackTile);}
   if(seasonal)root.appendChild(seasonal);
   if(setTab==='train'){var edit=h('div',{class:'card',style:'margin-top:14px'});edit.appendChild(h('button',{class:'btn pri',text:'Edit exercise list',onclick:function(){tab='exerciseLibrary';render();window.scrollTo(0,0);}}));root.appendChild(edit);}
   return root;
@@ -5850,7 +5887,7 @@ function viewDataDetail(){
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);return root;
 }
 var loginOrigin='settings';
-function backTab(){return ['hist','weightsProgression','achievements'].includes(tab)?'performance':tab==='login'?loginOrigin:tab==='exerciseLibrary'?'settings':tab==='manualPreview'?'plan':tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
+function backTab(){return ['hist','weightsProgression','achievements'].includes(tab)?'performance':tab==='login'?loginOrigin:(tab==='exerciseLibrary'||tab==='feedback')?'settings':tab==='manualPreview'?'plan':tab==='trainingPreview'?'training':tab==='training'?'plan':(tab==='login'||tab==='backup'||tab==='savedPlans')?'settings':'home';}
 
 // Suppress horizontal browser gestures initiated at either edge.
 var edgeTouch=null;
@@ -6007,7 +6044,7 @@ function render(){
   app.innerHTML='';
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):tab==='exerciseLibrary'?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){tab=backTab();if(tab==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';render();window.scrollTo(0,0);}}));
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){tab=backTab();if(tab==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';render();window.scrollTo(0,0);}}));
     if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();tab='plan';render();window.scrollTo(0,0);}}));
     if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(e){if(e.currentTarget.getAttribute('aria-disabled')==='true'){showScheduleWorkoutTip(e.currentTarget);return;}scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});scheduleWorkoutUnavailable(workoutLink,!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));nav.appendChild(workoutLink);}
     if(tab==='home'){
@@ -6019,7 +6056,7 @@ function render(){
       ]));
     }
     if(tab==='home')homeLoginGlow=false;
-    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='manualPreview'?viewManualPreview():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='performance'?viewPerformance():tab==='weightsProgression'?viewWeightsProgression():tab==='achievements'?viewAchievements():tab==='settings'?viewSettings():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
+    app.appendChild(tab==='home'?viewHome():tab==='today'?viewToday():tab==='log'?viewLog():tab==='plan'?viewPlan():tab==='training'?viewTrainingPlan():tab==='manualPreview'?viewManualPreview():tab==='trainingPreview'?viewTrainingPreview():tab==='muscle'?viewMuscleMap():tab==='performance'?viewPerformance():tab==='weightsProgression'?viewWeightsProgression():tab==='achievements'?viewAchievements():tab==='settings'?viewSettings():tab==='feedback'?viewFeedback():tab==='exerciseLibrary'?viewExerciseLibrary():tab==='savedPlans'?viewSavedPlans():(tab==='login'||tab==='backup'||tab==='savedPlans')?viewDataDetail():viewHistory());
     if(tab!=='home'){
       var heading=app.querySelector('h1'), left=app.querySelector('.back');
       if(heading&&left){
