@@ -6464,7 +6464,6 @@ function viewSettings(){
       ]));
       root.appendChild(tile);
     }
-    dataTile('Saved workouts','Manage your saved sessions, supersets and weeks.','Saved workouts','savedPlans');
     dataTile('Export and Backup','Export your workout data or create and restore a backup.','Export and Backup','backup');
     card=h('div',{class:'card data-tile',style:'margin-top:14px'});
     var refreshNote=h('div',{class:'note','role':'status','aria-live':'polite',text:'Get the latest published app version without deleting your saved data.'});
@@ -6514,7 +6513,9 @@ function viewSettings(){
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);
   if(setTab==='data'){var feedbackTile=h('div',{class:'card data-tile',style:'margin-top:14px'});feedbackTile.append(h('div',{class:'note',text:'Rate Gym Log and tell us what you think.'}),h('div',{class:'row data-tile-actions'},[h('button',{class:'btn pri',type:'button',text:'Feedback',onclick:function(){tab='feedback';render();window.scrollTo(0,0);}})]));root.appendChild(feedbackTile);}
   if(seasonal)root.appendChild(seasonal);
-  if(setTab==='train'){var edit=h('div',{class:'card',style:'margin-top:14px'});edit.appendChild(h('button',{class:'btn pri',text:'Edit exercise list',onclick:function(){tab='exerciseLibrary';render();window.scrollTo(0,0);}}));root.appendChild(edit);}
+  if(setTab==='train'){
+    [['Edit exercise list','exerciseLibrary'],['Saved workouts','savedPlans']].forEach(function(item){var tile=h('div',{class:'card',style:'margin-top:14px'});tile.appendChild(h('button',{class:'btn pri',text:item[0],onclick:function(){tab=item[1];render();window.scrollTo(0,0);}}));root.appendChild(tile);});
+  }
   return root;
 }
 
