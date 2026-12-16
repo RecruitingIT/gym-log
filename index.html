@@ -1278,13 +1278,13 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 
 /* Fixed-height affiliate advertising inventory. */
 :root{--gym-ad-height:60px}
-#gym-ad-banner{position:fixed;z-index:35;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:var(--gym-ad-height);box-sizing:border-box;background:#a9bdd0;border-top:1px solid #8fa7bd;display:flex;align-items:center;justify-content:center;padding:5px max(8px,env(safe-area-inset-right,0px)) 5px max(8px,env(safe-area-inset-left,0px))}
+#gym-ad-banner{position:fixed;z-index:35;left:0;right:0;bottom:env(safe-area-inset-bottom,0px);height:var(--gym-ad-height);box-sizing:border-box;background:var(--gym-banner-bg,var(--g1));border-top:1px solid var(--gym-banner-bg,var(--g1));display:flex;align-items:center;justify-content:center;padding:5px max(8px,env(safe-area-inset-right,0px)) 5px max(8px,env(safe-area-inset-left,0px))}
 #gym-ad-banner[hidden]{display:none}
 /* Fade scrolling content immediately above the fixed ad without intercepting touches. */
 #gym-ad-banner::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:24px;background:linear-gradient(to bottom,transparent,var(--g1));pointer-events:none}
-#gym-ad-banner .gym-ad-slot{width:min(100%,320px);height:50px;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;padding:0 22px;color:#465a70;font-size:10px}
+#gym-ad-banner .gym-ad-slot{width:100%;height:50px;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;padding:0 18px;color:var(--gym-banner-ink,var(--mut));font-size:10px}
 #gym-ad-banner .gym-ad-slot>span{position:absolute;left:0;top:2px}
-#gym-ad-banner .gym-ad-link{flex:1;min-width:0;height:50px;display:grid;place-items:center;text-decoration:none;color:#172b40;overflow:hidden}
+#gym-ad-banner .gym-ad-link{flex:1;min-width:0;height:50px;display:grid;place-items:center;text-decoration:none;color:var(--gym-banner-ink,var(--txt));overflow:hidden}
 #gym-ad-banner .gym-ad-link img{grid-area:1/1;width:100%;height:50px;object-fit:contain;display:block}
 #gym-ad-banner .gym-ad-link img[hidden],#gym-ad-banner .gym-ad-fallback[hidden]{display:none}
 #gym-ad-banner .gym-ad-fallback{grid-area:1/1;font-size:12px;text-align:center}
@@ -1662,15 +1662,35 @@ function scheduleRestWarnings(){
 }
 // Keep bottom-banner creative and destination paired; rotate only while visible.
 var gymBannerCreatives=[
-  {href:'https://www.awin1.com/cread.php?s=2719828&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=2719828&v=19863&q=397750&r=3190402'},
-  {href:'https://www.awin1.com/cread.php?s=4905604&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=4905604&v=19863&q=397750&r=3190402'}
+  {href:'https://www.awin1.com/cread.php?s=2719828&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=2719828&v=19863&q=397750&r=3190402',background:'transparent'},
+  {href:'https://www.awin1.com/cread.php?s=4905604&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=4905604&v=19863&q=397750&r=3190402',background:'#000000'}
 ],gymBannerIndex=0,gymBannerTimer=null,gymBannerLoaded=false;
+function setGymBannerBackground(color){
+  var banner=document.getElementById('gym-ad-banner');
+  var match=/^#([0-9a-f]{6})$/i.exec(color||'');
+  if(!match){banner.style.removeProperty('--gym-banner-bg');banner.style.removeProperty('--gym-banner-ink');return;}
+  var n=parseInt(match[1],16),r=n>>16,g=(n>>8)&255,b=n&255;
+  banner.style.setProperty('--gym-banner-bg',color);
+  banner.style.setProperty('--gym-banner-ink',(r*299+g*587+b*114)/1000>145?'#172b40':'#e5edf5');
+}
+function detectGymBannerBackground(img,fallback){
+  try{
+    var canvas=document.createElement('canvas');canvas.width=32;canvas.height=16;
+    var ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0,32,16);
+    var data=ctx.getImageData(0,0,32,16).data,edges=[];
+    for(var y=0;y<16;y++)for(var x=0;x<32;x++)if(x===0||x===31){var i=(y*32+x)*4;edges.push([data[i],data[i+1],data[i+2],data[i+3]]);}
+    if(edges.filter(function(p){return p[3]<32;}).length>=edges.length*0.8)return 'transparent';
+    var first=edges[0],similar=edges.filter(function(p){return p[3]>240&&Math.max(Math.abs(p[0]-first[0]),Math.abs(p[1]-first[1]),Math.abs(p[2]-first[2]))<=12;});
+    if(first[3]>240&&similar.length>=edges.length*0.8)return '#'+first.slice(0,3).map(function(v){return v.toString(16).padStart(2,'0');}).join('');
+  }catch(e){/* Cross-origin creatives may prevent pixel sampling. Use configured colour. */}
+  return fallback||'transparent';
+}
 function loadGymBannerCreative(){
   var old=document.getElementById('gym-ad-creative'),creative=old.cloneNode(false);
   var link=old.parentElement,fallback=old.previousElementSibling,ad=gymBannerCreatives[gymBannerIndex];
   creative.removeAttribute('src');creative.dataset.src=ad.src;creative.hidden=true;
-  link.href=ad.href;fallback.hidden=false;old.replaceWith(creative);
-  creative.addEventListener('load',function(){if(!creative.isConnected)return;creative.hidden=false;fallback.hidden=true;},{once:true});
+  link.href=ad.href;fallback.hidden=false;setGymBannerBackground('transparent');old.replaceWith(creative);
+  creative.addEventListener('load',function(){if(!creative.isConnected)return;setGymBannerBackground(detectGymBannerBackground(creative,ad.background));creative.hidden=false;fallback.hidden=true;},{once:true});
   creative.addEventListener('error',function(){if(!creative.isConnected)return;creative.hidden=true;fallback.hidden=false;},{once:true});
   gymBannerLoaded=true;creative.src=ad.src;
 }
