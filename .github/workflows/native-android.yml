@@ -1,4 +1,4 @@
-name: Gym Log Android APK
+name: Gym Log Android release
 on:
   workflow_dispatch:
   push:
@@ -29,27 +29,41 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-36 build-tools;35.0.0"
       - run: npm install --no-audit --no-fund
       - run: node --test tests/heart-rate.test.cjs
       - run: npm run build:web
       - run: |
           if [ ! -d android ]; then npx cap add android; fi
           npm run android:sync
-      - name: Set V28 version
+      - name: Configure API 36 and V29 version
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
+          variables = Path("android/variables.gradle")
+          sdk = variables.read_text()
+          for key in ("compileSdkVersion", "targetSdkVersion"):
+              sdk, count = re.subn(r"(?m)^(\s*" + key + r"\s*=\s*)\d+", r"\g<1>36", sdk)
+              if count != 1:
+                  raise SystemExit("Unable to set " + key)
+          variables.write_text(sdk)
+          root = Path("android/build.gradle")
+          agp, count = re.subn(r"(com\.android\.tools\.build:gradle:)[0-9.]+", r"\g<1>8.10.1", root.read_text())
+          if count != 1:
+              raise SystemExit("Unable to configure Android Gradle plugin")
+          root.write_text(agp)
+          wrapper = Path("android/gradle/wrapper/gradle-wrapper.properties")
+          wrapper.write_text(re.sub(r"gradle-[0-9.]+-(bin|all)\.zip", r"gradle-8.11.1-\1.zip", wrapper.read_text()))
           gradle = Path("android/app/build.gradle")
           content = gradle.read_text()
-          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>28', content)
-          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V28"', content)
+          content, codes = re.subn(r'(?m)^(\s*versionCode\s+)\d+\s*$', r'\g<1>29', content)
+          content, names = re.subn(r'(?m)^(\s*versionName\s+)["\x27][^"\x27]+["\x27]\s*$', r'\g<1>"V29"', content)
           if (codes, names) != (1, 1):
               raise SystemExit("Unable to set the Android version in the generated Capacitor project.")
           gradle.write_text(content)
           PY
-      - name: Build, sign and verify APK
+      - name: Build, sign and verify APK and AAB
         env:
           GYM_LOG_ANDROID_KEYSTORE_BASE64: ${{ secrets.GYM_LOG_ANDROID_KEYSTORE_BASE64 }}
           GYM_LOG_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.GYM_LOG_ANDROID_KEYSTORE_PASSWORD }}
@@ -59,26 +73,50 @@ jobs:
           chmod +x android/gradlew
           build_tools="$ANDROID_HOME/build-tools/35.0.0"
           if [[ -n "$GYM_LOG_ANDROID_KEYSTORE_BASE64" && -n "$GYM_LOG_ANDROID_KEYSTORE_PASSWORD" && -n "$GYM_LOG_ANDROID_CERT_SHA256" ]]; then
-            (cd android && ./gradlew assembleRelease)
+            (cd android && ./gradlew assembleRelease bundleRelease)
             umask 077
             keystore="$(mktemp --suffix=.p12)"
             trap 'rm -f "$keystore"' EXIT
             printf '%s' "$GYM_LOG_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
             input=android/app/build/outputs/apk/release/app-release-unsigned.apk
             "$build_tools/zipalign" -P 16 -f 4 "$input" "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V28.apk "$RUNNER_TEMP/gym-log-aligned.apk"
-            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V28.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
+            "$build_tools/apksigner" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gym-log --ks-pass env:GYM_LOG_ANDROID_KEYSTORE_PASSWORD --out Gym-Log-V29.apk "$RUNNER_TEMP/gym-log-aligned.apk"
+            "$build_tools/apksigner" verify --verbose --print-certs Gym-Log-V29.apk | tee "$RUNNER_TEMP/gym-log-certificate.txt"
             actual="$(awk -F ': ' '/Signer #1 certificate SHA-256 digest:/ {print $2}' "$RUNNER_TEMP/gym-log-certificate.txt")"
             expected="$(printf '%s' "$GYM_LOG_ANDROID_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
             [[ "$actual" == "$expected" ]] || { echo "::error::APK signer differs from the pinned Gym Log certificate."; exit 1; }
+            jarsigner -keystore "$keystore" -storetype PKCS12 -storepass:env GYM_LOG_ANDROID_KEYSTORE_PASSWORD -signedjar Gym-Log-V29.aab android/app/build/outputs/bundle/release/app-release.aab gym-log
+            jarsigner -verify Gym-Log-V29.aab
+            bundle_cert="$(LC_ALL=C keytool -printcert -jarfile Gym-Log-V29.aab | awk -F 'SHA256: ' '/SHA256: / {print $2; exit}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            [[ "$bundle_cert" == "$expected" ]] || { echo "::error::AAB signer differs from the pinned Gym Log certificate."; exit 1; }
+            echo "Verified AAB upload certificate SHA-256: $bundle_cert"
           else
             echo "::error::Configure the persistent Gym Log signing secrets and certificate fingerprint."
             exit 1
           fi
-          package="$("$build_tools/aapt" dump badging Gym-Log-V28.apk | sed -n '1p')"
-          [[ "$package" == *"name='fit.gymlog.app'"* && "$package" == *"versionCode='28'"* && "$package" == *"versionName='V28'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
+          package="$("$build_tools/aapt" dump badging Gym-Log-V29.apk | sed -n '1p')"
+          [[ "$package" == *"name='uk.co.loglotechnologies.gymlog'"* && "$package" == *"versionCode='29'"* && "$package" == *"versionName='V29'"* ]] || { echo "::error::Incorrect package ID or version."; exit 1; }
+          "$build_tools/aapt" dump badging Gym-Log-V29.apk | grep -F "targetSdkVersion:'36'"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$RUNNER_TEMP/bundletool.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle=Gym-Log-V29.aab
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle=Gym-Log-V29.aab --module=base > "$RUNNER_TEMP/bundle-manifest.xml"
+          python3 - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          root = ET.parse(os.path.join(os.environ["RUNNER_TEMP"], "bundle-manifest.xml")).getroot()
+          a = "{http://schemas.android.com/apk/res/android}"
+          assert root.get("package") == "uk.co.loglotechnologies.gymlog", "Wrong AAB package"
+          assert root.get(a+"versionCode") == "29", "Wrong AAB versionCode"
+          assert root.find("uses-sdk").get(a+"targetSdkVersion") == "36", "Wrong AAB target SDK"
+          assert not any(p.get(a+"name") == "com.google.android.gms.permission.AD_ID" for p in root.findall("uses-permission")), "Unexpected advertising ID permission"
+          print("Verified AAB package, versionCode, target API 36 and absence of AD_ID permission")
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Gym-Log-V28
-          path: Gym-Log-V28.apk
+          name: Gym-Log-V29-Play-AAB
+          path: Gym-Log-V29.aab
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gym-Log-V29
+          path: Gym-Log-V29.apk
           if-no-files-found: error

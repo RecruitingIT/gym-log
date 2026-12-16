@@ -1,4 +1,4 @@
-package fit.gymlog.app;
+package uk.co.loglotechnologies.gymlog;
 
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;

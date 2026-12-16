@@ -1,5 +1,5 @@
 {
-  "appId": "fit.gymlog.app",
+  "appId": "uk.co.loglotechnologies.gymlog",
   "appName": "Gym Log",
   "loggingBehavior": "none",
   "webDir": "native-www"

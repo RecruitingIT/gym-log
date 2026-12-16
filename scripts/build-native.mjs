@@ -14,15 +14,15 @@ await writeFile(resolve(out,'index.html'),patched);
 console.log('Native web bundle ready.');
 
 const android = resolve('android/app/src/main');
-const activity = resolve(android, 'java/fit/gymlog/app/MainActivity.java');
+const activity = resolve(android, 'java/uk/co/loglotechnologies/gymlog/MainActivity.java');
 const main = await readFile(activity, 'utf8').catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
 if (main) {
-  await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/fit/gymlog/app/GymLoginPlugin.java'));
-  await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/fit/gymlog/app/GymHealthPlugin.java'));
-  await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/fit/gymlog/app/GymRestTimerPlugin.java'));
-  await copyFile('scripts/GymRestAudioService.java', resolve(android, 'java/fit/gymlog/app/GymRestAudioService.java'));
+  await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymLoginPlugin.java'));
+  await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymHealthPlugin.java'));
+  await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymRestTimerPlugin.java'));
+  await copyFile('scripts/GymRestAudioService.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymRestAudioService.java'));
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
     const marker = 'extends BridgeActivity {';
     if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
