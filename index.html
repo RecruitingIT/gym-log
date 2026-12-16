@@ -1377,6 +1377,9 @@ body.gym-ad-visible .rest:not(.rest-top){bottom:calc(20px + var(--gym-ad-height)
 body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-ad-height) + env(safe-area-inset-bottom,0px))}
 #gym-rest-ad{position:fixed;inset:0;z-index:10999;background:rgba(7,20,36,.62);display:flex;justify-content:center;align-items:center;padding:var(--rest-ad-top,180px) 0 var(--rest-ad-bottom,130px);box-sizing:border-box}
 #gym-rest-ad[hidden]{display:none}
+#gym-rest-ad .rest-ad-panel{position:relative;overflow:visible!important;isolation:isolate}
+#gym-rest-ad .rest-ad-panel::before{content:"";position:absolute;inset:-24px;z-index:-1;pointer-events:none;border-radius:38px;background:var(--g1);-webkit-mask-image:linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent),linear-gradient(to bottom,transparent,#000 24px,#000 calc(100% - 24px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent),linear-gradient(to bottom,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-composite:intersect}
+#gym-rest-ad .rest-ad-panel::after{content:"";position:absolute;inset:0;z-index:-1;background:#a9bdd0;border-radius:15px;pointer-events:none}
 #gym-rest-ad .rest-ad-panel{width:min(80vw,480px);height:100%;max-height:520px;min-height:0;display:flex;flex-direction:column;box-sizing:border-box;background:#a9bdd0;border:1px solid #8fa7bd;border-radius:16px;overflow:hidden;color:#172b40;box-shadow:0 8px 26px #0007}
 #gym-rest-ad .rest-ad-header{display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 12px;flex:none;font-size:12px}
 #gym-rest-ad .rest-ad-close{width:44px;height:44px;border:0;background:transparent;color:#172b40;font-size:23px;cursor:pointer}
@@ -1800,10 +1803,39 @@ function scheduleRestWarnings(){
   });
   checkRestWarnings();
 }
+// Keep bottom-banner creative and destination paired; rotate only while visible.
+var gymBannerCreatives=[
+  {href:'https://www.awin1.com/cread.php?s=2719828&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=2719828&v=19863&q=397750&r=3190402'},
+  {href:'https://www.awin1.com/cread.php?s=4905604&v=19863&q=397750&r=3190402',src:'https://www.awin1.com/cshow.php?s=4905604&v=19863&q=397750&r=3190402'}
+],gymBannerIndex=0,gymBannerTimer=null,gymBannerLoaded=false;
+function loadGymBannerCreative(){
+  var old=document.getElementById('gym-ad-creative'),creative=old.cloneNode(false);
+  var link=old.parentElement,fallback=old.previousElementSibling,ad=gymBannerCreatives[gymBannerIndex];
+  creative.removeAttribute('src');creative.dataset.src=ad.src;creative.hidden=true;
+  link.href=ad.href;fallback.hidden=false;old.replaceWith(creative);
+  creative.addEventListener('load',function(){if(!creative.isConnected)return;creative.hidden=false;fallback.hidden=true;},{once:true});
+  creative.addEventListener('error',function(){if(!creative.isConnected)return;creative.hidden=true;fallback.hidden=false;},{once:true});
+  gymBannerLoaded=true;creative.src=ad.src;
+}
+function syncGymBannerRotation(){
+  var visible=!document.hidden&&!document.getElementById('gym-ad-banner').hidden;
+  if(!visible){
+    if(gymBannerTimer!==null){clearInterval(gymBannerTimer);gymBannerTimer=null;}
+    return;
+  }
+  if(!gymBannerLoaded)loadGymBannerCreative();
+  if(gymBannerTimer===null)gymBannerTimer=setInterval(function(){
+    if(document.hidden||document.getElementById('gym-ad-banner').hidden){syncGymBannerRotation();return;}
+    gymBannerIndex=(gymBannerIndex+1)%gymBannerCreatives.length;
+    loadGymBannerCreative();
+  },30000);
+}
+document.addEventListener('visibilitychange',syncGymBannerRotation);
 function syncGymBanner(){
   var showAd=ready&&tab!=='home'&&!document.body.classList.contains('rest-timer-visible');
   document.body.classList.toggle('gym-ad-visible',showAd);
   document.getElementById('gym-ad-banner').hidden=!showAd;
+  syncGymBannerRotation();
 }
 function syncRestPageHelp(){
   syncGymBanner();
@@ -6809,18 +6841,6 @@ function render(){
   if(ready)
   app.innerHTML='';
   syncGymBanner();
-  var showAd=document.body.classList.contains('gym-ad-visible');
-  document.body.classList.toggle('gym-ad-visible',showAd);
-  document.getElementById('gym-ad-banner').hidden=!showAd;
-  if(showAd){
-    var adCreative=document.getElementById('gym-ad-creative');
-    if(!adCreative.hasAttribute('src')){
-      var adFallback=adCreative.previousElementSibling;
-      adCreative.addEventListener('load',function(){adCreative.hidden=false;adFallback.hidden=true;},{once:true});
-      adCreative.addEventListener('error',function(){adCreative.hidden=true;adFallback.hidden=false;},{once:true});
-      adCreative.src=adCreative.dataset.src;
-    }
-  }
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
     if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements','fitness'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){var parent=backTab();if(parent==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';goToParentPage(parent);}}));
