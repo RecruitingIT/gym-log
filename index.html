@@ -5811,6 +5811,12 @@ function viewSettings(){
     }});
     card.appendChild(refreshNote);
     card.appendChild(h('div',{class:'row data-tile-actions'},[refreshBtn]));
+    root.appendChild(card);
+    card=h('div',{class:'card data-tile',style:'margin-top:14px'});
+    card.appendChild(h('div',{class:'note',text:'Learn how Gym Log collects, uses and protects your personal information.'}));
+    card.appendChild(h('div',{class:'row data-tile-actions'},[
+      h('button',{class:'btn pri',type:'button',text:'Privacy Policy',onclick:function(){window.open('https://www.gym-log.fit/privacy.html','_blank','noopener,noreferrer');}})
+    ]));
   }
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);
   if(seasonal)root.appendChild(seasonal);
