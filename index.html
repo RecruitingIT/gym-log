@@ -1308,6 +1308,11 @@ body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-a
 #gym-rest-ad .rest-ad-close{width:44px;height:44px;border:0;background:transparent;color:#172b40;font-size:23px;cursor:pointer}
 #gym-rest-ad a{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 8px;text-decoration:none}
 #gym-rest-ad img{display:block;width:100%;height:100%;object-fit:contain}
+.ios-install-reminder{width:100%;max-width:420px;margin:16px auto 0;padding:12px;text-align:center;line-height:1.35}
+.ios-install-reminder-title{color:var(--acc);font-size:18px;margin-bottom:6px}
+.ios-install-reminder-copy{color:var(--txt);font-size:14px}
+.ios-install-reminder-dismiss{margin-top:9px;font-size:14px;padding:6px 15px}
+body.gs-running #app .ios-install-reminder{visibility:hidden}
 </style>
 </head>
 <body>
@@ -5511,6 +5516,24 @@ function gymLiftTitle(){
   });
   return row;
 }
+/* iOS web app installation reminder: never show in an installed or native app. */
+var iosInstallReminderDismissed=false;
+function iosInstallReminder(){
+  var ua=navigator.userAgent||'';
+  var ios=/iPad|iPhone|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!ios||navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches||window.Capacitor?.isNativePlatform?.())return null;
+  try{if(localStorage.getItem('gym-ios-install-dismissed')==='1')return null;}catch(_){}
+  if(iosInstallReminderDismissed)return null;
+  var card=h('aside',{class:'card ios-install-reminder','aria-label':'Install Gym Log on your Home Screen'});
+  card.appendChild(h('div',{class:'ios-install-reminder-title',text:'Add Gym Log to your Home Screen'}));
+  card.appendChild(h('div',{class:'ios-install-reminder-copy',text:'In Safari, tap Share (or open the browser menu first), then Add to Home Screen. Enable Open as Web App if shown, and tap Add.'}));
+  card.appendChild(h('button',{class:'btn ios-install-reminder-dismiss',type:'button',text:'Dismiss',onclick:function(){
+    iosInstallReminderDismissed=true;
+    try{localStorage.setItem('gym-ios-install-dismissed','1');}catch(_){}
+    card.remove();
+  }}));
+  return card;
+}
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'htitle home-title'},[
@@ -5520,6 +5543,8 @@ function viewHome(){
   var grid=h('div',{class:'home-grid'});
   B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;tab=b[2];render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[(b[2]==='log'?dumbbellIcon():h('div',{class:'aic',text:b[0]})),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
+  var installReminder=iosInstallReminder();
+  if(installReminder)wrap.appendChild(installReminder);
   var streak=streakCard(true);
   if(streak)wrap.appendChild(streak);
   return wrap;
