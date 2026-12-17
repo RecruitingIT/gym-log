@@ -5,19 +5,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#24497C">
+
     <title>Get Gym Log</title>
 
+    <link rel="icon" href="/favicon.ico?v=2">
+    <link rel="apple-touch-icon" href="/icon-180.png">
+
     <style>
+        @font-face {
+            font-family: Gerion;
+            src: url('/Gerion-Demo.otf') format('opentype');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: Alatsi;
+            src: url('/Alatsi-Regular.ttf') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --base: #24497C;
+            --base-dark: #1B385F;
+            --accent: #FAA944;
+            --text: #DCE6F1;
+            --muted: #B9CCE1;
+            --card: #305584;
+            --card-dark: #203F6C;
+            --line: #6482A7;
+            --ink: #19365D;
+        }
+
         * {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            background: var(--base);
+            color-scheme: dark;
         }
 
         body {
-            background: #121212;
-            color: #ffffff;
-            font-family: Arial, sans-serif;
+            background: linear-gradient(
+                165deg,
+                var(--base),
+                var(--base-dark)
+            );
+            color: var(--text);
+            font-family: Alatsi, sans-serif;
             margin: 0;
             min-height: 100vh;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -25,186 +69,290 @@
         }
 
         .container {
-            width: 90%;
-            max-width: 400px;
-            padding: 30px;
+            width: 100%;
+            max-width: 420px;
+            padding: 30px 24px;
         }
 
-        h1 {
-            font-size: 42px;
-            margin-bottom: 10px;
+        .brand {
+            font-family: Gerion, sans-serif;
+            font-size: clamp(84px, 29vw, 136px);
+            font-weight: 400;
+            line-height: 0.85;
+            letter-spacing: 0;
+            margin: 0 0 30px;
+            text-align: center;
         }
 
-        .orange {
-            color: #ff8c00;
+        .brand .gym {
+            display: block;
+            color: var(--accent);
+            text-shadow:
+                0 0 .10em rgba(250,169,68,.28),
+                0 0 .24em rgba(250,169,68,.16),
+                0 0 .40em rgba(250,169,68,.07);
+        }
+
+        .brand .log {
+            display: block;
+            color: var(--text);
         }
 
         .subtitle {
-            color: #cccccc;
-            margin-bottom: 30px;
+            color: var(--text);
+            font-size: 22px;
+            line-height: 1.4;
+            margin: 24px 0 32px;
         }
 
         .button {
             display: block;
-            background: #ff8c00;
-            color: #121212;
-            padding: 16px;
+            width: 100%;
+            padding: 16px 12px;
             margin: 12px 0;
-            border-radius: 10px;
+            border-radius: 14px;
             text-decoration: none;
-            font-weight: bold;
+            font-family: Alatsi, sans-serif;
+            font-size: 18px;
+            font-weight: 400;
+            text-transform: uppercase;
+            background: linear-gradient(
+                135deg,
+                var(--card),
+                var(--card-dark)
+            );
+            color: var(--text);
+            border: 1px solid var(--line);
+            box-shadow: 0 4px 14px #0003;
+            transition: filter 0.15s ease;
         }
 
-        .secondary {
-            background: #252525;
-            color: #ffffff;
-            border: 1px solid #444444;
+        .button.primary {
+            background: var(--accent);
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .button:hover {
+            filter: brightness(1.08);
+        }
+
+        .button:active {
+            filter: brightness(1.12);
+        }
+
+        .button:focus-visible {
+            outline: 2px solid var(--text);
+            outline-offset: 4px;
         }
 
         .footer {
-            font-size: 13px;
-            color: #999999;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--muted);
             margin-top: 30px;
+        }
+
+        @media (max-width: 360px) {
+            .container {
+                padding: 24px 18px;
+            }
+
+            .button {
+                font-size: 16px;
+            }
         }
     </style>
 </head>
 
 <body>
 
-<div class="container">
+    <main class="container">
 
-    <h1>Gym <span class="orange">Log</span></h1>
+        <h1 class="brand" aria-label="Gym Log">
+            <span class="gym">GYM</span>
+            <span class="log">LOG</span>
+        </h1>
 
-    <p class="subtitle">
-        100% free. ALL the time.
-    </p>
+        <p class="subtitle">
+            100% free. ALL the time.
+        </p>
 
-    <a id="androidButton" class="button" href="/">
-        Get Gym Log for Android
-    </a>
+        <a id="androidButton"
+           class="button primary"
+           href="/">
+            Get Gym Log for Android
+        </a>
 
-    <a id="iosButton" class="button" href="/">
-        Get Gym Log for iPhone / iPad
-    </a>
+        <a id="iosButton"
+           class="button"
+           href="/">
+            Get Gym Log for iPhone / iPad
+        </a>
 
-    <a id="webButton" class="button secondary" href="/">
-        Open Gym Log Web App
-    </a>
+        <a id="webButton"
+           class="button"
+           href="/">
+            Open Gym Log Web App
+        </a>
 
-    <p class="footer">
-        No subscription costs. No in-app purchases.
-    </p>
+        <p class="footer">
+            No subscription costs.<br>
+            No in-app purchases.
+        </p>
 
-</div>
+    </main>
 
-<script>
+    <script>
 
-    // RELEASE SETTINGS
-    // Change to true when each app is publicly available.
+        // ==========================================
+        // RELEASE SETTINGS
+        // ==========================================
 
-    const ANDROID_LIVE = false;
-    const IOS_LIVE = false;
+        // Set to true when publicly available.
 
-    // DESTINATIONS
+        const ANDROID_LIVE = false;
+        const IOS_LIVE = false;
 
-    const WEB_APP = "https://www.gym-log.fit/";
+        // ==========================================
+        // DESTINATIONS
+        // ==========================================
 
-    const GOOGLE_PLAY =
-        "https://play.google.com/store/apps/details?id=uk.co.loglotechnologies.gymlog";
+        const WEB_APP = "https://www.gym-log.fit/";
 
-    // Insert Apple App Store URL when available.
-    const APP_STORE = "";
+        const GOOGLE_PLAY =
+            "https://play.google.com/store/apps/details?id=uk.co.loglotechnologies.gymlog";
 
-    // CAPTURE MARKETING SOURCE
+        // Insert Apple App Store URL when available.
 
-    const params = new URLSearchParams(window.location.search);
+        const APP_STORE = "";
 
-    const source = (params.get("src") || "direct")
-        .replace(/[^a-zA-Z0-9_-]/g, "")
-        .slice(0, 100) || "direct";
+        // ==========================================
+        // MARKETING SOURCE
+        // ==========================================
 
-    // DETECT DEVICE
-
-    const userAgent = navigator.userAgent || "";
-    const platform = navigator.userAgentData?.platform || "";
-
-    const isAndroid =
-        /android/i.test(userAgent) ||
-        /android/i.test(platform);
-
-    const isIOS =
-        /iPad|iPhone|iPod/i.test(userAgent) ||
-        (
-            navigator.platform === "MacIntel" &&
-            navigator.maxTouchPoints > 1
+        const params = new URLSearchParams(
+            window.location.search
         );
 
-    const device = isAndroid
-        ? "android"
-        : isIOS
-        ? "ios"
-        : "desktop_or_unknown";
+        const source = (params.get("src") || "direct")
+            .replace(/[^a-zA-Z0-9_-]/g, "")
+            .slice(0, 100) || "direct";
 
-    // PREPARE TRACKING INFORMATION
+        // ==========================================
+        // AUTOMATIC DEVICE DETECTION
+        // ==========================================
 
-    const trackingData = {
-        source: source,
-        platform: device,
-        timestamp: new Date().toISOString()
-    };
+        const userAgent = navigator.userAgent || "";
 
-    // Future Supabase analytics integration goes here.
+        const platform =
+            navigator.userAgentData?.platform || "";
 
-    // PREPARE DESTINATION LINKS
+        const isAndroid =
+            /android/i.test(userAgent) ||
+            /android/i.test(platform);
 
-    const webURL = new URL(WEB_APP);
-    webURL.searchParams.set("src", source);
+        const isIOS =
+            /iPad|iPhone|iPod/i.test(userAgent) ||
+            (
+                navigator.platform === "MacIntel" &&
+                navigator.maxTouchPoints > 1
+            );
 
-    const androidURL = new URL(GOOGLE_PLAY);
+        const device = isAndroid
+            ? "android"
+            : isIOS
+            ? "ios"
+            : "desktop_or_unknown";
 
-    const referrer = new URLSearchParams({
-        utm_source: source,
-        utm_campaign: "gym_log_acquisition"
-    });
+        // ==========================================
+        // MARKETING ANALYTICS
+        // ==========================================
 
-    androidURL.searchParams.set(
-        "referrer",
-        referrer.toString()
-    );
+        const trackingData = {
+            source: source,
+            platform: device,
+            timestamp: new Date().toISOString()
+        };
 
-    const androidDestination = ANDROID_LIVE
-        ? androidURL.toString()
-        : webURL.toString();
+        // Future Supabase analytics integration
+        // will be added here.
 
-    const iosDestination = IOS_LIVE && APP_STORE
-        ? APP_STORE
-        : webURL.toString();
+        // ==========================================
+        // WEB APP ATTRIBUTION
+        // ==========================================
 
-    // CONFIGURE FALLBACK BUTTONS
+        const webURL = new URL(WEB_APP);
 
-    document.getElementById("androidButton").href =
-        androidDestination;
+        webURL.searchParams.set("src", source);
 
-    document.getElementById("iosButton").href =
-        iosDestination;
+        // ==========================================
+        // GOOGLE PLAY INSTALL ATTRIBUTION
+        // ==========================================
 
-    document.getElementById("webButton").href =
-        webURL.toString();
+        const androidURL = new URL(GOOGLE_PLAY);
 
-    // AUTOMATIC REDIRECTION
-    // Use ?preview=1 to disable automatic redirection.
+        const referrer = new URLSearchParams({
+            utm_source: source,
+            utm_campaign: "gym_log_acquisition"
+        });
 
-    if (params.get("preview") !== "1") {
+        androidURL.searchParams.set(
+            "referrer",
+            referrer.toString()
+        );
 
-        if (isAndroid) {
-            window.location.replace(androidDestination);
-        } else if (isIOS) {
-            window.location.replace(iosDestination);
+        // ==========================================
+        // SELECT DESTINATIONS
+        // ==========================================
+
+        const androidDestination = ANDROID_LIVE
+            ? androidURL.toString()
+            : webURL.toString();
+
+        const iosDestination = IOS_LIVE && APP_STORE
+            ? APP_STORE
+            : webURL.toString();
+
+        // ==========================================
+        // FALLBACK BUTTONS
+        // ==========================================
+
+        document.getElementById("androidButton").href =
+            androidDestination;
+
+        document.getElementById("iosButton").href =
+            iosDestination;
+
+        document.getElementById("webButton").href =
+            webURL.toString();
+
+        // ==========================================
+        // AUTOMATIC REDIRECTION
+        // ==========================================
+
+        // Add ?preview=1 to disable automatic
+        // redirection and display this landing page.
+
+        if (params.get("preview") !== "1") {
+
+            if (isAndroid) {
+
+                window.location.replace(
+                    androidDestination
+                );
+
+            } else if (isIOS) {
+
+                window.location.replace(
+                    iosDestination
+                );
+
+            }
+
         }
 
-    }
-
-</script>
+    </script>
 
 </body>
 </html>
