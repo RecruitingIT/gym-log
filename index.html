@@ -5526,7 +5526,7 @@ function iosInstallReminder(){
   if(iosInstallReminderDismissed)return null;
   var card=h('aside',{class:'card ios-install-reminder','aria-label':'Install Gym Log on your Home Screen'});
   card.appendChild(h('div',{class:'ios-install-reminder-title',text:'Add Gym Log to your Home Screen'}));
-  card.appendChild(h('div',{class:'ios-install-reminder-copy',text:'In Safari, tap Share (or open the browser menu first), then Add to Home Screen. Enable Open as Web App if shown, and tap Add.'}));
+  card.appendChild(h('div',{class:'ios-install-reminder-copy',text:'In Safari, tap the menu button (•••) on the address bar, then Share, View More, Add to Home Screen and Add. Keep Open as Web App enabled if shown. On older Safari layouts, Share may be visible directly and View More may not be needed.'}));
   card.appendChild(h('button',{class:'btn ios-install-reminder-dismiss',type:'button',text:'Dismiss',onclick:function(){
     iosInstallReminderDismissed=true;
     try{localStorage.setItem('gym-ios-install-dismissed','1');}catch(_){}
