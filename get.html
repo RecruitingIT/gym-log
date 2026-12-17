@@ -162,6 +162,26 @@
                 font-size: 16px;
             }
         }
+
+        [hidden] { display: none !important; }
+        .ios-mode .brand { font-size: clamp(52px, 18vw, 84px); margin-bottom: 18px; }
+        .install-title { color: var(--accent); font-size: 24px; line-height: 1.15; margin: 12px 0 8px; font-weight: 400; }
+        .install-intro { margin: 0 0 18px; color: var(--text); font-size: 16px; }
+        .install-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+        .install-step { min-width: 0; padding: 7px 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(135deg,var(--card),var(--card-dark)); }
+        .install-step svg { width: 100%; max-width: 104px; height: auto; display: block; margin: 0 auto 8px; }
+        .install-step strong { display: block; color: var(--accent); font-size: 15px; font-weight: 400; }
+        .install-step p { margin: 4px 0 0; font-size: 13px; line-height: 1.25; }
+        .step-focus { fill: none; stroke: #FAA944; stroke-width: 2; opacity: .65; }
+        .animate-steps .step-focus { animation: installPulse 10.5s infinite; }
+        .animate-steps .install-step:nth-child(2) .step-focus { animation-delay: 3.5s; }
+        .animate-steps .install-step:nth-child(3) .step-focus { animation-delay: 7s; }
+        @keyframes installPulse { 0%, 8%, 24%, 33%, 100% { opacity: .55; } 4%, 16%, 28% { opacity: 1; stroke-width: 3.5; } }
+        .install-note { font-size: 14px; color: var(--muted); line-height: 1.4; }
+        .animation-toggle { font: inherit; color: var(--text); background: transparent; border: 0; text-decoration: underline; padding: 8px; cursor: pointer; }
+        .ios-mode .footer { margin-top: 14px; }
+        @media (prefers-reduced-motion: reduce) { .animate-steps .step-focus { animation: none; } }
+
     </style>
 </head>
 
@@ -174,6 +194,7 @@
             <span class="log">LOG</span>
         </h1>
 
+        <div id="generalOptions">
         <p class="subtitle">
             100% free. ALL the time.
         </p>
@@ -195,6 +216,61 @@
            href="/">
             Open Gym Log Web App
         </a>
+
+        </div>
+
+        <section id="iosInstall" hidden aria-labelledby="installTitle">
+          <h2 id="installTitle" class="install-title">Add Gym Log to your Home Screen</h2>
+          <p class="install-intro">Use Gym Log just like an app. Open Gym Log in Safari, then follow these three steps.</p>
+          <div id="installSteps" class="install-steps animate-steps">
+            <div class="install-step">
+              <svg viewBox="0 0 100 158" aria-hidden="true">
+                <rect x="4" y="2" width="92" height="154" rx="13" fill="#111820" stroke="#AABBD1"/><rect x="9" y="7" width="82" height="144" rx="9" fill="#24497C"/><rect x="37" y="10" width="26" height="6" rx="3" fill="#111820"/>
+                <text x="50" y="50" text-anchor="middle" font-family="Gerion,sans-serif" font-size="23" fill="#FAA944">GYM</text>
+                <text x="50" y="69" text-anchor="middle" font-family="Gerion,sans-serif" font-size="23" fill="#DCE6F1">LOG</text>
+                <g fill="#305584" stroke="#6482A7"><rect x="21" y="78" width="27" height="17" rx="4"/><rect x="52" y="78" width="27" height="17" rx="4"/><rect x="21" y="99" width="27" height="17" rx="4"/><rect x="52" y="99" width="27" height="17" rx="4"/></g>
+                <rect x="9" y="121" width="82" height="24" fill="#E4E7ED"/><rect x="15" y="123" width="70" height="9" rx="4" fill="#FFF"/><text x="50" y="130" text-anchor="middle" font-size="6.5" fill="#222">gym-log.fit</text>
+                <g stroke="#2167B3" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M46 137 H43 V143 H57 V137 H54 M50 140 V133 M47 136 L50 133 L53 136"/></g>
+                <circle class="step-focus" cx="50" cy="138" r="10"/>
+                <rect x="36" y="147" width="28" height="2" rx="1" fill="#9CA9B8"/>
+              </svg>
+              <strong>1. Share</strong><p>Tap Share in Safari (you may need to open the menu first).</p>
+            </div>
+            <div class="install-step">
+              <svg viewBox="0 0 100 158" aria-hidden="true">
+                <rect x="4" y="2" width="92" height="154" rx="13" fill="#111820" stroke="#AABBD1"/><rect x="9" y="7" width="82" height="144" rx="9" fill="#24497C"/><rect x="37" y="10" width="26" height="6" rx="3" fill="#111820"/>
+                <rect x="9" y="32" width="82" height="117" rx="8" fill="#E7E8EC"/>
+                <rect x="39" y="36" width="22" height="3" rx="1.5" fill="#A3A5AC"/>
+                <text x="16" y="51" font-size="9" fill="#222">Gym Log</text>
+                <text x="16" y="61" font-size="6.5" fill="#555">gym-log.fit</text>
+                <g fill="#FFF"><rect x="13" y="68" width="74" height="16" rx="4"/><rect x="13" y="87" width="74" height="16" rx="4"/><rect x="13" y="106" width="74" height="23" rx="4"/></g>
+                <g fill="#222" font-size="7.2"><text x="19" y="78">Copy</text><text x="19" y="97">Add Bookmark</text><text x="19" y="116">Add to</text><text x="19" y="125">Home Screen</text></g>
+                <path d="M76 111 H83 V121 H73 V111 H76 M78 113 V119 M75 116 H81" stroke="#333" fill="none" stroke-width=".8"/>
+                <rect class="step-focus" x="13" y="106" width="74" height="23" rx="4"/>
+                <rect x="36" y="147" width="28" height="2" rx="1" fill="#9CA9B8"/>
+              </svg>
+              <strong>2. Home Screen</strong><p>Choose Add to Home Screen. Scroll down if needed.</p>
+            </div>
+            <div class="install-step">
+              <svg viewBox="0 0 100 158" aria-hidden="true">
+                <rect x="4" y="2" width="92" height="154" rx="13" fill="#111820" stroke="#AABBD1"/><rect x="9" y="7" width="82" height="144" rx="9" fill="#24497C"/><rect x="37" y="10" width="26" height="6" rx="3" fill="#111820"/>
+                <rect x="9" y="20" width="82" height="127" rx="7" fill="#E7E8EC"/>
+                <text x="15" y="32" font-size="7" fill="#2167B3">Cancel</text><text x="83" y="32" text-anchor="end" font-size="9" fill="#2167B3">Add</text>
+                <circle class="step-focus" cx="76" cy="29" r="11"/>
+                <image href="/icon-180.png" x="16" y="45" width="25" height="25"/>
+                <text x="45" y="55" font-size="8" fill="#222">Gym Log</text><text x="45" y="65" font-size="6" fill="#555">gym-log.fit</text>
+                <rect x="13" y="82" width="74" height="23" rx="4" fill="#FFF"/>
+                <text x="17" y="92" font-size="7" fill="#222">Open as</text><text x="17" y="100" font-size="7" fill="#222">Web App</text><rect x="68" y="89" width="15" height="9" rx="4.5" fill="#30B85A"/><circle cx="78.5" cy="93.5" r="3.5" fill="#FFF"/>
+                <rect x="36" y="147" width="28" height="2" rx="1" fill="#9CA9B8"/>
+              </svg>
+              <strong>3. Add</strong><p>Enable Open as Web App if shown, then tap Add.</p>
+            </div>
+          </div>
+          <button type="button" id="animationToggle" class="animation-toggle">Pause animation</button>
+          <p class="install-note">Save the actual Gym Log app after opening it, not this instruction page. If you opened this link inside another app, open it in Safari first.</p>
+          <a id="iosOpenButton" class="button primary" href="/">Open Gym Log</a>
+          <p class="install-note">You can do this later and still use Gym Log now.</p>
+        </section>
 
         <p class="footer">
             No subscription costs.<br>
@@ -275,8 +351,32 @@
             timestamp: new Date().toISOString()
         };
 
-        // Future Supabase analytics integration
-        // will be added here.
+        // Public, write-only RPC. Never send credentials or workout data.
+        function logAcquisitionVisit() {
+            const preview = params.get("preview");
+            if (preview === "1" || preview === "ios") return Promise.resolve();
+            try {
+                return fetch("https://otglhbqbrvibsodoobvf.supabase.co/rest/v1/rpc/log_marketing_visit", {
+                    method: "POST",
+                    headers: {
+                        "apikey": "sb_publishable_VsXFgiq99s3-DPUiodeAxg_K_zeSA8W",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        p_source: trackingData.source,
+                        p_platform: trackingData.platform
+                    }),
+                    keepalive: true
+                }).catch(() => {});
+            } catch (_) { return Promise.resolve(); }
+        }
+        const visitRequest = logAcquisitionVisit();
+        function redirectAfterLogging(destination) {
+            Promise.race([
+                visitRequest,
+                new Promise(resolve => setTimeout(resolve, 500))
+            ]).then(() => window.location.replace(destination));
+        }
 
         // ==========================================
         // WEB APP ATTRIBUTION
@@ -321,8 +421,38 @@
         document.getElementById("androidButton").href =
             androidDestination;
 
-        document.getElementById("iosButton").href =
-            iosDestination;
+        const iosReleased = Boolean(IOS_LIVE && APP_STORE);
+        const iosButton = document.getElementById("iosButton");
+        const iosInstall = document.getElementById("iosInstall");
+        const iosWebURL = new URL(webURL);
+        iosWebURL.searchParams.set("ios_install", "1");
+        document.getElementById("iosOpenButton").href = iosWebURL.toString();
+
+        function showIOSInstall() {
+            document.getElementById("generalOptions").hidden = true;
+            iosInstall.hidden = false;
+            document.querySelector(".container").classList.add("ios-mode");
+        }
+
+        iosButton.href = iosReleased ? iosDestination : iosWebURL.toString();
+        if (!iosReleased) {
+            iosButton.addEventListener("click", event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                showIOSInstall();
+            });
+        }
+
+        const animationToggle = document.getElementById("animationToggle");
+        const installSteps = document.getElementById("installSteps");
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            installSteps.classList.remove("animate-steps");
+            animationToggle.hidden = true;
+        }
+        animationToggle.addEventListener("click", () => {
+            const running = installSteps.classList.toggle("animate-steps");
+            animationToggle.textContent = running ? "Pause animation" : "Play animation";
+        });
 
         document.getElementById("webButton").href =
             webURL.toString();
@@ -331,25 +461,16 @@
         // AUTOMATIC REDIRECTION
         // ==========================================
 
-        // Add ?preview=1 to disable automatic
-        // redirection and display this landing page.
-
-        if (params.get("preview") !== "1") {
-
+        // preview=1: desktop landing; preview=ios: iOS tutorial on any device.
+        if (params.get("preview") === "ios") {
+            showIOSInstall();
+        } else if (params.get("preview") !== "1") {
             if (isAndroid) {
-
-                window.location.replace(
-                    androidDestination
-                );
-
+                redirectAfterLogging(androidDestination);
             } else if (isIOS) {
-
-                window.location.replace(
-                    iosDestination
-                );
-
+                if (iosReleased) redirectAfterLogging(iosDestination);
+                else showIOSInstall();
             }
-
         }
 
     </script>
