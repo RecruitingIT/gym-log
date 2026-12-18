@@ -199,7 +199,7 @@
         .guided .install-step {
             position: absolute;
             left: 50%;
-            top: 65%;
+            top: 63%;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -209,12 +209,13 @@
             padding: 12px 10px;
             transform: translate(-50%, -50%);
             transform-origin: center;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
+            backface-visibility: visible;
+            -webkit-backface-visibility: visible;
             box-shadow: 0 5px 16px #0004;
             will-change: transform, opacity;
         }
         .guided .install-step.is-current { border-color: var(--accent); }
+        .guided .install-step.is-rear { filter: saturate(.35) brightness(.78); }
         .guided .install-step svg { max-width: 100px; max-height: 158px; margin-bottom: 8px; }
         .guided .install-step strong { font-size: 19px; }
         .guided .install-step p { font-size: 15px; line-height: 1.35; max-width: 100%; }
@@ -556,10 +557,10 @@
                 const y = -depth * Math.sin(tilt);
                 const z = depth * Math.cos(tilt);
                 const rotation = angle * 180 / Math.PI;
-                // Show the reverse face of rear cards with readable content
-                // rather than mirrored writing. The flip occurs edge-on.
-                const cardRotation = rotation + (face < 0 ? 180 : 0);
-                scene.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${z}px) rotateX(${tiltDegrees}deg) rotateY(${cardRotation}deg)`;
+                // Only the track is pitched. Each card remains vertically
+                // upright, and the back surface naturally reads in reverse.
+                scene.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${z}px) rotateY(${rotation}deg)`;
+                scene.classList.toggle('is-rear', face < 0);
                 scene.style.opacity = String(face >= 0 ? .68 + .32 * face : .48 + .20 * (face + 1));
                 scene.style.zIndex = String(Math.round(100 * face) + 100);
                 scene.style.pointerEvents = face > 0 ? 'auto' : 'none';
@@ -612,7 +613,7 @@
                 scenes.forEach(scene => {
                     scene.removeAttribute('style');
                     scene.removeAttribute('aria-hidden');
-                    scene.classList.remove('is-current');
+                    scene.classList.remove('is-current', 'is-rear');
                 });
             } else {
                 stageWidth = installSteps.clientWidth;
