@@ -180,32 +180,77 @@
         .install-note { font-size: 14px; color: var(--muted); line-height: 1.4; }
         .animation-toggle { font: inherit; color: var(--text); background: transparent; border: 0; text-decoration: underline; padding: 8px; cursor: pointer; }
         .ios-mode .footer { margin-top: 14px; }
-        .install-steps.guided { grid-template-columns: minmax(0,1fr); max-width: 360px; margin: 12px auto; }
-        .guided .install-step { grid-column: 1; padding: 12px 14px; }
-        .guided .install-step svg { max-width: 207px; margin-bottom: 10px; }
+        .install-steps.guided {
+            position: relative;
+            display: block;
+            height: 318px;
+            max-width: 420px;
+            margin: 10px -12px 12px;
+            perspective: 850px;
+            overflow: hidden;
+            touch-action: pan-y;
+            cursor: grab;
+            user-select: none;
+            -webkit-user-select: none;
+            isolation: isolate;
+        }
+        .install-steps.guided:active { cursor: grabbing; }
+        .install-steps.guided:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+        .guided .install-step {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: min(78%, 302px);
+            height: 306px;
+            padding: 14px 12px;
+            transform: translate(-50%, -50%);
+            transform-origin: center;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            box-shadow: 0 5px 16px #0004;
+            will-change: transform, opacity;
+        }
+        .guided .install-step.is-current { border-color: var(--accent); }
+        .guided .install-step svg { max-width: 118px; max-height: 187px; margin-bottom: 10px; }
         .guided .install-step strong { font-size: 20px; }
-        .guided .install-step p { font-size: 16px; line-height: 1.4; }
-        .guided.is-playing .step-focus { animation: focusPulse 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-        .guided.is-playing .tap-demo { animation: demoTap 1.8s ease-in-out infinite; }
+        .guided .install-step p { font-size: 15px; line-height: 1.35; max-width: 100%; }
+        .guided .actual-shot { min-height: 0; height: 185px; width: 100%; margin-bottom: 10px; }
+        .guided .actual-shot img { max-height: 185px; object-fit: contain; }
+        .guided .shot-wrap { width: min(100%, var(--shot-width)); }
+        .guided .install-step > svg { flex-shrink: 0; }
+        .guided .is-current .step-focus, .guided .is-current .shot-focus { animation: focusPulse 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+        .guided .is-current .tap-demo { animation: demoTap 1.3s ease-in-out infinite; }
         @keyframes focusPulse { 0%,100% { opacity: .7; } 50% { opacity: 1; stroke-width: 3; } }
         @keyframes demoTap { 0%,15% { opacity: 0; transform: translate(10px,10px); } 35% { opacity: 1; transform: translate(0,0); } 65% { opacity: .9; transform: translate(0,0) scale(.9); } 85%,100% { opacity: 0; } }
+        .link-first strong { font-size: 26px !important; }
+        .link-first p { max-width: 245px; }
+        .down-arrows { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 110px; margin-top: 12px; }
+        .down-arrows span { width: 33px; height: 33px; border-right: 5px solid var(--accent); border-bottom: 5px solid var(--accent); border-radius: 3px; transform: rotate(45deg); animation: arrowDown 1.25s ease-in-out infinite; }
+        .down-arrows span:nth-child(2) { animation-delay: .16s; }
+        @keyframes arrowDown { 0%,100% { opacity: .45; transform: translateY(-5px) rotate(45deg); } 50% { opacity: 1; transform: translateY(5px) rotate(45deg); } }
+        .guided:not(.is-playing) :is(.step-focus, .shot-focus, .tap-demo, .down-arrows span) { animation-play-state: paused; }
         .guide-controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px auto; max-width: 360px; }
         .guide-control { font: inherit; min-height: 44px; border-radius: 10px; background: var(--card-dark); color: var(--text); border: 1px solid var(--line); cursor: pointer; }
-        .guide-control:disabled { opacity: .42; cursor: default; }
         .guide-control:focus-visible, .animation-toggle:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
         .guide-progress { color: var(--muted); font-size: 14px; margin: 0; }
         .install-steps:not(.guided) { grid-template-columns: minmax(0,1fr); max-width: 360px; margin: 12px auto; }
         .install-steps:not(.guided) .install-step { padding: 12px; }
-        .install-steps:not(.guided) .install-step svg { max-width: 190px; }
+        .install-steps:not(.guided) .install-step svg { max-width: 140px; }
         .install-steps:not(.guided) .install-step strong { font-size: 19px; }
         .install-steps:not(.guided) .install-step p { font-size: 15px; }
-        .actual-shot { min-height: 220px; display:flex; align-items:center; justify-content:center; margin: 0 auto 10px; }
+        .actual-shot { min-height: 120px; display:flex; align-items:center; justify-content:center; margin: 0 auto 10px; }
         .shot-wrap { width: min(100%, var(--shot-width)); position: relative; }
-        .shot-wrap img { display:block; width:100%; height:auto; border-radius:8px; }
+        .shot-wrap img { display:block; width:100%; height:auto; border-radius:8px; -webkit-user-drag:none; }
         .shot-focus { position:absolute; border:3px solid #FAA944; border-radius:9px; box-shadow:0 0 0 2px #19365d, 0 0 14px #FAA94480; pointer-events:none; }
-        .guided.is-playing .shot-focus { animation: focusPulse 1.8s ease-in-out infinite; }
+        .ios-mode #iosOpenButton { margin: 8px 0 12px; }
+        .install-intro strong { color: var(--accent); }
+        .ios-mode .install-note { font-size: 13px; }
         .ios-mode { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
-        @media (prefers-reduced-motion: reduce) { .guided .step-focus, .guided .tap-demo, .guided .shot-focus { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .guided .step-focus, .guided .tap-demo, .guided .shot-focus, .down-arrows span { animation: none !important; } }
 
     </style>
 </head>
@@ -246,8 +291,13 @@
 
         <section id="iosInstall" hidden aria-labelledby="installTitle">
           <h2 id="installTitle" class="install-title">Add Gym Log to your Home Screen</h2>
-          <p class="install-intro">Watch the five steps below, then open Gym Log in Safari and follow them on your phone.</p>
-          <div id="installSteps" class="install-steps">
+          <p class="install-intro"><strong>First, follow the link below.</strong> The remaining steps must be done on the Gym Log app page in Safari, not this instruction page.</p>
+          <div id="installSteps" class="install-steps" role="region" aria-label="iPhone installation steps" tabindex="0">
+            <div class="install-step link-first">
+              <strong>Follow link below</strong>
+              <p>Open Gym Log in Safari first. Then follow the next five steps to add the app to your Home Screen.</p>
+              <div class="down-arrows" aria-hidden="true"><span></span><span></span></div>
+            </div>
             <div class="install-step">
               <div class="actual-shot"><div class="shot-wrap" style="--shot-width:316px"><img src="data:image/webp;base64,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" width="316" height="48" alt="Safari address bar with the page menu button to the left of gym-log.fit"><span class="shot-focus" aria-hidden="true" style="left:18%;top:14%;width:12%;height:65%"></span></div></div>
               <strong>1. Menu</strong><p>Tap the page menu icon immediately to the left of the website address in Safari.</p>
@@ -271,15 +321,15 @@
               <strong>5. Add</strong><p>Make sure Open as Web App is on, if shown, then tap Add. Look for the Gym Log icon on your Home Screen.</p>
             </div>
           </div>
-          <p class="guide-progress" id="guideProgress" aria-live="off">Step 1 of 5</p>
+          <a id="iosOpenButton" class="button primary" href="/">Open Gym Log</a>
+          <p class="guide-progress" id="guideProgress" aria-live="off">Start here · Swipe to explore</p>
           <div class="guide-controls" id="guideControls">
             <button type="button" id="guidePrev" class="guide-control">Previous</button>
             <button type="button" id="guidePlay" class="guide-control">Pause</button>
             <button type="button" id="guideNext" class="guide-control">Next</button>
           </div>
-          <button type="button" id="animationToggle" class="animation-toggle">Show all five steps</button>
-          <p class="install-note">Important: tap Open Gym Log below before adding it to your Home Screen. Do not save this instruction page. If you are using an in-app browser, open Gym Log in Safari first.</p>
-          <a id="iosOpenButton" class="button primary" href="/">Open Gym Log</a>
+          <button type="button" id="animationToggle" class="animation-toggle">Show all steps</button>
+          <p class="install-note">If you are using an in-app browser, open Gym Log in Safari before installing.</p>
           <p class="install-note">You can do this later and still use Gym Log now. If your Safari layout is different, find the Share icon directly in the toolbar. You may already see Add to Home Screen without tapping View More.</p>
         </section>
 
@@ -464,46 +514,173 @@
         const guideNext = document.getElementById("guideNext");
         const guidePlay = document.getElementById("guidePlay");
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // The wheel rotates continuously, slowing near each face and
+        // accelerating through the spaces between faces.
+        const count = scenes.length;
+        const wrap = value => ((value % count) + count) % count;
+        let phase = 0;
         let currentStep = 0;
         let showAll = reducedMotion;
         let playing = !reducedMotion;
-        let guideTimer;
-        function renderGuide() {
-            clearTimeout(guideTimer);
-            installSteps.classList.toggle("guided", !showAll);
-            installSteps.classList.toggle("is-playing", playing && !showAll);
-            scenes.forEach((scene, i) => { scene.hidden = !showAll && i !== currentStep; });
-            guideControls.hidden = showAll;
-            guideProgress.hidden = showAll;
-            guideProgress.textContent = "Step " + (currentStep + 1) + " of " + scenes.length;
-            guideProgress.setAttribute("aria-live", playing ? "off" : "polite");
-            guidePrev.disabled = currentStep === 0;
-            guideNext.disabled = currentStep === scenes.length - 1;
-            guidePlay.textContent = playing ? "Pause" : "Play";
-            animationToggle.textContent = showAll ? "Watch the animation" : "Show all five steps";
-            if (playing && !showAll && !iosInstall.hidden) {
-                guideTimer = setTimeout(() => {
-                    currentStep = (currentStep + 1) % scenes.length;
-                    renderGuide();
-                }, 5000);
+        let raf = 0;
+        let lastFrame = 0;
+        let resumeAt = 0;
+        let settle = null;
+        let drag = null;
+        let wheelTimeout;
+        let wheelActive = false;
+        let stageWidth = 0;
+        function updateWheel() {
+            const radius = stageWidth * .68;
+            const active = wrap(Math.round(phase));
+            scenes.forEach((scene, i) => {
+                const offset = wrap(i - phase + count / 2) - count / 2;
+                const angle = offset * 2 * Math.PI / count;
+                const face = Math.cos(angle);
+                const x = Math.sin(angle) * radius;
+                const z = (face - 1) * radius;
+                const rotation = angle * 180 / Math.PI;
+                const visible = face > .12;
+                scene.style.transform = `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${rotation}deg)`;
+                scene.style.opacity = visible ? String(.5 + .5 * face) : '0';
+                scene.style.zIndex = String(Math.round(100 * face) + 100);
+                scene.style.pointerEvents = visible ? 'auto' : 'none';
+                scene.classList.toggle('is-current', i === active);
+                scene.setAttribute('aria-hidden', String(i !== active));
+            });
+            if (currentStep !== active || !guideProgress.dataset.initialized) {
+                currentStep = active;
+                guideProgress.dataset.initialized = '1';
+                guideProgress.textContent = active === 0 ? 'Start here · Swipe to explore' : 'Step ' + active + ' of ' + (count - 1) + ' · Swipe to explore';
             }
         }
-        function moveGuide(direction) {
-            playing = false;
-            currentStep = Math.max(0, Math.min(scenes.length - 1, currentStep + direction));
-            renderGuide();
+        function frame(now) {
+            raf = 0;
+            if (showAll || iosInstall.hidden) return;
+            const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
+            lastFrame = now;
+            if (settle) {
+                const t = Math.min(1, (now - settle.start) / 300);
+                const ease = 1 - Math.pow(1 - t, 3);
+                phase = settle.from + (settle.to - settle.from) * ease;
+                if (t === 1) { phase = wrap(settle.to); settle = null; }
+            } else if (playing && !drag && !wheelActive && now >= resumeAt) {
+                const between = Math.sin(Math.PI * phase);
+                const speed = .16 + 1.65 * Math.pow(between, 4);
+                phase = wrap(phase + dt * speed);
+            }
+            updateWheel();
+            if (playing || settle) raf = requestAnimationFrame(frame);
         }
-        guidePrev.addEventListener("click", () => moveGuide(-1));
-        guideNext.addEventListener("click", () => moveGuide(1));
-        guidePlay.addEventListener("click", () => {
+        function startFrame() {
+            if (!raf && !showAll && !iosInstall.hidden) {
+                lastFrame = 0;
+                raf = requestAnimationFrame(frame);
+            }
+        }
+        function renderGuide() {
+            cancelAnimationFrame(raf);
+            raf = 0;
+            installSteps.classList.toggle('guided', !showAll);
+            installSteps.classList.toggle('is-playing', playing && !showAll);
+            installSteps.tabIndex = showAll ? -1 : 0;
+            guideControls.hidden = showAll;
+            guideProgress.hidden = showAll;
+            guideProgress.setAttribute('aria-live', playing ? 'off' : 'polite');
+            guidePlay.textContent = playing ? 'Pause' : 'Play';
+            guidePlay.setAttribute('aria-label', playing ? 'Pause walkthrough' : 'Play walkthrough');
+            animationToggle.textContent = showAll ? 'Watch the animation' : 'Show all steps';
+            if (showAll) {
+                scenes.forEach(scene => {
+                    scene.removeAttribute('style');
+                    scene.removeAttribute('aria-hidden');
+                    scene.classList.remove('is-current');
+                });
+            } else {
+                stageWidth = installSteps.clientWidth;
+                updateWheel();
+                if (playing || settle) startFrame();
+            }
+        }
+        function snapTo(target) {
+            resumeAt = performance.now() + 2200;
+            if (reducedMotion) { phase = wrap(target); settle = null; updateWheel(); }
+            else { settle = { from: phase, to: target, start: performance.now() }; startFrame(); }
+        }
+        function moveGuide(direction) {
+            const base = settle ? settle.to : Math.round(phase);
+            snapTo(base + direction);
+        }
+        guidePrev.addEventListener('click', () => moveGuide(-1));
+        guideNext.addEventListener('click', () => moveGuide(1));
+        guidePlay.addEventListener('click', () => {
             playing = !playing;
+            if (!playing) snapTo(Math.round(phase));
+            else resumeAt = 0;
             renderGuide();
         });
-        animationToggle.addEventListener("click", () => {
+        animationToggle.addEventListener('click', () => {
             showAll = !showAll;
             playing = !showAll && !reducedMotion;
-            currentStep = 0;
+            phase = 0;
+            settle = null;
+            resumeAt = 0;
             renderGuide();
+        });
+        installSteps.addEventListener('keydown', event => {
+            if (showAll || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            moveGuide(event.key === 'ArrowRight' ? 1 : -1);
+        });
+        installSteps.addEventListener('pointerdown', event => {
+            if (showAll || !event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+            settle = null;
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, phase, moved: false };
+        });
+        installSteps.addEventListener('pointermove', event => {
+            if (!drag || event.pointerId !== drag.id) return;
+            const dx = event.clientX - drag.x;
+            const dy = event.clientY - drag.y;
+            if (!drag.moved && (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy))) return;
+            if (!drag.moved) {
+                drag.moved = true;
+                installSteps.setPointerCapture(event.pointerId);
+            }
+            phase = drag.phase - dx / Math.max(110, stageWidth * .55);
+            updateWheel();
+        });
+        function endDrag(event) {
+            if (!drag || event.pointerId !== drag.id) return;
+            const dx = event.clientX - drag.x;
+            const moved = drag.moved;
+            const start = drag.phase;
+            drag = null;
+            if (moved) {
+                let target = Math.round(phase);
+                if (event.type === 'pointerup' && Math.abs(dx) > 35 && target === Math.round(start)) target += dx < 0 ? 1 : -1;
+                snapTo(target);
+            }
+        }
+        installSteps.addEventListener('pointerup', endDrag);
+        installSteps.addEventListener('pointercancel', endDrag);
+        installSteps.addEventListener('pointerleave', event => { if (drag && !drag.moved) endDrag(event); });
+        installSteps.addEventListener('wheel', event => {
+            if (showAll || event.ctrlKey) return;
+            const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+            if (!delta) return;
+            event.preventDefault();
+            settle = null;
+            wheelActive = true;
+            clearTimeout(wheelTimeout);
+            const units = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stageWidth : 1;
+            phase += Math.max(-.8, Math.min(.8, delta * units / 180));
+            updateWheel();
+            wheelTimeout = setTimeout(() => { wheelActive = false; snapTo(Math.round(phase)); }, 140);
+        }, { passive: false });
+        window.addEventListener('resize', () => {
+            if (showAll || iosInstall.hidden) return;
+            stageWidth = installSteps.clientWidth;
+            updateWheel();
         });
         renderGuide();
 

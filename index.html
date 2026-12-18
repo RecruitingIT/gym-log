@@ -1308,10 +1308,15 @@ body.gym-ad-visible .rest-controls:not(.rest-top){bottom:calc(12px + var(--gym-a
 #gym-rest-ad .rest-ad-close{width:44px;height:44px;border:0;background:transparent;color:#172b40;font-size:23px;cursor:pointer}
 #gym-rest-ad a{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px 8px;text-decoration:none}
 #gym-rest-ad img{display:block;width:100%;height:100%;object-fit:contain}
-.ios-install-reminder{width:100%;max-width:420px;margin:16px auto 0;padding:12px;text-align:center;line-height:1.35}
-.ios-install-reminder-title{color:var(--acc);font-size:18px;margin-bottom:6px}
-.ios-install-reminder-copy{color:var(--txt);font-size:14px}
-.ios-install-reminder-dismiss{margin-top:9px;font-size:14px;padding:6px 15px}
+/* Keep the temporary iPhone install hint compact and reserve space in the home layout. */
+#app>.homewrap:has(>.ios-install-reminder){--home-width:min(76vw,360px,max(0px,calc((100dvh - 212px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .54)))}
+#app>.homewrap:has(>.ios-install-reminder) .home-title{flex:none;margin-bottom:max(18px,calc(var(--home-unit)*9));transform:none}
+#app>.homewrap:has(>.ios-install-reminder) .home-grid{flex:none}
+.ios-install-reminder{display:flex;align-items:center;gap:8px;flex:none;width:min(100%,var(--home-width));margin:14px auto 0;padding:8px 9px;text-align:center;line-height:1.3}
+.ios-install-reminder-link{flex:1;color:var(--acc);font-size:calc(14px + var(--text-increase,0px));text-underline-offset:3px;text-decoration:underline;min-width:0}
+.ios-install-reminder-link:focus-visible,.ios-install-reminder-dismiss:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ios-install-reminder-dismiss{flex:none;display:grid;place-items:center;padding:0;min-width:34px;min-height:38px;border:0;border-radius:8px;color:var(--txt);background:none;font-size:25px;line-height:1;cursor:pointer}
+@media(max-height:580px){html:has(#app>.homewrap>.ios-install-reminder),body:has(#app>.homewrap>.ios-install-reminder){height:auto;overflow-y:auto}#app:has(>.homewrap>.ios-install-reminder){height:auto;min-height:100dvh;overflow:visible}#app>.homewrap:has(>.ios-install-reminder){--home-width:min(72vw,280px);min-height:0;padding-top:14px}}
 body.gs-running #app .ios-install-reminder{visibility:hidden}
 </style>
 </head>
@@ -5525,9 +5530,12 @@ function iosInstallReminder(){
   try{if(localStorage.getItem('gym-ios-install-dismissed')==='1')return null;}catch(_){}
   if(iosInstallReminderDismissed)return null;
   var card=h('aside',{class:'card ios-install-reminder','aria-label':'Install Gym Log on your Home Screen'});
-  card.appendChild(h('div',{class:'ios-install-reminder-title',text:'Add Gym Log to your Home Screen'}));
-  card.appendChild(h('div',{class:'ios-install-reminder-copy',text:'In Safari, tap the menu button (•••) on the address bar, then Share, View More, Add to Home Screen and Add. Keep Open as Web App enabled if shown. On older Safari layouts, Share may be visible directly and View More may not be needed.'}));
-  card.appendChild(h('button',{class:'btn ios-install-reminder-dismiss',type:'button',text:'Dismiss',onclick:function(){
+  var guideURL=new URL('/get.html',window.location.origin);
+  guideURL.searchParams.set('preview','ios');
+  var acquisitionSource=new URLSearchParams(window.location.search).get('src');
+  if(acquisitionSource)guideURL.searchParams.set('src',acquisitionSource);
+  card.appendChild(h('a',{class:'ios-install-reminder-link',href:guideURL.toString(),text:'Go back for instruction on how to create a webapp icon on your homescreen.'}));
+  card.appendChild(h('button',{class:'ios-install-reminder-dismiss',type:'button','aria-label':'Dismiss installation reminder',text:'×',onclick:function(){
     iosInstallReminderDismissed=true;
     try{localStorage.setItem('gym-ios-install-dismissed','1');}catch(_){}
     card.remove();
