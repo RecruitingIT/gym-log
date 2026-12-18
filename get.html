@@ -183,7 +183,7 @@
         .install-steps.guided {
             position: relative;
             display: block;
-            height: 318px;
+            height: 380px;
             max-width: 420px;
             margin: 10px -12px 12px;
             perspective: 850px;
@@ -199,14 +199,14 @@
         .guided .install-step {
             position: absolute;
             left: 50%;
-            top: 50%;
+            top: 65%;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            width: min(78%, 302px);
-            height: 306px;
-            padding: 14px 12px;
+            width: min(66%, 260px);
+            height: 266px;
+            padding: 12px 10px;
             transform: translate(-50%, -50%);
             transform-origin: center;
             backface-visibility: hidden;
@@ -215,20 +215,21 @@
             will-change: transform, opacity;
         }
         .guided .install-step.is-current { border-color: var(--accent); }
-        .guided .install-step svg { max-width: 118px; max-height: 187px; margin-bottom: 10px; }
-        .guided .install-step strong { font-size: 20px; }
+        .guided .install-step svg { max-width: 100px; max-height: 158px; margin-bottom: 8px; }
+        .guided .install-step strong { font-size: 19px; }
         .guided .install-step p { font-size: 15px; line-height: 1.35; max-width: 100%; }
-        .guided .actual-shot { min-height: 0; height: 185px; width: 100%; margin-bottom: 10px; }
-        .guided .actual-shot img { max-height: 185px; object-fit: contain; }
+        .guided .actual-shot { min-height: 0; height: 152px; width: 100%; margin-bottom: 8px; }
+        .guided .actual-shot img { max-height: 152px; object-fit: contain; }
         .guided .shot-wrap { width: min(100%, var(--shot-width)); }
         .guided .install-step > svg { flex-shrink: 0; }
+        .guided .install-step:last-child svg { max-width: 82px; max-height: 130px; }
         .guided .is-current .step-focus, .guided .is-current .shot-focus { animation: focusPulse 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
         .guided .is-current .tap-demo { animation: demoTap 1.3s ease-in-out infinite; }
         @keyframes focusPulse { 0%,100% { opacity: .7; } 50% { opacity: 1; stroke-width: 3; } }
         @keyframes demoTap { 0%,15% { opacity: 0; transform: translate(10px,10px); } 35% { opacity: 1; transform: translate(0,0); } 65% { opacity: .9; transform: translate(0,0) scale(.9); } 85%,100% { opacity: 0; } }
-        .link-first strong { font-size: 26px !important; }
+        .link-first strong { font-size: 24px !important; }
         .link-first p { max-width: 245px; }
-        .down-arrows { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 110px; margin-top: 12px; }
+        .down-arrows { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 82px; margin-top: 10px; }
         .down-arrows span { width: 33px; height: 33px; border-right: 5px solid var(--accent); border-bottom: 5px solid var(--accent); border-radius: 3px; transform: rotate(45deg); animation: arrowDown 1.25s ease-in-out infinite; }
         .down-arrows span:nth-child(2) { animation-delay: .16s; }
         @keyframes arrowDown { 0%,100% { opacity: .45; transform: translateY(-5px) rotate(45deg); } 50% { opacity: 1; transform: translateY(5px) rotate(45deg); } }
@@ -246,6 +247,15 @@
         .shot-wrap { width: min(100%, var(--shot-width)); position: relative; }
         .shot-wrap img { display:block; width:100%; height:auto; border-radius:8px; -webkit-user-drag:none; }
         .shot-focus { position:absolute; border:3px solid #FAA944; border-radius:9px; box-shadow:0 0 0 2px #19365d, 0 0 14px #FAA94480; pointer-events:none; }
+        @media (max-width: 360px) {
+            .install-steps.guided { height: 354px; }
+            .guided .install-step { height: 254px; padding: 10px 8px; }
+            .guided .install-step p { font-size: 14px; }
+            .guided .install-step svg { max-width: 85px; max-height: 134px; }
+            .guided .install-step:last-child svg { max-width: 72px; max-height: 114px; }
+            .guided .actual-shot { height: 140px; }
+            .guided .actual-shot img { max-height: 140px; }
+        }
         .ios-mode #iosOpenButton { margin: 8px 0 12px; }
         .install-intro strong { color: var(--accent); }
         .ios-mode .install-note { font-size: 13px; }
@@ -531,20 +541,28 @@
         let wheelActive = false;
         let stageWidth = 0;
         function updateWheel() {
-            const radius = stageWidth * .68;
+            const radius = stageWidth * .72;
+            // Pitch the circular track forward: the far half rises behind the
+            // front card, giving the wheel visible depth even at rest.
+            const tiltDegrees = -24;
+            const tilt = tiltDegrees * Math.PI / 180;
             const active = wrap(Math.round(phase));
             scenes.forEach((scene, i) => {
                 const offset = wrap(i - phase + count / 2) - count / 2;
                 const angle = offset * 2 * Math.PI / count;
                 const face = Math.cos(angle);
                 const x = Math.sin(angle) * radius;
-                const z = (face - 1) * radius;
+                const depth = (face - 1) * radius;
+                const y = -depth * Math.sin(tilt);
+                const z = depth * Math.cos(tilt);
                 const rotation = angle * 180 / Math.PI;
-                const visible = face > .12;
-                scene.style.transform = `translate(-50%, -50%) translate3d(${x}px, 0, ${z}px) rotateY(${rotation}deg)`;
-                scene.style.opacity = visible ? String(.5 + .5 * face) : '0';
+                // Show the reverse face of rear cards with readable content
+                // rather than mirrored writing. The flip occurs edge-on.
+                const cardRotation = rotation + (face < 0 ? 180 : 0);
+                scene.style.transform = `translate(-50%, -50%) translate3d(${x}px, ${y}px, ${z}px) rotateX(${tiltDegrees}deg) rotateY(${cardRotation}deg)`;
+                scene.style.opacity = String(face >= 0 ? .68 + .32 * face : .48 + .20 * (face + 1));
                 scene.style.zIndex = String(Math.round(100 * face) + 100);
-                scene.style.pointerEvents = visible ? 'auto' : 'none';
+                scene.style.pointerEvents = face > 0 ? 'auto' : 'none';
                 scene.classList.toggle('is-current', i === active);
                 scene.setAttribute('aria-hidden', String(i !== active));
             });
