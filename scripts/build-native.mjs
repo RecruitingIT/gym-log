@@ -10,7 +10,15 @@ const html = await readFile(resolve(out,'index.html'),'utf8');
 // Native builds use bundled assets, not the PWA service worker.
 const patched = html.replaceAll("'serviceWorker' in navigator","false");
 if (patched === html) throw new Error('Expected PWA service worker checks not found; review native build.');
-await writeFile(resolve(out,'index.html'),patched);
+// Store-listing screenshot-only build: never load either affiliate ad placement.
+const bannerNeedle = "var showAd=ready&&tab!=='home'&&!document.body.classList.contains('rest-timer-visible');";
+const restNeedle = "function showRestAd(){\n  hideRestAd();";
+if (!patched.includes(bannerNeedle) || !patched.includes(restNeedle)) throw new Error('Ad placement anchors missing');
+const screenshotHtml = patched
+  .replace(bannerNeedle, "var showAd=false;")
+  .replace(restNeedle, "function showRestAd(){\n  hideRestAd();\n  return;");
+// Banner stays hidden and its body class is never applied, so no ad space remains.
+await writeFile(resolve(out,'index.html'),screenshotHtml);
 console.log('Native web bundle ready.');
 
 const android = resolve('android/app/src/main');
