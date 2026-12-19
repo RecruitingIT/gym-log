@@ -1848,6 +1848,15 @@ function dataOf(d){return typeof d.data==='function'?d.data():d.data;}
 /* ---------- cloud sync (Supabase) ---------- */
 var SB_URL='https://otglhbqbrvibsodoobvf.supabase.co', SB_KEY='sb_publishable_VsXFgiq99s3-DPUiodeAxg_K_zeSA8W';
 var sb=null, cloud={user:null,state:'',step:'email',email:'',msg:''};
+// Record only deliberate navigation for signed-in users; no route or history is stored.
+function recordNavigationActivity(){
+  if(!ready||!sb||!cloud.user||cloud.user.is_anonymous||deletingAccount||needsPin()||document.hidden)return;
+  try{sb.rpc('gl_record_activity').then(function(r){if(r.error)console.warn('Gym Log activity timestamp unavailable');},function(){});}catch(e){}
+}
+function navigateForActivity(next){
+  if(tab===next)return;
+  tab=next;recordNavigationActivity();
+}
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
 function localDoc(id){if(id==='appearance')return webAppearance;if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
@@ -3092,7 +3101,7 @@ function submitSessionButton(root,ses,key,day){
       render();window.scrollTo(0,0);
       if(!day){
         var savedOverlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Workout Saved'});
-        function showTodaysMuscles(){savedOverlay.remove();muscleMode='day';muscleDateKey=todayKey();muscleUnworked=false;tab='muscle';render();window.scrollTo(0,0);}
+        function showTodaysMuscles(){savedOverlay.remove();muscleMode='day';muscleDateKey=todayKey();muscleUnworked=false;navigateForActivity('muscle');render();window.scrollTo(0,0);}
         savedOverlay.appendChild(h('div',{class:'card'},[
           h('h3',{text:'Workout Saved.'}),
           h('p',{text:"Let's see what you hit today"}),
@@ -3849,7 +3858,7 @@ function viewTrainingPlan(){
     if(document.querySelector('.training-build-loading'))return;
     var signature=JSON.stringify([d.days.slice().sort(),d.startDay||null,d.duration||null,d.cardioMinutes||null,d.kind,d.kind==='preset'?d.preset:d.focus.slice().sort(),d.activeRecovery]);
     function reveal(){
-      tab='trainingPreview';render();window.scrollTo(0,0);
+      navigateForActivity('trainingPreview');render();window.scrollTo(0,0);
       var page=document.querySelector('.training-plan-preview-page');
       if(page&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)page.animate([{opacity:0,transform:'translateY(18px) scale(.985)'},{opacity:1,transform:'translateY(0) scale(1)'}],{duration:420,easing:'cubic-bezier(.2,.75,.25,1)'});
     }
@@ -4021,7 +4030,7 @@ function loadWeek(){
     return DAYS.map(function(day){return FULL[day]+' · '+(item.plan[day]?.title||'Rest day');});
   },function(item){
     savedPlanDialog('Load '+item.name+'?',function(confirm,done){
-      confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Load',onclick:function(){applyWeek(item.plan);done();tab='plan';planDay=todayDay();render();}})]));
+      confirm.appendChild(h('div',{class:'row'},[h('button',{class:'btn',text:'Cancel',onclick:done}),h('button',{class:'btn pri',text:'Load',onclick:function(){applyWeek(item.plan);done();navigateForActivity('plan');planDay=todayDay();render();}})]));
     });
   },'No saved weeks yet.');
 }
@@ -4418,7 +4427,7 @@ function viewTrainingPreview(){
     var yes=h('button',{class:'btn pri',text:'Confirm',onclick:function(){
       applyWeek(plan);trainingPreviewState=null;
       // Keep all recorded sessions, including today's logged sets.
-      overlay.remove();planDay=todayDay();selDay=todayDay();tab='plan';render();window.scrollTo(0,0);
+      overlay.remove();planDay=todayDay();selDay=todayDay();navigateForActivity('plan');render();window.scrollTo(0,0);
     }});
     overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Implement this training plan?'}),h('div',{class:'note',text:'Any existing schedule will be lost.'}),h('div',{class:'row'},[yes,no])]));
     document.body.appendChild(overlay);no.focus();
@@ -5035,8 +5044,8 @@ function viewPlan(){
   var modeLabel=h('span',{text:''});
   var buildPulseTimer=0;
   var modeSwitch=h('button',{class:'schedule-mode-switch',role:'switch','aria-label':'Automatic schedule',onclick:function(){S.settings.scheduleAuto=!S.settings.scheduleAuto;saveSettings();applyMode();modeSwitch.classList.remove('rebound-on','rebound-off');void modeSwitch.offsetWidth;modeSwitch.classList.add(S.settings.scheduleAuto?'rebound-on':'rebound-off');clearTimeout(buildPulseTimer);build.classList.remove('schedule-build-pulse');if(S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){buildPulseTimer=setTimeout(function(){if(build.isConnected&&S.settings.scheduleAuto&&!build.hidden){build.classList.add('schedule-build-pulse');}},600);}}},[modeLabel]);
-  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingBuiltSignature=null;trainingPreviewState=null;trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};tab='training';render();window.scrollTo(0,0);}});
-  var weekly=h('button',{class:'training-action',text:'WEEKLY PREVIEW',onclick:function(){tab='manualPreview';render();window.scrollTo(0,0);}});
+  var build=h('button',{class:'training-action',text:'BUILD TRAINING PLAN',onclick:function(){trainingBuiltSignature=null;trainingPreviewState=null;trainingDraft={mode:'custom',days:DAYS.slice(0,5),kind:'preset',preset:'full',focus:['Back','Arms'],activeRecovery:true};navigateForActivity('training');render();window.scrollTo(0,0);}});
+  var weekly=h('button',{class:'training-action',text:'WEEKLY PREVIEW',onclick:function(){navigateForActivity('manualPreview');render();window.scrollTo(0,0);}});
   actions.appendChild(modeSwitch);actions.appendChild(build);actions.appendChild(weekly);root.appendChild(actions);
   function applyMode(){var intact=intactPlan();if(intact&&S.settings.scheduleAuto){S.settings.scheduleAuto=false;saveSettings();}var auto=!intact&&!!S.settings.scheduleAuto;modeSwitch.hidden=intact;actions.classList.toggle('intact',intact);modeSwitch.classList.toggle('on',auto);modeSwitch.setAttribute('aria-checked',String(auto));modeLabel.textContent=auto?'AUTO SCHEDULE':'MANUAL SCHEDULE';build.textContent=intact?'BUILD A DIFFERENT PLAN':'BUILD TRAINING PLAN';build.hidden=!auto&&!intact;weekly.hidden=auto||intact;var homeLink=app.querySelector('.schedule-nav-row .back');if(homeLink)homeLink.classList.toggle('schedule-auto-home',auto);var workoutLink=app.querySelector('.schedule-workout-link');if(workoutLink){var todayPlan=planFor(todayDay());scheduleWorkoutUnavailable(workoutLink,auto||(!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0)));}Array.from(root.children).forEach(function(el){if(el===actions)return;el.inert=auto;el.classList.toggle('schedule-mode-disabled',auto);});}
   root.addEventListener('change',applyMode);applyMode();
@@ -5224,7 +5233,7 @@ function viewHistory(){
 function viewPerformance(){
   var root=h('div',{},[h('h1',{text:'Performance'})]), stack=h('div',{class:'stack performance-menu'});
   [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Achievements','achievements','🏆']].forEach(function(item){
-    stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;tab=item[1];render();window.scrollTo(0,0);}},[h('span',{class:'aic','aria-hidden':'true',text:item[2]}),h('span',{class:'alb',text:item[0]})]));
+    stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;navigateForActivity(item[1]);render();window.scrollTo(0,0);}},[h('span',{class:'aic','aria-hidden':'true',text:item[2]}),h('span',{class:'alb',text:item[0]})]));
   });
   root.appendChild(stack);return root;
 }
@@ -5308,14 +5317,14 @@ function streakCard(compact){
     h('strong',{},[h('span',{class:'workout-streak-flame','aria-hidden':'true'}),' '+title]),
     h('span',{text:progress})
   ];
-  if(compact)return h('button',{type:'button',class:'btn workout-streak home-workout-streak',onclick:function(){tab='achievements';render();window.scrollTo(0,0);}},children);
+  if(compact)return h('button',{type:'button',class:'btn workout-streak home-workout-streak',onclick:function(){navigateForActivity('achievements');render();window.scrollTo(0,0);}},children);
   children.push(h('span',{text:'Longest streak · '+streak.longest+' '+unit+(streak.longest===1?'':'s')}));
   if(!monthly)children.push(h('span',{text:streak.protection?'Missed-week protection available':'Earn missed-week protection after 12 successful weeks'}));
   children.push(h('button',{type:'button',class:'btn',text:'Change training frequency',onclick:openStreakSettings}));
   return h('div',{class:'card workout-streak'},children);
 }
 function openStreakSettings(){
-  tab='settings';setTab='account';render();
+  navigateForActivity('settings');setTab='account';render();
   document.getElementById('streak-frequency')?.focus();
 }
 function streakFrequencySettings(){
@@ -5549,7 +5558,7 @@ function viewHome(){
   ]));
   var B=[['📅',['Schedule'],'plan','c1'],['📝',['Workout'],'log','c3'],['📈',['Performance'],'performance','c2'],['💪',['Gains'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
-  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;tab=b[2];render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[(b[2]==='log'?dumbbellIcon():h('div',{class:'aic',text:b[0]})),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
+  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3],onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[(b[2]==='log'?dumbbellIcon():h('div',{class:'aic',text:b[0]})),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
   var installReminder=iosInstallReminder();
   if(installReminder)wrap.appendChild(installReminder);
@@ -5925,7 +5934,7 @@ function viewSettings(){
   root.appendChild(h('h1',{text:'Settings'}));
   if(!['account','train','appearance','data'].includes(setTab))setTab='account';
   root.classList.add('settings-'+setTab);
-  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','App']],setTab,function(v){setTab=v;render();window.scrollTo(0,0);},true));
+  root.appendChild(seg([['account',cloud.user?'Account':'Sign in'],['train','Training'],['appearance','Appearance'],['data','App']],setTab,function(v){if(setTab!==v){setTab=v;recordNavigationActivity();}render();window.scrollTo(0,0);},true));
   var card=h('div',{class:'card',style:'margin-top:14px'});
   if(setTab==='account'){
     if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);
@@ -5984,7 +5993,7 @@ function viewSettings(){
       var tile=h('div',{class:'card data-tile',style:'margin-top:14px'});
       tile.appendChild(h('div',{class:'note',text:summary}));
       tile.appendChild(h('div',{class:'row data-tile-actions'},[
-        h('button',{class:'btn pri',type:'button',text:label,onclick:function(){if(dest==='login'){loginOrigin='settings';setTab='data';}tab=dest;render();window.scrollTo(0,0);}})
+        h('button',{class:'btn pri',type:'button',text:label,onclick:function(){if(dest==='login'){loginOrigin='settings';setTab='data';}navigateForActivity(dest);render();window.scrollTo(0,0);}})
       ]));
       root.appendChild(tile);
     }
@@ -6035,10 +6044,10 @@ function viewSettings(){
     ]));
   }
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);
-  if(setTab==='data'){var feedbackTile=h('div',{class:'card data-tile',style:'margin-top:14px'});feedbackTile.append(h('div',{class:'note',text:'Rate Gym Log and tell us what you think.'}),h('div',{class:'row data-tile-actions'},[h('button',{class:'btn pri',type:'button',text:'Feedback',onclick:function(){tab='feedback';render();window.scrollTo(0,0);}})]));root.appendChild(feedbackTile);}
+  if(setTab==='data'){var feedbackTile=h('div',{class:'card data-tile',style:'margin-top:14px'});feedbackTile.append(h('div',{class:'note',text:'Rate Gym Log and tell us what you think.'}),h('div',{class:'row data-tile-actions'},[h('button',{class:'btn pri',type:'button',text:'Feedback',onclick:function(){navigateForActivity('feedback');render();window.scrollTo(0,0);}})]));root.appendChild(feedbackTile);}
   if(seasonal)root.appendChild(seasonal);
   if(setTab==='train'){
-    [['Edit exercise list','exerciseLibrary'],['Saved workouts','savedPlans']].forEach(function(item){var tile=h('div',{class:'card',style:'margin-top:14px'});tile.appendChild(h('button',{class:'btn pri',text:item[0],onclick:function(){tab=item[1];render();window.scrollTo(0,0);}}));root.appendChild(tile);});
+    [['Edit exercise list','exerciseLibrary'],['Saved workouts','savedPlans']].forEach(function(item){var tile=h('div',{class:'card',style:'margin-top:14px'});tile.appendChild(h('button',{class:'btn pri',text:item[0],onclick:function(){navigateForActivity(item[1]);render();window.scrollTo(0,0);}}));root.appendChild(tile);});
   }
   return root;
 }
@@ -6152,7 +6161,7 @@ function showScheduleWorkoutTip(button){
 function attachScheduleWorkoutTip(action,button){
   action.classList.add('schedule-workout-anchor');
   button.setAttribute('aria-controls','schedule-workout-tip');button.setAttribute('aria-expanded','false');
-  var link=h('a',{href:'#workout',text:'WORKOUT',onclick:function(e){e.preventDefault();closeScheduleWorkoutTip();scheduleEditDay=null;scheduleAddOpen=false;tab='log';render();window.scrollTo(0,0);}});
+  var link=h('a',{href:'#workout',text:'WORKOUT',onclick:function(e){e.preventDefault();closeScheduleWorkoutTip();scheduleEditDay=null;scheduleAddOpen=false;navigateForActivity('log');render();window.scrollTo(0,0);}});
   var copy=h('div',{class:'schedule-workout-tip-copy'},[h('span',{class:'schedule-workout-tip-message'}),link,'.']);
   var tip=h('div',{id:'schedule-workout-tip',class:'schedule-workout-tip',role:'region','aria-label':'About today’s workout','aria-hidden':'true'},[h('div',{class:'schedule-workout-tip-clip'},[copy])]);tip.inert=true;action.appendChild(tip);
 }
@@ -6227,14 +6236,14 @@ function render(){
   syncGymBanner();
   if(!ready){app.appendChild(h('div',{class:'sub',text:'Loading…'}));}
   else{
-    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){tab=backTab();if(tab==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';render();window.scrollTo(0,0);}}));
-    if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();tab='plan';render();window.scrollTo(0,0);}}));
-    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(e){if(e.currentTarget.getAttribute('aria-disabled')==='true'){showScheduleWorkoutTip(e.currentTarget);return;}scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();tab='today';render();window.scrollTo(0,0);}});scheduleWorkoutUnavailable(workoutLink,!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));nav.appendChild(workoutLink);}
+    if(tab!=='home')app.appendChild(h('button',{class:'back',text:tab==='login'?(loginOrigin==='home'?'Home':'Settings'):(tab==='exerciseLibrary'||tab==='feedback')?'Settings':['hist','weightsProgression','achievements'].includes(tab)?'Back':tab==='manualPreview'?'Back':tab==='trainingPreview'?'Back':tab==='training'?'Back':(tab==='login'||tab==='backup'||tab==='savedPlans')?'Settings':'Home',onclick:function(){navigateForActivity(backTab());if(tab==='settings'&&!['account','train','appearance','data'].includes(setTab))setTab='account';render();window.scrollTo(0,0);}}));
+    if(tab==='today')app.querySelector('.back').replaceWith(h('button',{class:'back',style:'white-space:nowrap',text:'Schedule',onclick:function(){selDay=todayDay();navigateForActivity('plan');render();window.scrollTo(0,0);}}));
+    if(tab==='plan'){var homeButton=app.querySelector('.back'),nav=h('div',{class:'schedule-nav-row'});homeButton.replaceWith(nav);nav.appendChild(homeButton);var todayPlan=planFor(todayDay()),workoutLink=h('button',{class:'btn pri schedule-workout-link',text:"TODAY'S WORKOUT",onclick:function(e){if(e.currentTarget.getAttribute('aria-disabled')==='true'){showScheduleWorkoutTip(e.currentTarget);return;}scheduleEditDay=null;scheduleAddOpen=false;selDay=todayDay();navigateForActivity('today');render();window.scrollTo(0,0);}});scheduleWorkoutUnavailable(workoutLink,!(todayPlan.ex||[]).length&&!(todayPlan.cardioMinutes>0));nav.appendChild(workoutLink);}
     if(tab==='home'){
       app.appendChild(h('div',{class:'home-account'},[
         cloud.user?h('span',{class:'home-login-status'+(homeLoginGlow?' home-login-glow':''),text:'Logged In'}):h('button',{class:'btn',type:'button',text:'Log in',
           'aria-label':'Log in',onclick:function(){
-            loginOrigin='home';tab='settings';setTab='account';render();window.scrollTo(0,0);
+            loginOrigin='home';navigateForActivity('settings');setTab='account';render();window.scrollTo(0,0);
           }})
       ]));
     }
@@ -6260,7 +6269,7 @@ function render(){
         if(headingParent!==nav&&!headingParent.children.length&&headingParent!==app)headingParent.remove();
       }
     }
-    if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){tab='settings';setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
+    if(tab==='home'){var cg=h('button',{class:'cog','aria-label':'Settings',onclick:function(){navigateForActivity('settings');setTab='train';render();window.scrollTo(0,0);}});cg.innerHTML=GEAR;app.appendChild(cg);}
   }
   if(tab==='home')balanceHomeTitle();
   window.scrollTo(0,y);
