@@ -3453,8 +3453,9 @@ function submitSessionButton(root,ses,key,day){
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Are you sure?'});
     function close(){overlay.remove();}
     function finish(){
-      var archiveKey=key.slice(0,10)+'-completed-'+Date.now();while(S.sessions[archiveKey])archiveKey+='-1';
-      var archived=clone(ses);if(archived.separateCardio){archived.cardios=archived.cardios.filter(function(c){return c.done;});archived.cardioDone=archived.cardios.length>0;archived.cardioStarted=false;}archived.sessionSubmitted=true;archived.sessionSubmittedAt=Date.now();
+      var submitted=new Date(),submittedAt=submitted.getTime(),submittedDate=submitted.toLocaleDateString('en-CA');
+      var archiveKey=(day?key.slice(0,10):submittedDate)+'-completed-'+submittedAt;while(S.sessions[archiveKey])archiveKey+='-1';
+      var archived=clone(ses);if(!day){archived.date=submittedDate;archived.day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][submitted.getDay()];}if(archived.separateCardio){archived.cardios=archived.cardios.filter(function(c){return c.done;});archived.cardioDone=archived.cardios.length>0;archived.cardioStarted=false;}archived.sessionSubmitted=true;archived.sessionSubmittedAt=submittedAt;
       archived.exercises.forEach(function(e){if(e.sets.some(function(s){return s.ok!==false&&(s.w||s.r);}))e.done=true;e.active=false;});
       var p=day?planFor(day):null;
       var fresh={source:day?'scheduled':'adhoc',day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?scheduledRounds(p):[]};
