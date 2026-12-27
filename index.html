@@ -1307,6 +1307,17 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 
 /* Fitness */
 .fitness-page{--trace-b:#77e8ff}
+.fitness-page .fitness-section{border:1px solid var(--appearance-line,var(--line))}
+.workout-favourite-title{display:flex;align-items:center;justify-content:center;gap:5px;max-width:100%;min-width:0}
+.workout-favourite-title .ex-n{min-width:0;overflow-wrap:anywhere}
+.workout-favourite-star{flex:none;min-width:38px;min-height:40px;border:none;background:transparent;color:var(--txt);font-size:25px;line-height:1;padding:0;cursor:pointer}
+.workout-favourite-star[aria-pressed="true"]{color:var(--acc)}
+.history-month{margin:0 0 12px}
+.history-month>summary{list-style:none;padding:10px 12px;background:var(--cardA);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between}
+.history-month>summary::-webkit-details-marker{display:none}
+.history-month>summary::after{content:'▾'}
+.history-month[open]>summary::after{content:'▴'}
+.history-correction-dialog~.effort-anchor-overlay{z-index:12000}
 .fitness-page>.seg{margin:6px 0 var(--tile-gap)}
 .fitness-field{display:block;min-width:0}
 .fitness-field>.sel{display:block;min-width:0;max-width:100%;text-overflow:ellipsis;margin-top:5px}
@@ -1399,14 +1410,17 @@ var DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var FULL={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
 var EFF=[null,'Easy','Good','Hard','Grind','Fail'];
 var DEFAULT_PLAN={Mon:{title:'Rest day',ex:[]},Tue:{title:'Rest day',ex:[]},Wed:{title:'Rest day',ex:[]},Thu:{title:'Rest day',ex:[]},Fri:{title:'Rest day',ex:[]},Sat:{title:'Rest day',ex:[]},Sun:{title:'Rest day',ex:[]}};
-var LIB={"Shoulders":["Seated dumbbell press","Barbell overhead press","Machine shoulder press","Lateral raise","Front raise","Dumbbell shrugs","Face pull","Cable lateral raise","Machine lateral raise","Barbell shrugs","Machine shrugs","Upright row","Rear delt fly","DB Rear delt fly","Cable external rotation"],"Back":["Lat pulldown","Pull-ups","Seated cable row","Dumbbell row","Conventional barbell deadlift","Close grip lat pulldown","Reverse grip lat pulldown","Wide grip pull-ups","Chin-ups","Assisted pull-ups","Bent-over barbell row","T-bar row","Romanian deadlift","Kettlebell deadlift","Dumbbell deadlift","Kettlebell Romanian deadlift","Dumbbell Romanian deadlift","Straight-arm pulldown","Chest-supported row","Back extension","Machine seated row","Machine back extension","Rear delt fly","DB Rear delt fly"],"Chest":["Bench press","Incline barbell press","Decline bench press","Dumbbell bench press","Incline dumbbell press","Decline dumbbell press","Machine chest press","Pec deck","Cable fly","Push-ups","Dumbbell fly","Chest dips","Scapular push-up","Incline machine press","Low-to-high cable fly"],"Biceps":["Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Barbell curl","Incline dumbbell curl","Machine biceps curl"],"Triceps":["Triceps pushdown","Overhead triceps extension","Skullcrusher","Triceps dips","Rope triceps pushdown","V-bar triceps pushdown","Cable overhead triceps extension","Close-grip bench press","Machine triceps press","Assisted dip"],"Forearms":["Wrist curl","Reverse wrist curl","Reverse curl","Farmer's carry"],"Core":["Plank","Side plank","Cable crunch","Hanging leg raise","Russian twist","Ab wheel rollout","Crunch","Reverse crunch","Pallof press","Machine abdominal crunch","Rotary torso machine"],"Legs":["Barbell back squat","Leg press","Quad extension","Seated leg curl","Standing calf raise","Dumbbell lunge","Hip thrust","Front squat","Goblet squat","Hack squat","Lying leg curl","Standing leg curl","Seated calf raise","Leg press calf raise","Bulgarian split squat","Hip adduction","Hip abduction","Tibialis raise","Machine glute kickback"],"Cardio":["Treadmill","Rowing machine","Exercise bike","Stair climber"]};
-var EXERCISE_MACHINES=new Set(["Assisted dip","Assisted pull-ups","Cable crunch","Cable curl","Cable external rotation","Cable fly","Cable lateral raise","Cable overhead triceps extension","Close grip lat pulldown","Face pull","Hack squat","Hip abduction","Hip adduction","Incline machine press","Lat pulldown","Leg press","Leg press calf raise","Low-to-high cable fly","Lying leg curl","Machine abdominal crunch","Machine back extension","Machine biceps curl","Machine chest press","Machine glute kickback","Machine lateral raise","Machine seated row","Machine shoulder press","Machine shrugs","Machine triceps press","Pallof press","Pec deck","Quad extension","Rear delt fly","Reverse grip lat pulldown","Rope triceps pushdown","Rotary torso machine","Seated cable row","Seated calf raise","Seated leg curl","Standing calf raise","Standing leg curl","Straight-arm pulldown","Triceps pushdown","V-bar triceps pushdown"]);
-var EXERCISE_SEARCH_ALIASES={"Hip abduction":["Hip abductor","Outer thigh"],"Hip adduction":["Hip adductor","Inner thigh"],"Quad extension":["Leg extension"],"Pec deck":["Chest fly machine"],"Rear delt fly":["Reverse pec deck","Machine rear delt fly"],"DB Rear delt fly":["Dumbbell rear delt fly","Bent-over dumbbell rear delt fly","Bent rear delt fly","Reverse dumbbell fly"],"Machine biceps curl":["Arm curl machine"],"Machine triceps press":["Seated dip press"],"Machine abdominal crunch":["Ab crunch machine"],"Rotary torso machine":["Torso rotation machine"],"Assisted dip":["Assisted dip machine"],"Machine seated row":["Seated row machine"],"Barbell back squat":["Squat"],"Conventional barbell deadlift":["Deadlift"],"Triceps dips":["Dips"],"Dumbbell shrugs":["Shrugs"],"Seated leg curl":["Leg curl"],"Standing calf raise":["Calf extension"]};
-var LEGACY_EXERCISE_NAMES={"Squat":"Barbell back squat","Deadlift":"Conventional barbell deadlift","Dips":"Triceps dips","Shrugs":"Dumbbell shrugs","Leg curl":"Seated leg curl","Calf extension":"Standing calf raise"};
+var LIB={"Shoulders":["Seated dumbbell press","Barbell overhead press","Machine shoulder press","Lateral raise","Front raise","Dumbbell shrugs","Face pull","Cable lateral raise","Machine lateral raise","Barbell shrugs","Machine shrugs","Upright row","Rear delt fly","DB Rear delt fly","Cable external rotation"],"Back":["Lat pulldown","Pull-ups","Seated cable row","Dumbbell row","Conventional barbell deadlift","Close grip lat pulldown","Reverse grip lat pulldown","Wide grip pull-ups","Chin-ups","Assisted pull-ups","Bent-over barbell row","T-bar row","Romanian deadlift","Kettlebell deadlift","Dumbbell deadlift","Kettlebell Romanian deadlift","Dumbbell Romanian deadlift","Straight-arm pulldown","Chest-supported row","Back extension","Machine seated row","Machine back extension","Rear delt fly","DB Rear delt fly"],"Chest":["Bench press","Incline barbell press","Decline bench press","Dumbbell bench press","Incline dumbbell press","Decline dumbbell press","Machine chest press","Pec deck","Cable fly","Push-ups","Dumbbell fly","Chest dips","Scapular push-up","Incline machine press","Low-to-high cable fly"],"Biceps":["Dumbbell curl","Hammer curl","Preacher curl","Cable curl","Barbell curl","Incline dumbbell curl","Machine biceps curl"],"Triceps":["Triceps pushdown","Overhead triceps extension","Skullcrusher","Triceps dips","Rope triceps pushdown","V-bar triceps pushdown","Cable overhead triceps extension","Close-grip bench press","Machine triceps press","Assisted dip"],"Forearms":["Wrist curl","Reverse wrist curl","Reverse curl","Farmer's carry"],"Core":["Plank","Side plank","Cable crunch","Hanging leg raise","Russian twist","Ab wheel rollout","Crunch","Reverse crunch","Pallof press","Machine abdominal crunch","Rotary torso machine"],"Legs":["Barbell back squat","Leg press","Quad extension","Seated leg curl","Calf extension","Standing calf raise","Dumbbell lunge","Hip thrust","Front squat","Goblet squat","Hack squat","Lying leg curl","Standing leg curl","Seated calf raise","Leg press calf raise","Bulgarian split squat","Hip adduction","Hip abduction","Tibialis raise","Machine glute kickback"],"Cardio":["Treadmill","Rowing machine","Exercise bike","Stair climber"]};
+var EXERCISE_MACHINES=new Set(["Assisted dip","Assisted pull-ups","Calf extension","Cable crunch","Cable curl","Cable external rotation","Cable fly","Cable lateral raise","Cable overhead triceps extension","Close grip lat pulldown","Face pull","Hack squat","Hip abduction","Hip adduction","Incline machine press","Lat pulldown","Leg press","Leg press calf raise","Low-to-high cable fly","Lying leg curl","Machine abdominal crunch","Machine back extension","Machine biceps curl","Machine chest press","Machine glute kickback","Machine lateral raise","Machine seated row","Machine shoulder press","Machine shrugs","Machine triceps press","Pallof press","Pec deck","Quad extension","Rear delt fly","Reverse grip lat pulldown","Rope triceps pushdown","Rotary torso machine","Seated cable row","Seated calf raise","Seated leg curl","Standing calf raise","Standing leg curl","Straight-arm pulldown","Triceps pushdown","V-bar triceps pushdown"]);
+var EXERCISE_SEARCH_ALIASES={"Hip abduction":["Hip abductor","Outer thigh"],"Hip adduction":["Hip adductor","Inner thigh"],"Quad extension":["Leg extension"],"Pec deck":["Chest fly machine"],"Rear delt fly":["Reverse pec deck","Machine rear delt fly"],"DB Rear delt fly":["Dumbbell rear delt fly","Bent-over dumbbell rear delt fly","Bent rear delt fly","Reverse dumbbell fly"],"Machine biceps curl":["Arm curl machine"],"Machine triceps press":["Seated dip press"],"Machine abdominal crunch":["Ab crunch machine"],"Rotary torso machine":["Torso rotation machine"],"Assisted dip":["Assisted dip machine"],"Machine seated row":["Seated row machine"],"Barbell back squat":["Squat"],"Conventional barbell deadlift":["Deadlift"],"Triceps dips":["Dips"],"Dumbbell shrugs":["Shrugs"],"Seated leg curl":["Leg curl"]};
+var LEGACY_EXERCISE_NAMES={"Squat":"Barbell back squat","Deadlift":"Conventional barbell deadlift","Dips":"Triceps dips","Shrugs":"Dumbbell shrugs","Leg curl":"Seated leg curl"};
 var EX_FAMILIES={"Chest":{"Bench Press":["Bench press","Incline barbell press","Decline bench press","Dumbbell bench press","Incline dumbbell press","Decline dumbbell press","Incline machine press"],"Chest Fly":["Cable fly","Dumbbell fly"]},"Shoulders":{"Shoulder Press":["Seated dumbbell press","Barbell overhead press","Machine shoulder press"],"Lateral Raise":["Lateral raise","Cable lateral raise","Machine lateral raise"],"Shrugs":["Dumbbell shrugs","Barbell shrugs","Machine shrugs"]},"Triceps":{"Pushdown":["Triceps pushdown","Rope triceps pushdown","V-bar triceps pushdown"],"Overhead Extension":["Overhead triceps extension","Cable overhead triceps extension"],"Bench Press":["Close-grip bench press"]},"Back":{"Lat Pulldown":["Lat pulldown","Close grip lat pulldown","Reverse grip lat pulldown"],"Pull-Ups":["Pull-ups","Wide grip pull-ups","Chin-ups","Assisted pull-ups"],"Row":["Seated cable row","Dumbbell row","Bent-over barbell row","T-bar row","Machine seated row","Chest-supported row"],"Deadlift":["Kettlebell deadlift","Dumbbell deadlift","Conventional barbell deadlift"],"Romanian Deadlift":["Kettlebell Romanian deadlift","Dumbbell Romanian deadlift","Romanian deadlift"]},"Legs":{"Squat":["Barbell back squat","Front squat","Goblet squat","Hack squat"],"Leg Curl":["Seated leg curl","Lying leg curl","Standing leg curl"],"Calf Raise":["Standing calf raise","Seated calf raise","Leg press calf raise"]},"Core":{"Plank":["Plank","Side plank"],"Crunch":["Crunch","Cable crunch","Reverse crunch"]}};
 var CARDIO=['Exercise Bike','Rowing','Treadmill','Spin Bike','Stair master'];
 function cardioDisplayName(n){return n==='Rowing'?'Rowing Machine':n==='Stair master'?'Stair Master':n;}
 function exerciseDisplayName(n){var labels={'Deadlift':'Barbell Deadlift','Romanian deadlift':'Barbell Romanian Deadlift','Incline barbell press':'Incline Bench Press','Shrugs':'Dumbbell Shrugs','Lateral raise':'Dumbbell Lateral Raise','Triceps pushdown':'Triceps Pushdown','Overhead triceps extension':'Dumbbell Overhead Triceps Extension','Leg curl':'Seated Leg Curl'};if(labels[n])return labels[n];return n.replace(/\b[a-z]/g,function(ch){return ch.toUpperCase();});}
+// Campaign switches are separate from the user's seasonal preference.
+var SEASONAL_CAMPAIGNS={christmas:false};
+function seasonalActive(name){return !!SEASONAL_CAMPAIGNS[name]&&S.settings.seasonalFeatures!==false;}
 var DEF_SET={title:'WORKOUT TRACKER',name:'',scheme:'coffee',units:'kg',distUnit:'km',restSecs:60,restMuted:false,cardioCount:1,eyeTop:'date',eyeBottom:'today',customTop:'',customBottom:'',layout:'arc',scheduleAuto:true,seasonalFeatures:true};
 var SCHEMES={
  coffee:{name:'Blue Snow',g0:'#24497C',g1:'#1B385F',acc:'#FAA944',accD:'#FAA944'},
@@ -1429,7 +1443,8 @@ document.addEventListener('pointerdown',function(e){var b=e.target.closest&&e.ta
 document.addEventListener('animationend',function(e){if(e.animationName==='appPressFeedback')e.target.classList.remove('app-press-feedback');});
 function h(tag,attrs,kids){var e=document.createElement(tag);for(var k in (attrs||{})){var v=attrs[k];if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.slice(0,2)==='on')e.addEventListener(k.slice(2),v);else e.setAttribute(k,v);}(kids||[]).forEach(function(c){if(c==null)return;e.appendChild(typeof c==='string'?document.createTextNode(c):c);});return e;}
 function clone(o){return JSON.parse(JSON.stringify(o));}
-function todayKey(){return new Date().toLocaleDateString('en-CA');}
+function localDateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function todayKey(){return localDateKey(new Date());}
 function todayDay(){var d=new Date().getDay();return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d];}
 var storageScope='guest';
 function storageKey(k){return 'gym-profile:'+storageScope+':'+k;}
@@ -1962,11 +1977,10 @@ function implementedPlan(){try{return JSON.parse(lsGet('gl-implemented-plan')||'
 function savePlan(){var old;try{old=JSON.parse(lsGet('gl-plan')||'null')||DEFAULT_PLAN;}catch(e){old=DEFAULT_PLAN;}DAYS.forEach(function(d){reconcileScheduleDay(d,old[d]||{ex:[]});});lsSet('gl-plan',JSON.stringify(S.plan));if(col){try{col.doc('plan').set({days:S.plan,implemented:implementedPlan()})}catch(e){}}}
 function saveSettings(){
   clearTimeout(timers.settings);
-  timers.settings=setTimeout(function(){
-    lsSet('gl-settings',JSON.stringify(S.settings));
-    if(col){try{col.doc('settings').set(S.settings)}catch(e){}}
-    
-  },350);
+  lsSet('gl-settings',JSON.stringify(S.settings));
+  if(cloud.user){var p=pendingGet();if(!p.includes('settings'))pendingSet(p.concat('settings'));}
+  var scope=storageScope;
+  timers.settings=setTimeout(function(){if(scope===storageScope&&col){try{col.doc('settings').set(S.settings)}catch(e){}}},350);
 }
 function mergeSettings(o){S.settings=Object.assign({},clone(DEF_SET),{scheduleAuto:false},o||{});}
 function loadLocal(){
@@ -1991,10 +2005,13 @@ function navigateForActivity(next){
 function pendingGet(){try{return JSON.parse(lsGet('gl-pending')||'[]')}catch(e){return []}}
 function pendingSet(a){lsSet('gl-pending',JSON.stringify(a))}
 function localDoc(id){if(id==='appearance')return webAppearance;if(id==='plan')return {days:S.plan,implemented:implementedPlan()};if(id==='settings')return S.settings;if(id.indexOf('s-')===0)return S.sessions[id.slice(2)];}
-var deletingAccount=false, activeCloudWrites=new Set(), appearanceWrites=new Map();
+var deletingAccount=false, activeCloudWrites=new Set(), appearanceWrites=new Map(), sessionWrites=new Map();
 function cloudPush(id,data){
   if(deletingAccount||!sb||!cloud.user||!data)return;
-  var uid=cloud.user.id,snapshot=JSON.stringify(data);function current(){return cloud.user&&cloud.user.id===uid&&(id!=='appearance'||storageScope===uid);}
+  var uid=cloud.user.id,snapshot=JSON.stringify(data),serialized=id.indexOf('s-')===0||id==='settings',writeKey=uid+':'+id;
+  function current(){return cloud.user&&cloud.user.id===uid&&storageScope===uid;}
+  if(!current())return;
+  if(serialized){var queued=pendingGet();if(!queued.includes(id))pendingSet(queued.concat(id));if(sessionWrites.has(writeKey))return;data=JSON.parse(snapshot);}
   if(id==='appearance'){
     if(!current())return;
     var queued=pendingGet();if(queued.indexOf(id)<0){queued.push(id);pendingSet(queued);}
@@ -2003,11 +2020,13 @@ function cloudPush(id,data){
   }
   function fail(){if(!current())return;var p=pendingGet();if(p.indexOf(id)<0){p.push(id);pendingSet(p);}cloud.state='err';}
   try{var write=sb.from('gl_docs').upsert({user_id:cloud.user.id,doc_id:id,data:data,updated_at:new Date().toISOString()}).then(function(r){
-    if(!current())return;if(r.error)fail();else{if((id.indexOf('s-')!==0&&id!=='appearance')||JSON.stringify(localDoc(id))===snapshot)pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
+    if(!current())return;if(r.error)fail();else{if((!serialized&&id!=='appearance')||JSON.stringify(localDoc(id))===snapshot)pendingSet(pendingGet().filter(function(x){return x!==id;}));cloud.state='ok';}
   },fail);activeCloudWrites.add(write);
     if(id==='appearance')appearanceWrites.set(uid,write);
+    if(serialized)sessionWrites.set(writeKey,write);
     function completeWrite(){
       activeCloudWrites.delete(write);
+      if(serialized){if(sessionWrites.get(writeKey)===write)sessionWrites.delete(writeKey);if(!deletingAccount&&current()&&JSON.stringify(localDoc(id))!==snapshot)cloudPush(id,localDoc(id));}
       if(id==='appearance'){
         if(appearanceWrites.get(uid)===write)appearanceWrites.delete(uid);
         if(!deletingAccount&&current()&&JSON.stringify(localDoc(id))!==snapshot)cloudPush(id,localDoc(id));
@@ -2025,14 +2044,14 @@ function applyRemote(id,data){
 function localIds(){var a=[];if(lsGet('gl-web-appearance'))a.push('appearance');if(lsGet('gl-plan'))a.push('plan');if(lsGet('gl-settings'))a.push('settings');Object.keys(S.sessions).forEach(function(k){if(hasData(S.sessions[k])||S.sessions[k].deleted)a.push('s-'+k);});return a;}
 async function cloudPull(){
   var uid=cloud.user&&cloud.user.id;if(deletingAccount||!uid)return false;
-  var pendingAtStart=pendingGet(),sessionAtStart={},appearanceAtStart=lsGet('gl-web-appearance');
+  var pendingAtStart=pendingGet(),sessionAtStart={},appearanceAtStart=lsGet('gl-web-appearance'),settingsAtStart=JSON.stringify(S.settings);
   Object.keys(S.sessions).forEach(function(k){sessionAtStart['s-'+k]=JSON.stringify(S.sessions[k]);});
   var r=await sb.from('gl_docs').select('doc_id,data').eq('user_id',uid);
   if(deletingAccount||!cloud.user||cloud.user.id!==uid)return false;
   if(r.error)throw r.error;
   var pend=pendingGet(), remote={}, changed=false;
-  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;if(d.doc_id==='appearance'&&(pendingAtStart.indexOf('appearance')>=0||appearanceAtStart!==lsGet('gl-web-appearance')))return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before||before===JSON.stringify(d.data)))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
-  localIds().forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
+  (r.data||[]).forEach(function(d){remote[d.doc_id]=1;if(pend.indexOf(d.doc_id)>=0)return;if(d.doc_id==='appearance'&&(pendingAtStart.indexOf('appearance')>=0||appearanceAtStart!==lsGet('gl-web-appearance')))return;if(d.doc_id==='settings'&&(pendingAtStart.includes('settings')||settingsAtStart!==JSON.stringify(S.settings)))return;var before=JSON.stringify(localDoc(d.doc_id));if(d.doc_id.indexOf('s-')===0&&(pendingAtStart.indexOf(d.doc_id)>=0||sessionAtStart[d.doc_id]!==before||before===JSON.stringify(d.data)))return;applyRemote(d.doc_id,d.data);if(before!==JSON.stringify(localDoc(d.doc_id)))changed=true;});
+  Array.from(new Set(localIds().concat(pend))).forEach(function(id){if(!remote[id]||pend.indexOf(id)>=0)cloudPush(id,localDoc(id));});
   return changed;
 }
 function withTimeout(p,ms){return Promise.race([p,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'));},ms);})]);}
@@ -2459,7 +2478,7 @@ function fin(){if(!S.plan)S.plan=clone(DEFAULT_PLAN);ready=true;render();}
 function planFor(day){var p=S.plan&&S.plan[day];if(p)return p;return DEFAULT_PLAN[day]||{title:'Rest day',ex:[]};}
 function lastFor(name,beforeKey,round){
   var keys=activityHistoryKeys().filter(function(k){return String(S.sessions[k].date||k.slice(0,10)).slice(0,10)<=String(beforeKey).slice(0,10);}).sort(function(a,b){var x=S.sessions[a],y=S.sessions[b];return String(y.date||b.slice(0,10)).localeCompare(String(x.date||a.slice(0,10)))||Number(y.submittedAt||y.sessionSubmittedAt||((b.match(/-completed-(\d+)$/)||[])[1])||0)-Number(x.submittedAt||x.sessionSubmittedAt||((a.match(/-completed-(\d+)$/)||[])[1])||0)||b.localeCompare(a);});
-  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var matches=(ses.exercises||[]).filter(function(e){return e.name===name&&(round===0||(e.round||1)===(round||1));});if(round===0)matches.sort(function(a,b){return (Number(a.submittedAt)||0)-(Number(b.submittedAt)||0)||(a.round||1)-(b.round||1);});var sets=matches.flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0&&(round!==0||(String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&(Number(s.w)>=0||assistedExercise(name))));});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
+  for(var i=0;i<keys.length;i++){var ses=S.sessions[keys[i]];var matches=(ses.exercises||[]).filter(function(e){return (e.name===name||(/^calf extension$/i.test(e.name)&&/^calf extension$/i.test(name)))&&(round===0||(e.round||1)===(round||1));});if(round===0)matches.sort(function(a,b){return (Number(a.submittedAt)||0)-(Number(b.submittedAt)||0)||(a.round||1)-(b.round||1);});var sets=matches.flatMap(function(e){return (e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0&&(round!==0||(String(s.w??'').trim()!==''&&Number.isFinite(Number(s.w))&&(Number(s.w)>=0||assistedExercise(name))));});});if(sets.length)return {date:keys[i],sets:sets,unit:ses.unit||'kg'};}
   return null;
 }
 function assistedExercise(name){return /^(pull-ups|assisted pull-ups|dips|triceps dips|chest dips|assisted dip)$/i.test(name);}
@@ -2523,7 +2542,7 @@ function getSession(key,day){
 /* ---------- home eyebrows ---------- */
 function dayOfYear(){var n=new Date();return Math.floor((n-new Date(n.getFullYear(),0,0))/86400000);}
 function weekCount(){
-  var n=new Date(),dow=(n.getDay()+6)%7,mk=new Date(n.getFullYear(),n.getMonth(),n.getDate()-dow).toLocaleDateString('en-CA'),c={};
+  var n=new Date(),dow=(n.getDay()+6)%7,mk=localDateKey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-dow)),c={};
   Object.keys(S.sessions).forEach(function(k){var s=S.sessions[k],d=s.date||k.slice(0,10);if(d>=mk&&hasData(s))c[d]=1;});
   return Object.keys(c).length;
 }
@@ -2558,9 +2577,16 @@ function exerciseLibrary(includeRemoved){
   Object.keys(out).forEach(function(g){out[g]=out[g].filter(function(n){return includeRemoved||removed.indexOf(n)<0;});});
   return out;
 }
+function favouriteIdentity(name){return String(LEGACY_EXERCISE_NAMES[name]||name).trim().toLowerCase();}
+function isFavourite(name){return (S.settings.exerciseFavourites||[]).some(function(n){return favouriteIdentity(n)===favouriteIdentity(name);});}
+function favouriteButton(name){
+  var b=h('button',{type:'button',class:'workout-favourite-star'});b.dataset.favouriteName=name;
+  function paint(button){var n=button.dataset.favouriteName,fav=isFavourite(n);button.textContent=fav?'★':'☆';button.setAttribute('aria-pressed',String(fav));button.setAttribute('aria-label',(fav?'Remove from favourites: ':'Add to favourites: ')+exerciseDisplayName(n));}
+  paint(b);b.addEventListener('click',function(e){e.stopPropagation();var fav=isFavourite(name);S.settings.exerciseFavourites=(S.settings.exerciseFavourites||[]).filter(function(n){return favouriteIdentity(n)!==favouriteIdentity(name);});if(!fav){S.settings.exerciseFavourites.push(name);var lib=exerciseLibrary(true);if(!Object.values(lib).some(function(list){return list.some(function(n){return favouriteIdentity(n)===favouriteIdentity(name);});})){var ex=Object.values(S.sessions).flatMap(function(s){return s.exercises||[];}).find(function(e){return e.name===name&&Array.isArray(e.muscleTargets)&&e.muscleTargets.length;});if(ex){var group=Object.keys(CUSTOM_MUSCLES).find(function(g){return CUSTOM_MUSCLES[g].some(function(m){return m[0]===ex.muscleTargets[0];});});if(group)S.settings.customExercises=(S.settings.customExercises||[]).concat([{name:name,group:group,targets:ex.muscleTargets}]);}}}saveSettings();document.querySelectorAll('.workout-favourite-star').forEach(paint);});return b;
+}
 function exOptions(n){
   var lib=exerciseLibrary(),all=Object.keys(lib).reduce(function(a,g){return a.concat(lib[g]);},[]);
-  var fav=Array.from(new Set((S.settings.exerciseFavourites||[]).map(function(n){return LEGACY_EXERCISE_NAMES[n]||n;}))).filter(function(n){return all.indexOf(n)>=0;});
+  var fav=Array.from(new Set(all.filter(function(n){return isFavourite(n)&&!(lib.Cardio||[]).includes(n);}))).sort(function(a,b){return exerciseDisplayName(a).localeCompare(exerciseDisplayName(b));});
   {var fg=h('optgroup',{label:'Favourites'});fav.forEach(function(nm){fg.appendChild(h('option',{value:nm,text:exerciseDisplayName(nm)}));});n.appendChild(fg);}
   Object.keys(lib).forEach(function(grp){var og=h('optgroup',{label:grp});lib[grp].forEach(function(nm){og.appendChild(h('option',{value:nm,text:exerciseDisplayName(nm)}));});if(og.children.length)n.appendChild(og);});
 }
@@ -2676,13 +2702,14 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
         resetEquipmentMenu();
         wheel.appendChild(equipmentAction('Free Weights',function(){showExercises(false);}));
         wheel.appendChild(equipmentAction('Weights Machines',function(){showExercises(true);}));
+        wheel.appendChild(equipmentAction('Favourites',function(){showExercises('favourites');}));
         if(focus){fitGroups();animateEquipmentMenu(from);wheel.firstElementChild.focus({preventScroll:true});}
       }
       function showExercises(machine){
         var from=startEquipmentTransition();
         showingEquipmentList=true;
         resetEquipmentMenu();
-        var title=machine?'Weights Machines':'Free Weights';
+        var favourites=machine==='favourites',title=favourites?'Favourites':machine?'Weights Machines':'Free Weights';
         var back=equipmentAction(title,function(){showEquipment(true);});
         back.style.position='relative';back.style.textAlign='center';back.style.padding='0 40px';back.style.color='var(--acc)';
         back.setAttribute('aria-label',title+' — back to equipment choices');
@@ -2697,16 +2724,17 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
           var words=searchTerms(search.value);
           var query=words.length>0;
           var nodes=original.flatMap(function(node){
-            if(node.tagName!=='OPTGROUP')return query?[]:[node];
-            if(node.label==='Cardio')return machine&&!query?[node]:[];
+            if(node.tagName!=='OPTGROUP')return query||favourites?[]:[node];
+            if(node.label==='Favourites')return [];
+            if(node.label==='Cardio')return machine===true&&!query?[node]:[];
             var group=node.cloneNode(false);
             Array.from(node.children).forEach(function(option){
               var aliases=EXERCISE_SEARCH_ALIASES[option.value]||[];
-              if(EXERCISE_MACHINES.has(option.value)===machine&&(!query||words.every(function(word){return [option.value,option.textContent].concat(aliases).some(function(value){return searchTerms(value).some(function(term){return term.includes(word);});});})))group.appendChild(option.cloneNode(true));
+              if((favourites?isFavourite(option.value):EXERCISE_MACHINES.has(option.value)===machine)&&(!query||words.every(function(word){return [option.value,option.textContent].concat(aliases).some(function(value){return searchTerms(value).some(function(term){return term.includes(word);});});})))group.appendChild(option.cloneNode(true));
             });
             return group.children.length?[group]:[];
           });
-          if(query){
+          if(query||favourites){
             var seen=new Set();
             nodes=nodes.flatMap(function(group){return Array.from(group.children);}).filter(function(option){
               if(seen.has(option.value))return false;seen.add(option.value);return true;
@@ -2714,7 +2742,7 @@ function attachExerciseWheel(n,trigger,label,onChoose,cust,flashOnly){
           }
           addGroups(nodes);
           while(search.nextSibling)content.appendChild(search.nextSibling);
-          if(query&&!content.children.length)content.appendChild(h('div',{class:'small',text:'No matching exercises',style:'padding:12px'}));
+          if(!content.children.length&&(query||favourites))content.appendChild(h('div',{class:'small',text:query?'No matching exercises':'Tap the star on a workout exercise to add it to favourites.',style:'padding:12px'}));
           wheel.appendChild(content);wheel.scrollTop=0;wheel.style.height='auto';fitGroups();
         }
         search.addEventListener('input',populate);
@@ -2961,7 +2989,7 @@ function exCard(root,ses,key,tk,u,day,ex){
     }
     var titleNode=h('div',{class:'ex-n'});
     exerciseTitleContent(multi).forEach(function(node){titleNode.append(node);});
-    card.appendChild(h('div',{class:'ex-h'+(longTricepsTitle?' long-triceps-title':'')},[titleNode]));
+    card.appendChild(h('div',{class:'ex-h'+(longTricepsTitle?' long-triceps-title':'')},[h('div',{class:'workout-favourite-title'},[titleNode,favouriteButton(ex.name)])]));
     var prescribed=day&&rnd===1&&(planFor(day).ex||[]).find(function(x){return x[0]===ex.name&&((implementedPlan()[day]||{}).ex||[]).some(function(base){return JSON.stringify(base)===JSON.stringify(x);});});
     if(prescribed){ex.target=prescribed[2];ex.plannedSets=Number(prescribed[1]);if(!ex.done){var targetLabel=h('div',{class:'planned-exercise-target',text:ex.plannedSets+' sets × '+ex.target+(timed?(/sec/i.test(ex.target)?'':' sec'):' reps')});if(!ex.sets.length&&activeExercise(ses)!==ex){card.classList.add('compact-planned-exercise');targetLabel.style.cssText='position:absolute;bottom:12px;left:38px;margin:0;max-width:calc(50% - 24px);font-size:calc(13px + var(--text-increase, 0px))';card.querySelector('.ex-h').style.paddingTop='0';}card.appendChild(targetLabel);}}
     function openRemove(){
@@ -3445,6 +3473,24 @@ function addExTile(ses,key,primary,autoExpand,hideHeading){
   [heading,fields,customWrap,btn,amsg].forEach(function(el){ac.appendChild(el);});
   return ac;
 }
+function persistCompletedSession(key,archiveKey,archived,fresh){
+  var oldPending=pendingGet(),pending=oldPending.slice();
+  if(cloud.user){for(var id of ['s-'+archiveKey,'s-'+key])if(!pending.includes(id))pending.push(id);}
+  // Write the archive and sync queue before resetting the active workout.
+  try{
+    localStorage.setItem(storageKey('gl-s-'+archiveKey),JSON.stringify(archived));
+    if(cloud.user)localStorage.setItem(storageKey('gl-pending'),JSON.stringify(pending));
+    localStorage.setItem(storageKey('gl-s-'+key),JSON.stringify(fresh));
+  }catch(error){
+    // A failed reset leaves the active workout intact; roll back the new archive.
+    try{localStorage.removeItem(storageKey('gl-s-'+archiveKey));if(cloud.user)localStorage.setItem(storageKey('gl-pending'),JSON.stringify(oldPending));}catch(rollbackError){}
+    return false;
+  }
+  clearTimeout(timers[key]);
+  S.sessions[archiveKey]=archived;S.sessions[key]=fresh;
+  if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
+  return true;
+}
 function submitSessionButton(root,ses,key,day){
   var entered=(ses.exercises||[]).some(function(e){return (e.sets||[]).some(function(s){return s.ok!==false&&(s.w||s.r);});});
   var outstanding=(ses.exercises||[]).some(function(e){return (e.sets||[]).some(function(s){return s.ok===false;});});
@@ -3453,16 +3499,13 @@ function submitSessionButton(root,ses,key,day){
     var overlay=h('div',{class:'training-confirm exercise-remove-dialog',role:'dialog','aria-modal':'true','aria-label':'Are you sure?'});
     function close(){overlay.remove();}
     function finish(){
-      var submitted=new Date(),submittedAt=submitted.getTime(),submittedDate=submitted.toLocaleDateString('en-CA');
+      var submitted=new Date(),submittedAt=submitted.getTime(),submittedDate=localDateKey(submitted);
       var archiveKey=(day?key.slice(0,10):submittedDate)+'-completed-'+submittedAt;while(S.sessions[archiveKey])archiveKey+='-1';
       var archived=clone(ses);if(!day){archived.date=submittedDate;archived.day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][submitted.getDay()];}if(archived.separateCardio){archived.cardios=archived.cardios.filter(function(c){return c.done;});archived.cardioDone=archived.cardios.length>0;archived.cardioStarted=false;}archived.sessionSubmitted=true;archived.sessionSubmittedAt=submittedAt;
       archived.exercises.forEach(function(e){if(e.sets.some(function(s){return s.ok!==false&&(s.w||s.r);}))e.done=true;e.active=false;});
       var p=day?planFor(day):null;
-      var fresh={source:day?'scheduled':'adhoc',day:ses.day,date:ses.date||key.slice(0,10),title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?scheduledRounds(p):[]};
-      clearTimeout(timers[key]);
-      S.sessions[archiveKey]=archived;lsSet('gl-s-'+archiveKey,JSON.stringify(archived));
-      S.sessions[key]=fresh;lsSet('gl-s-'+key,JSON.stringify(fresh));
-      if(col){try{col.doc('s-'+archiveKey).set(archived);col.doc('s-'+key).set(fresh);}catch(e){}}
+      var fresh={source:day?'scheduled':'adhoc',day:day?ses.day:todayDay(),date:day?(ses.date||key.slice(0,10)):submittedDate,title:p?p.title:'Session',unit:U(),cardios:[],note:'',exercises:p?scheduledRounds(p):[]};
+      if(!persistCompletedSession(key,archiveKey,archived,fresh)){window.alert('Unable to save this workout on your device. Your current workout has not been cleared. Please free some storage and try again.');return;}
       stopRest();close();flash();
       if(day){planDay=day;selDay=day;tab='plan';scheduleEditDay=null;scheduleAddOpen=false;}
       render();window.scrollTo(0,0);
@@ -3972,7 +4015,7 @@ function activeAdhocKey(){
     (s.cardios||[]).some(function(c){return c.min||c.dist||c.steps||c.done;}))); }
   if(hasProgress(current))return key;
   var yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
-  var yk=yesterday.toLocaleDateString('en-CA');
+  var yk=localDateKey(yesterday);
   for(var candidate of [yk+'-adhoc',yk]){if(hasProgress(S.sessions[candidate]))return candidate;}
   return key;
 }
@@ -5471,16 +5514,14 @@ function correctHistoryExercise(key){
     fields.replaceChildren();message.textContent='';inputs=[];
     var group=groups[Number(choose.value)];
     nameSelect=h('select',{class:'sel','aria-label':'Correct exercise',style:'width:100%'});
-    var library=exerciseLibrary(),seen=new Set();
-    Object.keys(library).forEach(function(category){
-      if(category==='Cardio')return;
-      var options=h('optgroup',{label:category});
-      library[category].forEach(function(name){if(seen.has(name))return;seen.add(name);options.appendChild(h('option',{value:name,text:exerciseDisplayName(name)+' ('+(EXERCISE_MACHINES.has(name)?'Machine':'Free Weights')+')'}));});
-      if(options.children.length)nameSelect.appendChild(options);
-    });
-    if(!seen.has(group.name))nameSelect.appendChild(h('option',{value:group.name,text:exerciseDisplayName(group.name)}));
+    exOptions(nameSelect);
+    Array.from(nameSelect.options).forEach(function(o){if((LIB.Cardio||[]).includes(o.value))o.remove();});
+    nameSelect.querySelector('optgroup[label="Cardio"]')?.remove();
+    if(!Array.from(nameSelect.options).some(function(o){return o.value===group.name;}))nameSelect.appendChild(h('option',{value:group.name,text:exerciseDisplayName(group.name)}));
     nameSelect.value=group.name;
-    fields.appendChild(h('label',{class:'small',style:'display:block;margin-top:12px'},['Correct exercise',nameSelect]));
+    var nameTrigger=h('button',{type:'button',class:'sel',text:exerciseDisplayName(group.name),'aria-label':'Correct exercise','aria-haspopup':'dialog','aria-expanded':'false'});
+    attachExerciseWheel(nameSelect,nameTrigger,'Exercise',function(){nameSelect.dispatchEvent(new Event('change'));});
+    fields.appendChild(h('div',{class:'small',style:'display:block;margin-top:12px'},['Correct exercise',nameTrigger]));
     var table=h('div',{style:'display:grid;grid-template-columns:2.2rem minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;margin-top:12px'});
     var weightHeader=h('span',{class:'small',text:storedUnit.toUpperCase()}),repHeader=h('span',{class:'small',text:repUnit(group.name)});
     table.append(h('span',{class:'small',text:'Set'}),weightHeader,repHeader);
@@ -5528,7 +5569,7 @@ function correctHistoryExercise(key){
 }
 function viewHistory(){
   var root=h('div'), u=U();
-  var historyRows=[];
+  var historyRows=[],months=new Map();
   var editButton=h('button',{type:'button',class:'btn history-edit',text:historyEditing?'Done':'Edit','aria-pressed':String(historyEditing),onclick:function(){
     historyEditing=!historyEditing;editButton.textContent=historyEditing?'Done':'Edit';editButton.setAttribute('aria-pressed',String(historyEditing));
     historyRows.forEach(function(row){row.update();});
@@ -5569,12 +5610,14 @@ function viewHistory(){
         const heading=h('div',{class:'history-exercise-title'},[h('span',{text:label})]);
         addHeartRate(heading,exerciseWindows.get(name));
         const grid=h('div',{class:'history-set-grid small'});
+        var setNumber=0;
         ss.forEach(function(entry,index){
+          if(entry.roundStart)setNumber=0;
           const x=entry.set;
           if(entry.roundStart&&index)grid.append(h('div',{class:'history-round-divider','aria-hidden':'true'}));
           const timed=/\bplank\b/i.test(name),body=optionalCoreWeight(name)&&(!x.w||Number(x.w)===0);
           const w=timed||body?'':(Number(x.w)<0?'Assisted '+Math.abs(Number(conv(x.w,s.unit||'kg',u))):conv(x.w,s.unit||'kg',u)||'?')+weightUnit(name,u);
-          grid.append(h('span',{class:'history-set-number',text:(index+1)+'.'}),
+          grid.append(h('span',{class:'history-set-number',text:(++setNumber)+'.'}),
             h('span',{class:'history-set-load',text:w}),h('span',{text:(x.r||'?')+' '+repUnit(name)}),
             h('span',{text:x.e?EFF[x.e]||'':''}));
         });
@@ -5623,7 +5666,10 @@ function viewHistory(){
     var deleteButton=h('button',{type:'button',class:'btn history-delete',text:'Delete',onclick:function(){confirmHistoryDelete(k,s,historyLabel(k));}});
     var shell=h('div',{class:'history-edit-wrapper'},[tile,deleteButton]);
     function update(){shell.classList.toggle('card',historyEditing);shell.classList.toggle('history-session-shell',historyEditing);tile.classList.toggle('card',!historyEditing);deleteButton.hidden=!historyEditing;correctButton.style.display=historyEditing&&(s.exercises||[]).some(function(ex){return (ex.sets||[]).some(function(x){return x.ok!==false&&(String(x.w??'').trim()!==''||Number(x.r)>0);});})?'':'none';}
-    historyRows.push({update:update});update();root.appendChild(shell);
+    historyRows.push({update:update});update();
+    var month=historyDate(k).slice(0,7),section=months.get(month);
+    if(!section){var date=new Date(month+'-01T12:00:00'),label=isNaN(date.getTime())?month:date.toLocaleDateString('en-GB',{month:'long',year:'numeric'});section=h('details',{class:'history-month'},[h('summary',{text:label})]);section.open=month===todayKey().slice(0,7)||months.size===0||!!openHist[k];months.set(month,section);root.appendChild(section);}
+    if(openHist[k])section.open=true;section.appendChild(shell);
   });
   return root;
 }
@@ -5867,12 +5913,12 @@ function viewFitness(){
     async function showSession(){
       const {data,group}=workout(browse);
       const out=h('div',{role:'status',class:'fitness-results'});
-      const card=h('div',{class:'card'},[
+      const card=h('div',{class:'card fitness-section'},[
         h('div',{class:'fitness-field'},[h('span',{class:'fitness-heading',text:'Session'}),datePicker(browse,'Session')]),out
       ]);
       const choices=h('div',{class:'fitness-choices',role:'group','aria-label':'Exercises'});
       const exercise=h('div');
-      content.append(card,h('div',{class:'card'},[h('div',{class:'fitness-heading',text:'Exercises'}),choices,exercise]));
+      content.append(card,h('div',{class:'card fitness-section'},[h('div',{class:'fitness-heading',text:'Exercises'}),choices,exercise]));
       let selected=group||data.groups[0],samples,expanded='';
       function drawExercise(){
         exercise.replaceChildren();
@@ -6014,7 +6060,8 @@ function viewWeightsProgression(){
           if(String(s.w??'').trim()==='')return optionalCoreWeight(e.name)?0:NaN;
           return Number(s.w);
         }).filter(function(w){return Number.isFinite(w)&&(w>=0||assistedExercise(e.name));});
-        if(values.length)session.set(e.name,(session.get(e.name)||[]).concat(values));
+        var exerciseName=/^calf extension$/i.test(e.name)?'Calf extension':e.name;
+        if(values.length)session.set(exerciseName,(session.get(exerciseName)||[]).concat(values));
       });
       session.forEach(function(values,name){
         var counts=new Map();
@@ -6190,7 +6237,7 @@ function customMuscleFields(validate){
 }
 /* Explicit primary and secondary targets for built-in strength exercises.
    The map estimates involvement using conventional technique, not measured activation. */
-var EXERCISE_MUSCLE_ROLES={"bench press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"incline barbell press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"decline bench press":{"p":["chestLower"],"s":["triceps","chestMid","chestUpper","front"],"q":["chestMid","chestUpper","front"]},"dumbbell bench press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"incline dumbbell press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"decline dumbbell press":{"p":["chestLower"],"s":["triceps","chestMid","chestUpper","front"],"q":["chestMid","chestUpper","front"]},"machine chest press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"pec deck":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"cable fly":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"push-ups":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower","serratusAnterior","abs"],"q":["chestUpper","chestLower","serratusAnterior","abs"]},"dumbbell fly":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"chest dips":{"p":["chestLower"],"s":["triceps","front","chestMid","chestUpper","serratusAnterior","abs"],"q":["chestMid","chestUpper","serratusAnterior","abs"]},"scapular push-up":{"p":["serratusAnterior"],"s":["chestMid","front","triceps","abs"],"q":["chestMid","front","triceps","abs"]},"seated dumbbell press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","serratusAnterior"],"q":["upperTraps","lowerTraps","serratusAnterior"]},"barbell overhead press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","abs","serratusAnterior"],"q":["upperTraps","lowerTraps","abs","serratusAnterior"]},"machine shoulder press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","serratusAnterior"],"q":["upperTraps","lowerTraps","serratusAnterior"]},"lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"front raise":{"p":["front"],"s":["side","chestUpper"],"q":["side","chestUpper"]},"dumbbell shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"face pull":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["lowerTraps"]},"cable lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"machine lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"barbell shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"machine shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"upright row":{"p":["side","upperTraps"],"s":["front","rearDelts","flex","brachialis"],"q":["front","rearDelts","flex","brachialis"]},"rear delt fly":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["infraspinatus","teresMinor","lowerTraps"]},"db rear delt fly":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["infraspinatus","teresMinor","lowerTraps"]},"cable external rotation":{"p":["infraspinatus"],"s":["teresMinor","rearDelts"],"q":["rearDelts"]},"dumbbell curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"hammer curl":{"p":["brachialis"],"s":["biceps","brachioradialis"],"q":[]},"preacher curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"cable curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"barbell curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"incline dumbbell curl":{"p":["biceps"],"s":["brachialis","flex","front"],"q":["flex","front"]},"triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"overhead triceps extension":{"p":["triceps"],"s":[],"q":[]},"skullcrusher":{"p":["triceps"],"s":[],"q":[]},"triceps dips":{"p":["triceps"],"s":["chestLower","front","chestMid","chestUpper","serratusAnterior"],"q":["chestMid","chestUpper","serratusAnterior"]},"rope triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"v-bar triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"cable overhead triceps extension":{"p":["triceps"],"s":[],"q":[]},"close-grip bench press":{"p":["triceps"],"s":["chestMid","front","chestUpper","chestLower","serratusAnterior"],"q":["chestUpper","chestLower","serratusAnterior"]},"lat pulldown":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"seated cable row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"dumbbell row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"conventional barbell deadlift":{"p":["glutes","lowerBack","quads"],"s":["hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"close grip lat pulldown":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"reverse grip lat pulldown":{"p":["lats"],"s":["teresMajor","brachialis","biceps","middleTraps","lowerTraps","flex"],"q":["middleTraps","lowerTraps","flex"]},"wide grip pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"chin-ups":{"p":["lats"],"s":["teresMajor","brachialis","biceps","middleTraps","lowerTraps","flex"],"q":["middleTraps","lowerTraps","flex"]},"assisted pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"bent-over barbell row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","lowerBack","brachialis","flex"],"q":["brachialis","flex"]},"t-bar row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","lowerBack","brachialis","flex"],"q":["brachialis","flex"]},"romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"kettlebell deadlift":{"p":["glutes","lowerBack"],"s":["quads","hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"dumbbell deadlift":{"p":["glutes","lowerBack"],"s":["quads","hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"kettlebell romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"dumbbell romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"straight-arm pulldown":{"p":["lats"],"s":["teresMajor","triceps","rearDelts","middleTraps","lowerTraps","abs"],"q":["rearDelts","middleTraps","lowerTraps","abs"]},"chest-supported row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"back extension":{"p":["lowerBack"],"s":["glutes","hamstrings","add"],"q":["add"]},"barbell back squat":{"p":["quads","glutes"],"s":["lowerBack","abs","add"],"q":["abs","add"]},"leg press":{"p":["quads"],"s":["glutes","add"],"q":["add"]},"quad extension":{"p":["quads"],"s":[],"q":[]},"seated leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"standing calf raise":{"p":["gast"],"s":["sol"],"q":[]},"dumbbell lunge":{"p":["quads","glutes"],"s":["hamstrings","add","glute"],"q":["hamstrings","add","glute"]},"hip thrust":{"p":["glutes"],"s":["hamstrings","quads","add"],"q":["hamstrings","quads","add"]},"front squat":{"p":["quads"],"s":["glutes","lowerBack","abs","add"],"q":["add"]},"goblet squat":{"p":["quads"],"s":["glutes","add","abs"],"q":["add","abs"]},"hack squat":{"p":["quads"],"s":["glutes","add"],"q":["add"]},"lying leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"standing leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"seated calf raise":{"p":["sol"],"s":["gast"],"q":["gast"]},"leg press calf raise":{"p":["gast"],"s":["sol"],"q":[]},"bulgarian split squat":{"p":["quads","glutes"],"s":["hamstrings","add","glute"],"q":["hamstrings","add","glute"]},"hip adduction":{"p":["add"],"s":["hipFlexors"],"q":["hipFlexors"]},"hip abduction":{"p":["glute"],"s":["glutes","obliques"],"q":["glutes","obliques"]},"tibialis raise":{"p":["shin"],"s":[],"q":[]},"wrist curl":{"p":["flex"],"s":[],"q":[]},"reverse wrist curl":{"p":["ext"],"s":[],"q":[]},"reverse curl":{"p":["brachioradialis"],"s":["brachialis","biceps","ext"],"q":[]},"farmer's carry":{"p":["flex"],"s":["upperTraps","obliques","glute"],"q":["obliques","glute"]},"neck flexion":{"p":["neck"],"s":[],"q":[]},"neck extension":{"p":["neck"],"s":[],"q":[]},"plank":{"p":["abs"],"s":["obliques","serratusAnterior"],"q":["serratusAnterior"]},"side plank":{"p":["obliques"],"s":["abs","glute","side","add"],"q":["side","add"]},"cable crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"hanging leg raise":{"p":["abs","hipFlexors"],"s":["flex","lats","obliques"],"q":["flex","lats","obliques"]},"russian twist":{"p":["obliques"],"s":["abs","hipFlexors"],"q":["hipFlexors"]},"ab wheel rollout":{"p":["abs"],"s":["obliques","lats","front","serratusAnterior"],"q":["serratusAnterior"]},"crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"reverse crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"pallof press":{"p":["obliques"],"s":["abs","glute","serratusAnterior"],"q":["glute","serratusAnterior"]},"machine biceps curl":{"p":["biceps"],"s":["brachialis"],"q":[]},"machine triceps press":{"p":["triceps"],"s":["chestLower","front"],"q":["chestLower","front"]},"machine seated row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"machine abdominal crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"machine back extension":{"p":["lowerBack"],"s":[],"q":[]},"rotary torso machine":{"p":["obliques"],"s":["abs"],"q":[]},"assisted dip":{"p":["triceps"],"s":["chestLower","front","chestMid","chestUpper","serratusAnterior"],"q":["chestMid","chestUpper","serratusAnterior"]},"machine glute kickback":{"p":["glutes"],"s":["hamstrings"],"q":["hamstrings"]},"incline machine press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"low-to-high cable fly":{"p":["chestUpper"],"s":["chestMid","chestLower","front"],"q":["chestMid","chestLower","front"]},"dips":{"p":["triceps"],"s":["chestLower","chestMid","shoulders"],"q":[]},"shrugs":{"p":["upperTraps"],"s":[],"q":[]},"leg curl":{"p":["hamstrings"],"s":["calves"],"q":["calves"]},"calf extension":{"p":["calves"],"s":[],"q":[]}};
+var EXERCISE_MUSCLE_ROLES={"bench press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"incline barbell press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"decline bench press":{"p":["chestLower"],"s":["triceps","chestMid","chestUpper","front"],"q":["chestMid","chestUpper","front"]},"dumbbell bench press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"incline dumbbell press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"decline dumbbell press":{"p":["chestLower"],"s":["triceps","chestMid","chestUpper","front"],"q":["chestMid","chestUpper","front"]},"machine chest press":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower"],"q":["chestUpper","chestLower"]},"pec deck":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"cable fly":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"push-ups":{"p":["chestMid"],"s":["triceps","front","chestUpper","chestLower","serratusAnterior","abs"],"q":["chestUpper","chestLower","serratusAnterior","abs"]},"dumbbell fly":{"p":["chestMid"],"s":["chestUpper","chestLower","front"],"q":["chestUpper","chestLower","front"]},"chest dips":{"p":["chestLower"],"s":["triceps","front","chestMid","chestUpper","serratusAnterior","abs"],"q":["chestMid","chestUpper","serratusAnterior","abs"]},"scapular push-up":{"p":["serratusAnterior"],"s":["chestMid","front","triceps","abs"],"q":["chestMid","front","triceps","abs"]},"seated dumbbell press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","serratusAnterior"],"q":["upperTraps","lowerTraps","serratusAnterior"]},"barbell overhead press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","abs","serratusAnterior"],"q":["upperTraps","lowerTraps","abs","serratusAnterior"]},"machine shoulder press":{"p":["front"],"s":["triceps","side","upperTraps","lowerTraps","serratusAnterior"],"q":["upperTraps","lowerTraps","serratusAnterior"]},"lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"front raise":{"p":["front"],"s":["side","chestUpper"],"q":["side","chestUpper"]},"dumbbell shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"face pull":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["lowerTraps"]},"cable lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"machine lateral raise":{"p":["side"],"s":["front","upperTraps"],"q":["front","upperTraps"]},"barbell shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"machine shrugs":{"p":["upperTraps"],"s":["flex"],"q":["flex"]},"upright row":{"p":["side","upperTraps"],"s":["front","rearDelts","flex","brachialis"],"q":["front","rearDelts","flex","brachialis"]},"rear delt fly":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["infraspinatus","teresMinor","lowerTraps"]},"db rear delt fly":{"p":["rearDelts"],"s":["middleTraps","rhomboids","infraspinatus","teresMinor","lowerTraps"],"q":["infraspinatus","teresMinor","lowerTraps"]},"cable external rotation":{"p":["infraspinatus"],"s":["teresMinor","rearDelts"],"q":["rearDelts"]},"dumbbell curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"hammer curl":{"p":["brachialis"],"s":["biceps","brachioradialis"],"q":[]},"preacher curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"cable curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"barbell curl":{"p":["biceps"],"s":["brachialis","flex"],"q":["flex"]},"incline dumbbell curl":{"p":["biceps"],"s":["brachialis","flex","front"],"q":["flex","front"]},"triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"overhead triceps extension":{"p":["triceps"],"s":[],"q":[]},"skullcrusher":{"p":["triceps"],"s":[],"q":[]},"triceps dips":{"p":["triceps"],"s":["chestLower","front","chestMid","chestUpper","serratusAnterior"],"q":["chestMid","chestUpper","serratusAnterior"]},"rope triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"v-bar triceps pushdown":{"p":["triceps"],"s":[],"q":[]},"cable overhead triceps extension":{"p":["triceps"],"s":[],"q":[]},"close-grip bench press":{"p":["triceps"],"s":["chestMid","front","chestUpper","chestLower","serratusAnterior"],"q":["chestUpper","chestLower","serratusAnterior"]},"lat pulldown":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"seated cable row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"dumbbell row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"conventional barbell deadlift":{"p":["glutes","lowerBack","quads"],"s":["hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"close grip lat pulldown":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"reverse grip lat pulldown":{"p":["lats"],"s":["teresMajor","brachialis","biceps","middleTraps","lowerTraps","flex"],"q":["middleTraps","lowerTraps","flex"]},"wide grip pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"chin-ups":{"p":["lats"],"s":["teresMajor","brachialis","biceps","middleTraps","lowerTraps","flex"],"q":["middleTraps","lowerTraps","flex"]},"assisted pull-ups":{"p":["lats"],"s":["teresMajor","biceps","middleTraps","lowerTraps","brachialis","flex"],"q":["middleTraps","lowerTraps","brachialis","flex"]},"bent-over barbell row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","lowerBack","brachialis","flex"],"q":["brachialis","flex"]},"t-bar row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","lowerBack","brachialis","flex"],"q":["brachialis","flex"]},"romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"kettlebell deadlift":{"p":["glutes","lowerBack"],"s":["quads","hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"dumbbell deadlift":{"p":["glutes","lowerBack"],"s":["quads","hamstrings","upperTraps","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"kettlebell romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"dumbbell romanian deadlift":{"p":["hamstrings","glutes"],"s":["lowerBack","abs","lats","add","flex"],"q":["abs","lats","add","flex"]},"straight-arm pulldown":{"p":["lats"],"s":["teresMajor","triceps","rearDelts","middleTraps","lowerTraps","abs"],"q":["rearDelts","middleTraps","lowerTraps","abs"]},"chest-supported row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"back extension":{"p":["lowerBack"],"s":["glutes","hamstrings","add"],"q":["add"]},"barbell back squat":{"p":["quads","glutes"],"s":["lowerBack","abs","add"],"q":["abs","add"]},"leg press":{"p":["quads"],"s":["glutes","add"],"q":["add"]},"quad extension":{"p":["quads"],"s":[],"q":[]},"seated leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"standing calf raise":{"p":["gast"],"s":["sol"],"q":[]},"dumbbell lunge":{"p":["quads","glutes"],"s":["hamstrings","add","glute"],"q":["hamstrings","add","glute"]},"hip thrust":{"p":["glutes"],"s":["hamstrings","quads","add"],"q":["hamstrings","quads","add"]},"front squat":{"p":["quads"],"s":["glutes","lowerBack","abs","add"],"q":["add"]},"goblet squat":{"p":["quads"],"s":["glutes","add","abs"],"q":["add","abs"]},"hack squat":{"p":["quads"],"s":["glutes","add"],"q":["add"]},"lying leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"standing leg curl":{"p":["hamstrings"],"s":["gast"],"q":["gast"]},"seated calf raise":{"p":["sol"],"s":["gast"],"q":["gast"]},"leg press calf raise":{"p":["gast"],"s":["sol"],"q":[]},"bulgarian split squat":{"p":["quads","glutes"],"s":["hamstrings","add","glute"],"q":["hamstrings","add","glute"]},"hip adduction":{"p":["add"],"s":["hipFlexors"],"q":["hipFlexors"]},"hip abduction":{"p":["glute"],"s":["glutes","obliques"],"q":["glutes","obliques"]},"tibialis raise":{"p":["shin"],"s":[],"q":[]},"wrist curl":{"p":["flex"],"s":[],"q":[]},"reverse wrist curl":{"p":["ext"],"s":[],"q":[]},"reverse curl":{"p":["brachioradialis"],"s":["brachialis","biceps","ext"],"q":[]},"farmer's carry":{"p":["flex"],"s":["upperTraps","obliques","glute"],"q":["obliques","glute"]},"neck flexion":{"p":["neck"],"s":[],"q":[]},"neck extension":{"p":["neck"],"s":[],"q":[]},"plank":{"p":["abs"],"s":["obliques","serratusAnterior"],"q":["serratusAnterior"]},"side plank":{"p":["obliques"],"s":["abs","glute","side","add"],"q":["side","add"]},"cable crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"hanging leg raise":{"p":["abs","hipFlexors"],"s":["flex","lats","obliques"],"q":["flex","lats","obliques"]},"russian twist":{"p":["obliques"],"s":["abs","hipFlexors"],"q":["hipFlexors"]},"ab wheel rollout":{"p":["abs"],"s":["obliques","lats","front","serratusAnterior"],"q":["serratusAnterior"]},"crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"reverse crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"pallof press":{"p":["obliques"],"s":["abs","glute","serratusAnterior"],"q":["glute","serratusAnterior"]},"machine biceps curl":{"p":["biceps"],"s":["brachialis"],"q":[]},"machine triceps press":{"p":["triceps"],"s":["chestLower","front"],"q":["chestLower","front"]},"machine seated row":{"p":["lats"],"s":["rhomboids","middleTraps","rearDelts","teresMajor","biceps","brachialis","flex"],"q":["brachialis","flex"]},"machine abdominal crunch":{"p":["abs"],"s":["obliques"],"q":["obliques"]},"machine back extension":{"p":["lowerBack"],"s":[],"q":[]},"rotary torso machine":{"p":["obliques"],"s":["abs"],"q":[]},"assisted dip":{"p":["triceps"],"s":["chestLower","front","chestMid","chestUpper","serratusAnterior"],"q":["chestMid","chestUpper","serratusAnterior"]},"machine glute kickback":{"p":["glutes"],"s":["hamstrings"],"q":["hamstrings"]},"incline machine press":{"p":["chestUpper"],"s":["triceps","front","chestMid","chestLower"],"q":["chestMid","chestLower"]},"low-to-high cable fly":{"p":["chestUpper"],"s":["chestMid","chestLower","front"],"q":["chestMid","chestLower","front"]},"dips":{"p":["triceps"],"s":["chestLower","chestMid","shoulders"],"q":[]},"shrugs":{"p":["upperTraps"],"s":[],"q":[]},"leg curl":{"p":["hamstrings"],"s":["calves"],"q":["calves"]},"calf extension":{"p":["gast","sol"],"s":[],"q":[]}};
 var GYM_MUSCLE_NAMES=[["abs","Abdominals"],["add","Adductors"],["biceps","Biceps"],["brachioradialis","Brachioradialis"],["lowerBack","Erector spinae (lower back)"],["ext","Forearm extensors"],["flex","Forearm flexors"],["front","Front delts"],["gast","Gastrocnemius"],["glutes","Gluteus maximus"],["glute","Gluteus medius"],["hamstrings","Hamstrings"],["hipFlexors","Hip flexors"],["infraspinatus","Infraspinatus"],["lats","Lats"],["chestLower","Lower chest"],["lowerTraps","Lower trapezius"],["chestMid","Mid chest"],["middleTraps","Middle trapezius"],["neck","Neck"],["obliques","Obliques"],["quads","Quadriceps"],["rearDelts","Rear delts"],["rhomboids","Rhomboids"],["serratusAnterior","Serratus anterior"],["side","Side delts"],["sol","Soleus"],["teresMajor","Teres major"],["teresMinor","Teres minor"],["shin","Tibialis anterior"],["triceps","Triceps"],["chestUpper","Upper chest"],["upperTraps","Upper trapezius"]];
 var GYM_MUSCLES_TOP_DOWN=["neck","upperTraps","front","side","rearDelts","infraspinatus","teresMinor","teresMajor","middleTraps","rhomboids","lowerTraps","lats","lowerBack","chestUpper","chestMid","chestLower","serratusAnterior","biceps","triceps","flex","ext","brachioradialis","abs","obliques","hipFlexors","glutes","glute","quads","add","hamstrings","gast","sol","shin"].map(function(key){return GYM_MUSCLE_NAMES.find(function(muscle){return muscle[0]===key;});});
 var GYM_VISIBLE_MUSCLES=new Set(["abs","add","biceps","chestLower","chestMid","chestUpper","ext","flex","front","gast","glute","glutes","hamstrings","infraspinatus","lats","lowerBack","lowerTraps","middleTraps","obliques","quads","rearDelts","rhomboids","shin","side","sol","teresMajor","teresMinor","triceps","upperTraps"]);
@@ -6332,7 +6379,7 @@ function appendChristmasMuscleFigure(panel,side,heat){
   var model=selectedMuscleFigure();
   var frame=h('div',{class:'christmas-muscle-frame'+(model==='female'?' female':'')});
   frame.innerHTML=muscleSvg(side,heat);
-  if(S.settings.seasonalFeatures!==false)frame.appendChild(santaHat(model,side));
+  if(seasonalActive('christmas'))frame.appendChild(santaHat(model,side));
   panel.appendChild(frame);
 }
 function santaHat(model,side){
@@ -6484,9 +6531,9 @@ function viewExerciseLibrary(){
   add.appendChild(toggle);add.appendChild(fields);root.appendChild(add);validate();
   var lib=exerciseLibrary(true);
   Object.keys(lib).forEach(function(g){if(!lib[g].length)return;var card=h('div',{class:'card'});card.appendChild(h('h3',{text:g,style:'color:var(--acc)'}));
-    lib[g].forEach(function(n){var fav=(st.exerciseFavourites||[]).indexOf(n)>=0,removed=(st.removedExercises||[]).indexOf(n)>=0;
+    lib[g].forEach(function(n){var fav=isFavourite(n),removed=(st.removedExercises||[]).indexOf(n)>=0;
       card.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center;margin:8px 0'},[
-        h('span',{text:n,style:'flex:1;min-width:0;overflow-wrap:anywhere;'+(removed?'opacity:.4;':'')}),h('button',{class:'btn favourite-star',text:'☆','aria-pressed':String(fav),style:removed?'visibility:hidden':('color:'+(fav?'var(--acc)':'#fff')+';font-size:25px;line-height:1;background:transparent;'),'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
+        h('span',{text:n,style:'flex:1;min-width:0;overflow-wrap:anywhere;'+(removed?'opacity:.4;':'')}),h('button',{class:'btn favourite-star',text:fav?'★':'☆','aria-pressed':String(fav),style:removed?'visibility:hidden':('color:'+(fav?'var(--acc)':'#fff')+';font-size:25px;line-height:1;background:transparent;'),'aria-label':(fav?'Remove favourite ':'Favourite ')+n,onclick:function(){st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return favouriteIdentity(x)!==favouriteIdentity(n);});if(!fav)st.exerciseFavourites.push(n);saveSettings();render();}}),
         removed&&(st.customExercises||[]).some(function(e){return e.name===n;})&&!Object.keys(LIB).some(function(g){return LIB[g].includes(n);})?h('button',{class:'btn',text:'DELETE',style:'background:#b91c1c;color:#fff;border-color:#ef4444',onclick:function(){if(!window.confirm('Permanently delete '+n+' from your exercise list?'))return;st.customExercises=(st.customExercises||[]).filter(function(e){return e.name!==n;});st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});st.exerciseFavourites=(st.exerciseFavourites||[]).filter(function(x){return x!==n;});saveSettings();render();}}):null,
         h('button',{class:'btn',text:removed?'Add':'Remove',onclick:function(){st.removedExercises=(st.removedExercises||[]).filter(function(x){return x!==n;});if(!removed)st.removedExercises.push(n);saveSettings();render();}})
       ]));
@@ -6960,7 +7007,7 @@ function showGymSplash(){
       if(layer.classList.contains('gs-waiting')&&svg.isConnected)svg.replaceWith(flat);
     }finally{URL.revokeObjectURL(url);}
   }
-  if(S.settings.seasonalFeatures!==false){
+  if(seasonalActive('christmas')){
     hat=santaHat(splashModel);figure.appendChild(hat);
     var snow=h('div',{class:'gs-christmas-snow','aria-hidden':'true'});
     for(var i=0;i<34;i++){
