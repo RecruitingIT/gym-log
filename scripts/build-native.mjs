@@ -10,19 +10,24 @@ const html = await readFile(resolve(out,'index.html'),'utf8');
 // Native builds use bundled assets, not the PWA service worker.
 const patched = html.replaceAll("'serviceWorker' in navigator","false");
 if (patched === html) throw new Error('Expected PWA service worker checks not found; review native build.');
-await writeFile(resolve(out,'index.html'),patched);
+// The development branch bundles only an offline, local test profile.
+const { isolateDevBundle } = await import('./dev-bundle.mjs');
+await writeFile(resolve(out,'index.html'),isolateDevBundle(patched));
+await rm(resolve(out,'supabase.js'));
 console.log('Native web bundle ready.');
 
 const android = resolve('android/app/src/main');
-const activity = resolve(android, 'java/uk/co/loglotechnologies/gymlog/MainActivity.java');
+const javaPackage = 'uk.co.loglotechnologies.gymlog.dev';
+const javaDirectory = resolve(android, 'java', ...javaPackage.split('.'));
+const activity = resolve(javaDirectory, 'MainActivity.java');
 const main = await readFile(activity, 'utf8').catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
 if (main) {
-  await copyFile('scripts/GymLoginPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymLoginPlugin.java'));
-  await copyFile('scripts/GymHealthPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymHealthPlugin.java'));
-  await copyFile('scripts/GymRestTimerPlugin.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymRestTimerPlugin.java'));
-  await copyFile('scripts/GymRestAudioService.java', resolve(android, 'java/uk/co/loglotechnologies/gymlog/GymRestAudioService.java'));
+  for (const name of ['GymLoginPlugin','GymHealthPlugin','GymRestTimerPlugin','GymRestAudioService']) {
+    const source = await readFile('scripts/'+name+'.java','utf8');
+    await writeFile(resolve(javaDirectory,name+'.java'), source.replace('package uk.co.loglotechnologies.gymlog;', 'package '+javaPackage+';'));
+  }
   if (!main.includes('registerPlugin(GymHealthPlugin.class)')) {
     const marker = 'extends BridgeActivity {';
     if (!main.includes(marker)) throw new Error('Cannot register Health Connect in MainActivity.');
@@ -68,5 +73,10 @@ if (main) {
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-initiated workout rest timer: short, precisely timed audible alerts during a workout while the screen is off or another app is visible." />
         </service>
     </application>`);
+  // No network access, no automatic Android cloud backup, even if a library requests it.
+  if (!xml.includes('xmlns:tools=')) xml = xml.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ');
+  xml = xml.replace(/<uses-permission android:name="android.permission.INTERNET"[^>]*\/>/g,'');
+  xml = xml.replace('<application','<uses-permission android:name="android.permission.INTERNET" tools:node="remove" />\n    <application');
+  xml = xml.replace(/android:allowBackup="[^"]*"/,'android:allowBackup="false"');
   await writeFile(manifest, xml);
 }

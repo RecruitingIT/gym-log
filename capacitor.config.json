@@ -1,6 +1,6 @@
 {
-  "appId": "uk.co.loglotechnologies.gymlog",
-  "appName": "Gym Log",
+  "appId": "uk.co.loglotechnologies.gymlog.dev",
+  "appName": "Gym Log Dev",
   "loggingBehavior": "none",
   "webDir": "native-www"
 }
