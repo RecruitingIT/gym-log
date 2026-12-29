@@ -8,4 +8,4 @@ def update(path, replacements):
     p.write_text(s)
 update('android/variables.gradle',[(r'(compileSdkVersion\s*=\s*)\d+',r'\g<1>36'),(r'(targetSdkVersion\s*=\s*)\d+',r'\g<1>36'),(r'(minSdkVersion\s*=\s*)\d+',r'\g<1>24')])
 update('android/build.gradle',[(r'(com\.android\.tools\.build:gradle:)[0-9.]+',r'\g<1>8.10.1')])
-update('android/app/build.gradle',[(r'(versionName\s+)"[^"]+"',r'\g<1>"1.0.1-dev.1"'),(r'(versionCode\s+)\d+',r'\g<1>1')])
+update('android/app/build.gradle',[(r'(versionName\s+)"[^"]+"',r'\g<1>"1.0.2-dev.2"'),(r'(versionCode\s+)\d+',r'\g<1>2')])

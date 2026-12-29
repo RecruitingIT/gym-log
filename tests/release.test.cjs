@@ -21,7 +21,7 @@ test('calf extension has a separate machine identity and correct muscle mapping'
 });
 test('favourites check both equipment categories, without mixing calf variants',()=>{
  const c=vm.createContext({S:{settings:{exerciseFavourites:['Dumbbell curl','Machine shoulder press','Calf extension']}}});
- vm.runInContext(declaration('var LEGACY_EXERCISE_NAMES=')+'\n'+fn('favouriteIdentity')+'\n'+fn('isFavourite'),c);
+ vm.runInContext(declaration('var LEGACY_EXERCISE_NAMES=')+'\n'+fn('favouriteIdentity')+'\n'+fn('retiredExercise')+';'+fn('isFavourite'),c);
  assert.equal(c.isFavourite('Dumbbell curl'),true);assert.equal(c.isFavourite('Machine shoulder press'),true);assert.equal(c.isFavourite('Standing calf raise'),false);
  assert.ok(html.includes("equipmentAction('Favourites',function(){showExercises('favourites');})"));assert.ok(html.includes('favourites?isFavourite(option.value):EXERCISE_MACHINES.has(option.value)===machine'));
 });
@@ -47,4 +47,39 @@ test('failed archive or reset never clears the active workout or claims success'
 });
 test('history round numbering restarts and pending empty drafts are retried',()=>{
  assert.ok(html.includes('if(entry.roundStart)setNumber=0;'));assert.ok(html.includes('Array.from(new Set(localIds().concat(pend)))'));
+});
+test('all 21 cardio types allow duration and effort without optional readings',()=>{
+ const c=vm.createContext({D:()=>'km',EFF:['','Easy','Moderate','Hard','Very hard','Max'],dconv:(x)=>x});
+ const section=html.slice(html.indexOf('var CARDIO_METRICS='),html.indexOf('function cardiosOf('));
+ vm.runInContext(declaration('var CARDIO=')+'\n'+section,c);
+ assert.equal(c.CARDIO.length,21);
+ for(const type of c.CARDIO){
+   assert.ok(c.cardioFields({type}).length,type);
+   assert.equal(c.cardioValid({type,min:'20',e:3}),true,type);
+   assert.equal(c.cardioValid({type,min:'0',e:3}),false,type);
+   assert.equal(c.cardioValid({type,min:'20',e:0}),false,type);
+ }
+ assert.equal(c.cardioValid({type:'Exercise Bike',min:20,e:3,dist:-1}),false);
+ assert.equal(c.cardioValid({type:'Skipping',min:20,e:3,metrics:{skips:1.5}}),false);
+ assert.ok(c.cardioSummary({type:'Exercise Bike',min:30,e:3,dist:10}).includes('Avg 20.0 km/h'));
+ assert.equal(c.cardioType('Stair climber'),'Stair master');
+ assert.equal(c.cardioType('Rowing machine'),'Rowing');
+});
+test('exercise rest settings override the default; supersets use longest member duration',()=>{
+ const c=vm.createContext({S:{settings:{restSecs:60}},saveSettings(){}});
+ vm.runInContext(declaration('var LEGACY_EXERCISE_NAMES=')+'\n'+['favouriteIdentity','restDuration','setExerciseRest','restForSuperset'].map(fn).join('\n'),c);
+ assert.equal(c.restDuration('Dumbbell curl'),60);
+ c.setExerciseRest('Dumbbell curl',30);
+ c.setExerciseRest('Calf extension',90);
+ assert.equal(c.restDuration('dumbbell curl'),30);
+ assert.equal(c.restForSuperset({exercises:[{name:'Dumbbell curl'},{name:'Calf extension'}]}),90);
+ c.setExerciseRest('Calf extension',0);assert.equal(c.restDuration('Calf extension'),0);
+});
+test('machine quick jumps retain kg and lb values and retired shrugs remain unavailable',()=>{
+ const c=vm.createContext({});vm.runInContext(fn('machineQuickJumps')+'\n'+fn('retiredExercise')+'\n'+declaration('var LIB=')+'\n'+declaration('var EXERCISE_MACHINES='),c);
+ assert.equal(c.machineQuickJumps('kg').join(','),'4.5,11,18,25,32,39,45,52,59,66,73,79,86,93,100,107,113,120,127,134');
+ assert.equal(c.machineQuickJumps('lb')[19],295);
+ assert.equal(c.retiredExercise('Machine shrugs'),true);
+ assert.equal(c.EXERCISE_MACHINES.has('Machine shrugs'),false);
+ assert.ok(!Object.values(c.LIB).flat().includes('Machine shrugs'));
 });
