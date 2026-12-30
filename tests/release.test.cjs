@@ -83,3 +83,24 @@ test('machine quick jumps retain kg and lb values and retired shrugs remain unav
  assert.equal(c.EXERCISE_MACHINES.has('Machine shrugs'),false);
  assert.ok(!Object.values(c.LIB).flat().includes('Machine shrugs'));
 });
+test('restore backup confirms persisted writes and rejects malformed or failed imports',()=>{
+ const initial={plan:{Mon:{ex:[]}},sessions:{old:{exercises:[]}},settings:{restSecs:60}};
+ function ctx(failKey){
+  const state=JSON.parse(JSON.stringify(initial)),storage=new Map([['gl-plan',JSON.stringify(initial.plan)],['gl-settings',JSON.stringify(initial.settings)],['gl-s-old',JSON.stringify(initial.sessions.old)]]);
+  const c=vm.createContext({S:state,DEF_SET:{restSecs:60},clone:o=>JSON.parse(JSON.stringify(o)),storageKey:k=>k,col:null,localStorage:{getItem:k=>storage.get(k)??null,setItem(k,v){if(k===failKey)throw Error('quota');storage.set(k,v);},removeItem:k=>storage.delete(k)}});
+  vm.runInContext(fn('restoreBackup'),c);return {c,state,storage};
+ }
+ const raw=JSON.stringify({plan:{Mon:{ex:[]}},settings:{restSecs:90},sessions:{new:{exercises:[]}}});
+ const success=ctx();success.c.restoreBackup(raw);
+ assert.equal(success.state.settings.restSecs,90);
+ assert.equal(success.storage.get('gl-s-new'),'{"exercises":[]}');
+ assert.equal(JSON.parse(success.storage.get('gl-settings')).restSecs,90);
+ const failed=ctx('gl-s-new'),before=Array.from(failed.storage);
+ assert.throws(()=>failed.c.restoreBackup(raw));
+ assert.deepEqual(failed.state,initial);assert.deepEqual(Array.from(failed.storage),before);
+ assert.throws(()=>failed.c.restoreBackup('invalid'));
+ assert.throws(()=>failed.c.restoreBackup('{"sessions":[]}'));
+ assert.throws(()=>failed.c.restoreBackup('{"sessions":{"bad":null}}'));
+ assert.ok(html.includes("restoreMsg.textContent='data import successful'"));
+ assert.ok(html.includes("restoreMsg.textContent='import unsuccessful. Please try again or contact support.'"));
+});

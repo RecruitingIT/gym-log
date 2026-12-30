@@ -6784,13 +6784,35 @@ function viewSettings(){
   return root;
 }
 
+// Restore only after all imported values have been stored and read back successfully.
+function restoreBackup(raw){
+  var o=JSON.parse(raw);
+  function object(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
+  if(!object(o)||!object(o.sessions)||!Object.values(o.sessions).every(function(v){return object(v)&&(!('exercises' in v)||Array.isArray(v.exercises));})||(o.plan!=null&&!object(o.plan))||(o.settings!=null&&!object(o.settings)))throw new Error('Invalid backup');
+  var plan=o.plan||S.plan,settings=o.settings?Object.assign({},clone(DEF_SET),{scheduleAuto:false},o.settings):S.settings;
+  var writes=new Map([['gl-plan',JSON.stringify(plan)],['gl-settings',JSON.stringify(settings)]]);
+  Object.keys(o.sessions).forEach(function(k){writes.set('gl-s-'+k,JSON.stringify(o.sessions[k]));});
+  var before=new Map(),attempted=[];
+  // Capture the previous values before writing; localStorage helpers suppress errors.
+  writes.forEach(function(v,k){var full=storageKey(k);before.set(full,localStorage.getItem(full));});
+  try{
+    writes.forEach(function(v,k){var full=storageKey(k);attempted.push(full);localStorage.setItem(full,v);if(localStorage.getItem(full)!==v)throw new Error('Backup verification failed');});
+  }catch(e){
+    attempted.reverse().forEach(function(k){try{var old=before.get(k);if(old===null)localStorage.removeItem(k);else localStorage.setItem(k,old);}catch(rollbackError){}});
+    throw e;
+  }
+  S.plan=plan;S.sessions=o.sessions;S.settings=settings;
+  if(col){try{col.doc('plan').set({days:S.plan,implemented:implementedPlan()})}catch(e){}}
+}
 function viewDataDetail(){
   var root=h('div',{class:'left'}),card=h('div',{class:'card',style:'margin-top:14px'});
   root.appendChild(h('h1',{text:tab==='login'?(cloud.user?'Account':'Login'):'Export and Backup'}));
   if(tab==='login'){if(cloud.user){card.style.display='flex';card.style.flexDirection='column';card.style.minHeight='0';card.style.padding='12px';}cloudCard(card);}else{
     var ta=h('textarea',{rows:'4',placeholder:'Paste a backup here to restore, or copy something from the buttons below'});
-    var msg=h('div',{class:'note'});
-    function copyText(t){ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
+    var msg=h('div',{class:'note'}),restoreMsg=h('div',{class:'note restore-backup-status',role:'status','aria-live':'polite',style:'margin-top:8px;font-weight:600;text-align:left'});
+    function clearRestoreStatus(){restoreMsg.textContent='';restoreMsg.style.color='';}
+    ta.addEventListener('input',clearRestoreStatus);
+    function copyText(t){clearRestoreStatus();ta.value=t;ta.select();try{navigator.clipboard.writeText(t).then(function(){msg.textContent='Copied.'},function(){msg.textContent='Select the text above and copy it.'});}catch(e){msg.textContent='Select the text above and copy it.';}}
     card.appendChild(h('div',{class:'note',text:'A copy is also kept on this phone. You can export a backup too.'}));
     card.appendChild(h('div',{class:'row',style:'margin:12px 0 10px'},[
       h('button',{class:'btn pri',text:'Download CSV',onclick:function(){dl('workout-log.csv',buildCsv(),'text/csv');msg.textContent='If nothing downloads, use Copy CSV instead.';}}),
@@ -6799,12 +6821,12 @@ function viewDataDetail(){
     card.appendChild(ta);
     card.appendChild(h('div',{class:'row',style:'margin-top:8px'},[
       h('button',{class:'btn',text:'Restore from backup',onclick:function(){
-        try{var o=JSON.parse(ta.value);if(!o.sessions)throw 0;
-          S.plan=o.plan||S.plan;S.sessions=o.sessions;if(o.settings)mergeSettings(o.settings);
-          savePlan();Object.keys(S.sessions).forEach(function(k){lsSet('gl-s-'+k,JSON.stringify(S.sessions[k]))});
-          lsSet('gl-settings',JSON.stringify(S.settings));applyScheme();render();
-        }catch(e){msg.textContent='That does not look like a valid backup.';}}}),
+        clearRestoreStatus();msg.textContent='';
+        try{restoreBackup(ta.value);applyScheme();ta.value='';
+          restoreMsg.style.color='#FAA944';restoreMsg.textContent='data import successful';
+        }catch(e){restoreMsg.style.color='#FF6565';restoreMsg.textContent='import unsuccessful. Please try again or contact support.';}}}),
       h('button',{class:'btn',text:'Reset settings',onclick:function(){S.settings=clone(DEF_SET);lsSet('gl-settings',JSON.stringify(S.settings));if(col){try{col.doc('settings').set(S.settings)}catch(e){}}applyScheme();render();}})]));
+    card.appendChild(restoreMsg);
     card.appendChild(msg);
   }
   root.appendChild(card);if(card.registrationSection)root.appendChild(card.registrationSection);return root;
