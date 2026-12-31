@@ -816,7 +816,33 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
 .custom-cardio-locked{filter:grayscale(1);opacity:.4!important;pointer-events:none}
 
 .custom-muscle-row{position:relative;width:100%}.custom-muscle-row>.sel{width:100%!important;min-height:44px;margin:0!important;box-sizing:border-box}.custom-muscle-clear{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);border:0!important;background:none!important;color:var(--txt);font-size:calc(12px + var(--text-increase, 0px));padding:6px!important;min-width:0!important;white-space:nowrap;box-shadow:none!important}.custom-muscle-clear[hidden]{display:none!important}
-.home-grid .ab{overflow:hidden;isolation:isolate}.home-grid .home-touch-ripple{position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(circle,rgba(135,184,235,.25) 0%,rgba(135,184,235,.18) 55%,rgba(135,184,235,0) 75%);transform:translate(-50%,-50%) scale(0);animation:homeTouchRipple 280ms ease-out forwards;z-index:0}.home-grid .ab>.aic,.home-grid .ab>.alb{position:relative;z-index:1}@keyframes homeTouchRipple{0%{transform:translate(-50%,-50%) scale(0);opacity:1}75%{opacity:.9}100%{transform:translate(-50%,-50%) scale(1.35);opacity:.35}}
+/* Home controls: keep the grid and contents fixed; inset only the visible face by 2.5% per edge. */
+#app .home-grid .ab:not(.wide){
+  --home-press-depth:4px;
+  background:transparent;border-color:transparent;box-shadow:none;overflow:visible;isolation:isolate;
+  -webkit-tap-highlight-color:transparent;
+}
+#app .home-grid .ab:not(.wide)::before{
+  content:"";position:absolute;inset:2.5%;border-radius:inherit;pointer-events:none;z-index:0;
+  background:linear-gradient(165deg,color-mix(in srgb,var(--cardA) 89%,var(--txt)),var(--cardA) 55%,color-mix(in srgb,var(--cardA) 88%,var(--cardB)));
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--txt) 32%,transparent),0 var(--home-press-depth) 0 color-mix(in srgb,var(--cardB) 70%,#000),0 7px 12px #0004;
+  transition:transform 150ms cubic-bezier(.2,.8,.25,1.12),box-shadow 150ms ease-out;
+}
+#app .home-grid .ab:not(.wide)>.aic,#app .home-grid .ab:not(.wide)>.alb{position:relative;z-index:1;transition:transform 150ms cubic-bezier(.2,.8,.25,1.12)}
+#app .home-grid .ab:not(.wide):active:enabled{filter:none;scale:none}
+#app .home-grid .ab:not(.wide):active:enabled::before{
+  transform:translateY(var(--home-press-depth));
+  box-shadow:inset 0 2px 5px #0003,0 1px 2px #0003;
+  transition-duration:60ms;
+}
+#app .home-grid .ab:not(.wide):active:enabled>.aic,#app .home-grid .ab:not(.wide):active:enabled>.alb{
+  transform:translateY(var(--home-press-depth));transition-duration:60ms;
+}
+#app .home-grid .ab:not(.wide):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+  #app .home-grid .ab:not(.wide)::before,#app .home-grid .ab:not(.wide)>.aic,#app .home-grid .ab:not(.wide)>.alb{transition:none}
+  #app .home-grid .ab:not(.wide):active:enabled::before,#app .home-grid .ab:not(.wide):active:enabled>.aic,#app .home-grid .ab:not(.wide):active:enabled>.alb{transform:none}
+}
 button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active:enabled{scale:none}button.app-press-feedback{animation:appPressFeedback 220ms ease-out}@keyframes appPressFeedback{0%{filter:brightness(1.23)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){button.app-press-feedback{animation:none}}
 .history-set-grid{display:grid;row-gap:4px;margin-top:3px;color:#fff}.history-set-grid>span{min-width:0;overflow-wrap:anywhere}.history-set-number{color:rgb(255 255 255 / .6);padding-inline-end:8px}
 
@@ -3413,7 +3439,7 @@ function exCard(root,ses,key,tk,u,day,ex){
         wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2.0;drag.v=dy*2.0/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
         wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-3.5,Math.min(3.5,d.v));function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=.94;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);choose(rp,'r',min+index()*increment);close();}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round((initial-min)/increment)*step;paint();
+        overlay.gymBackDismiss=close;overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);choose(rp,'r',min+index()*increment);close();}});document.body.appendChild(overlay);window.addEventListener('resize',close);wheel.scrollTop=Math.round((initial-min)/increment)*step;paint();
       });
       var eb=effortButton(s.e,function(rating){
         if(S.sessions[key]!==ses||ex.sets.indexOf(s)<0){render();return;}
@@ -3585,7 +3611,7 @@ function submitSessionButton(root,ses,key,day){
           h('p',{text:"Let's see what you hit today"}),
           h('div',{class:'row',style:'justify-content:center'},[h('button',{class:'btn pri',text:'OK',onclick:showTodaysMuscles})])
         ]));
-        document.body.appendChild(savedOverlay);
+        savedOverlay.gymBackDismiss=function(){savedOverlay.remove();};document.body.appendChild(savedOverlay);
       }
     }
     overlay.setAttribute('aria-label',day?'Good work':'Session notes');
@@ -4153,7 +4179,7 @@ function openAnchoredNumberWheel(btn,min,max,inc,initial,label,format,onChoose,j
   wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();wheel.setPointerCapture(e.pointerId);wheel.scrollTop+=dy*2;drag.v=dy*2/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
   wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var raw=performance.now()-d.t>90?0:d.v,boost=Math.max(0,Math.min(1,(Math.abs(raw)-.8)/2.7)),v=Math.max(-3.5,Math.min(3.5,raw))*(1+.8*boost),decay=.94+.024*boost;function glide(){var before=wheel.scrollTop;wheel.scrollTop+=v*16;v*=decay;if(Math.abs(v)>.06&&wheel.scrollTop!==before)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
   wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-  overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)choose(min+index()*inc);});document.body.appendChild(overlay);window.addEventListener('resize',close);
+  overlay.gymBackDismiss=close;overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay)choose(min+index()*inc);});document.body.appendChild(overlay);window.addEventListener('resize',close);
   wheel.scrollTop=Math.round((initial-min)/inc)*step;paint();if(jumpUnit)attachQuickJumps(overlay,wheel,min,max,inc,step,jumpUnit);
 }
 function workoutTiming(p,onChange,hideSplitHeading){
@@ -4285,7 +4311,7 @@ function viewTrainingPlan(){
         wheel.addEventListener('pointermove',function(e){if(!drag)return;var dy=drag.last-e.clientY,now=performance.now();if(Math.abs(e.clientY-drag.y)>5)drag.moved=true;if(drag.moved){e.preventDefault();if(!wheel.hasPointerCapture(e.pointerId))wheel.setPointerCapture(e.pointerId);move(dy*2.0);drag.v=dy*2.0/Math.max(8,now-drag.t);}drag.last=e.clientY;drag.t=now;});
         wheel.addEventListener('pointerup',function(){if(!drag)return;var d=drag;drag=null;if(!d.moved)return;var v=performance.now()-d.t>90?0:Math.max(-3.5,Math.min(3.5,d.v));function glide(){move(v*16);v*=.94;if(Math.abs(v)>.06)frame=requestAnimationFrame(glide);else snap();}frame=requestAnimationFrame(glide);});
         wheel.addEventListener('pointercancel',function(){drag=null;snap();});
-        overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
+        overlay.gymBackDismiss=close;overlay.appendChild(wheel);overlay.addEventListener('click',function(e){if(e.target===overlay){cancelAnimationFrame(frame);selectDay(index());}});document.body.appendChild(overlay);window.addEventListener('resize',close);drawPosition();
     }});
     var startRow=h('div',{class:'training-start-row',style:'position:relative;margin-bottom:12px'},[startSelect]);
     if(d.startDay)startRow.appendChild(h('button',{type:'button',text:'Clear start day',style:'position:absolute;top:calc(100% + 6px);left:0;width:calc((100% - 16px)/3);white-space:nowrap;text-align:center;background:none;border:0;color:var(--mut);font-size:calc(14px + var(--text-increase, 0px));line-height:14px;padding:0;cursor:pointer',onclick:function(){d.startDay=null;redraw();}}));
@@ -6310,6 +6336,11 @@ function homeNavIcon(name){
   el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+icon.viewBox+'" aria-hidden="true" focusable="false" data-home-icon="'+name+'"><defs>'+grad('ink')+grad('accent')+'</defs>'+icon.art+'</svg>';
   return el;
 }
+function homeButtonHaptic(){
+  // Native Android touch feedback honours the device's system haptic settings.
+  if(window.Capacitor?.getPlatform()!=='android')return;
+  try{window.Capacitor.Plugins.GymNavigation?.homePress()?.catch(function(){});}catch(e){}
+}
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'htitle home-title'},[
@@ -6317,7 +6348,7 @@ function viewHome(){
   ]));
   var B=[['schedule',['Schedule'],'plan','c1'],['workout',['Workout'],'log','c3'],['performance',['Performance'],'performance','c2'],['gains',['Gains'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
-  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
+  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){if(grid.dataset.opening)return;grid.dataset.opening='1';homeButtonHaptic();var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}setTimeout(openPage,150);}},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
   return wrap;
 }
@@ -6871,6 +6902,7 @@ function backTab(){return ['hist','weightsProgression','achievements','fitness']
 var edgeTouch=null;
 document.addEventListener('touchstart',function(e){
   var touch=e.touches[0];
+  if(androidPageHistory()){edgeTouch=null;return;}
   edgeTouch=e.touches.length===1&&(touch.clientX<=20||touch.clientX>=window.innerWidth-20)?touch:null;
 },{passive:true,capture:true});
 document.addEventListener('touchmove',function(e){
@@ -7024,12 +7056,38 @@ function syncAndroidPageHistory(){
     history.pushState({gymLogPage:tab,previousPage:current.gymLogPage},'');
   }
 }
+var androidBackPending=false;
 window.addEventListener('popstate',function(event){
+  androidBackPending=false;
   if(!androidPageHistory()||!event.state?.gymLogPage)return;
   navigateForActivity(event.state.gymLogPage);
   render();
   window.scrollTo(0,0);
 });
+// The native dispatcher calls this for both Android edge swipes and the system Back button.
+// Return false only at the actual home screen, so Android can leave the app normally.
+window.gymLogAndroidBack=function(){
+  if(!androidPageHistory()||!ready||splashRunning||androidBackPending)return true;
+  if(closePageHelp){closePageHelp(true);return true;}
+  var overlays=document.querySelectorAll('.training-confirm,.effort-anchor-overlay');
+  var overlay=overlays[overlays.length-1];
+  if(overlay){
+    if(typeof overlay.gymBackDismiss==='function')overlay.gymBackDismiss();
+    else overlay.click(); // Only backdrop handlers; never click a confirmation or submit button.
+    return true;
+  }
+  if(tab==='home')return false;
+  if(history.state?.gymLogPage===tab&&history.state.previousPage){
+    androidBackPending=true;
+    history.back();
+    // Guard against repeated gestures while popstate is outstanding.
+    setTimeout(function(){androidBackPending=false;},500);
+  }else{
+    navigateForActivity(tab==='today'?'plan':backTab());
+    render();window.scrollTo(0,0);
+  }
+  return true;
+};
 function goToParentPage(parent){
   if(androidPageHistory()&&history.state?.previousPage===parent){
     history.back();

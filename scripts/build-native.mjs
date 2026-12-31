@@ -24,7 +24,7 @@ const main = await readFile(activity, 'utf8').catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
 if (main) {
-  for (const name of ['GymLoginPlugin','GymHealthPlugin','GymRestTimerPlugin','GymRestAudioService']) {
+  for (const name of ['GymLoginPlugin','GymHealthPlugin','GymRestTimerPlugin','GymRestAudioService','GymNavigationPlugin']) {
     const source = await readFile('scripts/'+name+'.java','utf8');
     await writeFile(resolve(javaDirectory,name+'.java'), source.replace('package uk.co.loglotechnologies.gymlog;', 'package '+javaPackage+';'));
   }
@@ -46,6 +46,11 @@ if (main) {
   if (!registered.includes('registerPlugin(GymRestTimerPlugin.class)')) {
     if (!registered.includes('registerPlugin(GymHealthPlugin.class);')) throw new Error('Cannot register rest timer.');
     registered = registered.replace('registerPlugin(GymHealthPlugin.class);','registerPlugin(GymHealthPlugin.class);\n        registerPlugin(GymRestTimerPlugin.class);');
+    await writeFile(activity,registered);
+  }
+  if (!registered.includes('registerPlugin(GymNavigationPlugin.class)')) {
+    if (!registered.includes('registerPlugin(GymHealthPlugin.class);')) throw new Error('Cannot register navigation.');
+    registered = registered.replace('registerPlugin(GymHealthPlugin.class);','registerPlugin(GymHealthPlugin.class);\n        registerPlugin(GymNavigationPlugin.class);');
     await writeFile(activity,registered);
   }
   const manifest = resolve(android, 'AndroidManifest.xml');
