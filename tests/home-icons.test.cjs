@@ -1,21 +1,24 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-test('home tiles use the supplied PNGs with unchanged labels and routes',()=>{
+const vm=require('node:vm');
+test('home tiles use approved theme-aware SVGs with unchanged labels and routes',()=>{
   const html=fs.readFileSync('index.html','utf8');
+  const code=html.slice(html.indexOf('var HOME_NAV_ART='),html.indexOf('function homeNavIcon('));
+  const art=vm.runInNewContext(code+'\nHOME_NAV_ART;');
   const home=html.slice(html.indexOf('function viewHome(){'),html.indexOf('/* ---------- muscle map ---------- */'));
-  const native=fs.readFileSync('scripts/build-native.mjs','utf8');
-  const sw=fs.readFileSync('sw.js','utf8');
   for(const [name,label,route] of [
     ['schedule','Schedule','plan'],['workout','Workout','log'],
     ['performance','Performance','performance'],['gains','Gains','muscle']
   ]){
-    const file='gym-log-'+name+'.png';
-    assert.ok(home.includes(JSON.stringify([file,[label],route]).replaceAll('"',"'").slice(0,-1)));
-    assert.ok(native.includes("'"+file+"'"));
-    assert.ok(sw.includes("'"+file+"'"));
-    const bytes=fs.readFileSync(file);
-    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    assert.ok(home.includes(JSON.stringify([name,[label],route]).replaceAll('"',"'").slice(0,-1)));
+    assert.ok(art[name].viewBox);
+    assert.match(art[name].art,/class="nav-ink"/);
+    assert.match(art[name].art,/class="nav-accent"/);
+    assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
   }
-  assert.ok(home.includes("h('img',{src:b[0],alt:'',draggable:'false'})"));
+  assert.ok(home.includes('homeNavIcon(b[0])'));
+  assert.ok(html.includes('.home-nav-icon .nav-ink{fill:var(--txt)}'));
+  assert.ok(html.includes('.home-nav-icon .nav-accent{fill:var(--acc)}'));
+  assert.match(art.workout.art,/translate\(1840 0\) scale\(-1 1\)/);
 });

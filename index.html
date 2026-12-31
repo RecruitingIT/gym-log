@@ -493,8 +493,10 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .home-grid{width:var(--home-width);gap:calc(var(--home-unit)*3.6)}
 .home-grid .ab{border-radius:calc(var(--home-unit)*5);gap:16px}
 .home-grid .aic{font-size:calc(var(--home-unit)*12)}
-.home-grid .home-nav-icon{display:flex;align-items:center;justify-content:center;width:1.8em;height:1.3em;flex:none}
-.home-grid .home-nav-icon img{display:block;width:1.8em;height:1.8em;object-fit:contain;pointer-events:none}
+.home-grid .home-nav-icon{display:flex;align-items:center;justify-content:center;width:2em;height:1.6em;flex:none}
+.home-grid .home-nav-icon svg{display:block;width:100%;height:100%;pointer-events:none}
+.home-nav-icon .nav-ink{fill:var(--txt)}
+.home-nav-icon .nav-accent{fill:var(--acc)}
 .home-grid .alb{font-size:calc(var(--home-unit)*5.4);max-width:96%}
 .home-grid .ab.wide{height:calc(var(--home-unit)*21.5);gap:calc(var(--home-unit)*3.6)}
 .home-grid .ab.wide .aic{font-size:calc(var(--home-unit)*9)}
@@ -6274,14 +6276,30 @@ function gymLiftTitle(){
   });
   return row;
 }
+// Home artwork: single set of scalable, two-colour vectors, shared across all themes.
+var HOME_NAV_ART={
+  schedule:{viewBox:'146 123 378 358',art:
+    '<path class="nav-ink" d="M235 163H190L152 201V437L190 475H419L397 448H201L180 427V266H489V351L517 373V201L478 163H447V191H467L489 213V241H180V213L202 191H235Z M293 163H387V191H293Z M248 130H278V202L267 211H260L248 202Z M402 130H432V202L422 211H414L402 202Z M232 300H391V317L377 332H215V316Z M231 367H375V385L363 400H215V383Z"/><path class="nav-accent" d="M389 413L410 391L434 413L479 360L500 380L434 460Z"/>'},
+  workout:{viewBox:'676 200 488 248',art:
+    '<g class="nav-ink"><path d="M749 210H824L863 261V296H837V270L811 236H760L724 278L713 327L725 375L760 413H811L837 378V352H863V388L824 438H749L700 387L687 327L700 266Z M779 270H807L778 322L807 376H779L751 322Z"/><path transform="translate(1840 0) scale(-1 1)" d="M749 210H824L863 261V296H837V270L811 236H760L724 278L713 327L725 375L760 413H811L837 378V352H863V388L824 438H749L700 387L687 327L700 266Z M779 270H807L778 322L807 376H779L751 322Z"/></g><path class="nav-accent" d="M835 309H1005V339H835Z"/>'},
+  performance:{viewBox:'140 720 401 316',art:
+    '<path class="nav-accent" d="M395 870L508 759H530V780L410 895Z"/><path class="nav-ink" d="M149 757L176 728V999H533L505 1028H149Z"/><path class="nav-ink" fill-rule="evenodd" d="M193 969L276 888H340L362 858H393L413 891L392 923H361L341 904H285L210 984H193Z M369 876H385L393 891L385 905H369L360 891Z"/>'},
+  gains:{viewBox:'696 695 446 353',art:
+    '<path class="nav-accent" d="M813 805L919 703L1025 805L919 747Z"/><g class="nav-ink"><path d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path transform="translate(1838 0) scale(-1 1)" d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path d="M793 833H844L919 862L996 833H1045L919 896Z"/></g>'}
+};
+function homeNavIcon(name){
+  var icon=HOME_NAV_ART[name],el=h('div',{class:'aic home-nav-icon','aria-hidden':'true'});
+  el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+icon.viewBox+'" aria-hidden="true" focusable="false" data-home-icon="'+name+'">'+icon.art+'</svg>';
+  return el;
+}
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'htitle home-title'},[
     gymLiftTitle(),h('div',{text:'LOG'})
   ]));
-  var B=[['gym-log-schedule.png',['Schedule'],'plan','c1'],['gym-log-workout.png',['Workout'],'log','c3'],['gym-log-performance.png',['Performance'],'performance','c2'],['gym-log-gains.png',['Gains'],'muscle','c1']];
+  var B=[['schedule',['Schedule'],'plan','c1'],['workout',['Workout'],'log','c3'],['performance',['Performance'],'performance','c2'],['gains',['Gains'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
-  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[h('div',{class:'aic home-nav-icon','aria-hidden':'true'},[h('img',{src:b[0],alt:'',draggable:'false'})]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
+  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){var button=e.currentTarget;if(grid.dataset.opening)return;grid.dataset.opening='1';var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}var rect=button.getBoundingClientRect(),x=e.detail?e.clientX-rect.left:rect.width/2,y=e.detail?e.clientY-rect.top:rect.height/2;var radius=Math.hypot(Math.max(x,rect.width-x),Math.max(y,rect.height-y));var ripple=h('span',{class:'home-touch-ripple','aria-hidden':'true'});ripple.style.cssText='left:'+x+'px;top:'+y+'px;width:'+radius*2+'px;height:'+radius*2+'px';button.appendChild(ripple);setTimeout(openPage,280);}},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
   wrap.appendChild(grid);
   return wrap;
 }

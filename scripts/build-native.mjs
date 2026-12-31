@@ -1,7 +1,7 @@
 import { mkdir, rm, copyFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const out = resolve('native-www');
-const assets = ['index.html','supabase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','muscle-front.png','muscle-back.png','muscle-female-hd.png','Gerion-Demo.otf','Alatsi-Regular.ttf','gym-log-schedule.png','gym-log-workout.png','gym-log-performance.png','gym-log-gains.png'];
+const assets = ['index.html','supabase.js','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png','muscle-front.png','muscle-back.png','muscle-female-hd.png','Gerion-Demo.otf','Alatsi-Regular.ttf'];
 await rm(out,{recursive:true,force:true});
 await mkdir(resolve(out,'scripts'),{recursive:true});
 await copyFile('scripts/heart-rate.js',resolve(out,'scripts/heart-rate.js'));
