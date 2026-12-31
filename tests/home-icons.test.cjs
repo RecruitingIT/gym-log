@@ -14,12 +14,18 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
     assert.ok(home.includes(JSON.stringify([name,[label],route]).replaceAll('"',"'").slice(0,-1)));
     assert.ok(art[name].viewBox);
     assert.match(art[name].art,/class="nav-ink"/);
-    assert.match(art[name].art,/class="nav-accent"/);
+    assert.match(art[name].art,/class="nav-accent(?:-line)?"/);
     assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
   }
   assert.ok(home.includes('homeNavIcon(b[0])'));
-  assert.ok(html.includes('.home-nav-icon .nav-ink{fill:var(--txt)}'));
-  assert.ok(html.includes('.home-nav-icon .nav-accent{fill:var(--acc)}'));
+  assert.ok(html.includes('.home-nav-icon .nav-ink{fill:var(--nav-ink-fill,var(--txt))}'));
+  assert.ok(html.includes('.home-nav-icon .nav-accent{fill:var(--nav-accent-fill,var(--acc))}'));
+  assert.match(html,/gradientUnits="userSpaceOnUse"/);
+  assert.match(html,/nav-ink-bottom\{stop-color:var\(--txt\);stop-color:color-mix/);
+  assert.match(html,/nav-accent-bottom\{stop-color:var\(--acc\);stop-color:color-mix/);
+  assert.match(html,/filter:drop-shadow/);
+  const chartStrokes=[...art.performance.art.matchAll(/class="nav-(?:ink|accent)-line"[^>]+stroke-width="(\d+)"/g)].map(m=>m[1]);
+  assert.deepEqual(chartStrokes,['28','28']);
   assert.match(art.workout.art,/translate\(1838 0\) scale\(-1 1\)/);
   assert.match(art.workout.art,/L682 384V344L673 325L682 306V264Z/);
   assert.ok(html.includes('.home-grid .home-nav-icon-workout{width:2.8em}'));

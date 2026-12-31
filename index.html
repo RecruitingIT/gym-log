@@ -495,9 +495,17 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .home-grid .aic{font-size:calc(var(--home-unit)*12)}
 .home-grid .home-nav-icon{display:flex;align-items:center;justify-content:center;width:2em;height:1.6em;flex:none}
 .home-grid .home-nav-icon-workout{width:2.8em}
-.home-grid .home-nav-icon svg{display:block;width:100%;height:100%;pointer-events:none}
-.home-nav-icon .nav-ink{fill:var(--txt)}
-.home-nav-icon .nav-accent{fill:var(--acc)}
+.home-grid .home-nav-icon svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 -.35px 0 rgba(255,255,255,.24)) drop-shadow(0 1.8px 1.4px rgba(0,0,0,.32))}
+.home-nav-icon .nav-ink{fill:var(--nav-ink-fill,var(--txt))}
+.home-nav-icon .nav-accent{fill:var(--nav-accent-fill,var(--acc))}
+.home-nav-icon .nav-ink-line{fill:none;stroke:var(--nav-ink-fill,var(--txt))}
+.home-nav-icon .nav-accent-line{fill:none;stroke:var(--nav-accent-fill,var(--acc))}
+.home-nav-icon .nav-ink-top{stop-color:var(--txt);stop-color:color-mix(in srgb,var(--txt) 35%,white)}
+.home-nav-icon .nav-ink-middle{stop-color:var(--txt)}
+.home-nav-icon .nav-ink-bottom{stop-color:var(--txt);stop-color:color-mix(in srgb,var(--txt) 76%,var(--cardB))}
+.home-nav-icon .nav-accent-top{stop-color:var(--acc);stop-color:color-mix(in srgb,var(--acc) 65%,var(--appearance-accent-soft,#FFD08A))}
+.home-nav-icon .nav-accent-middle{stop-color:var(--acc)}
+.home-nav-icon .nav-accent-bottom{stop-color:var(--acc);stop-color:color-mix(in srgb,var(--acc) 75%,var(--appearance-accent-dark,#C87821))}
 .home-grid .alb{font-size:calc(var(--home-unit)*5.4);max-width:96%}
 .home-grid .ab.wide{height:calc(var(--home-unit)*21.5);gap:calc(var(--home-unit)*3.6)}
 .home-grid .ab.wide .aic{font-size:calc(var(--home-unit)*9)}
@@ -6284,13 +6292,22 @@ var HOME_NAV_ART={
   workout:{viewBox:'664 200 510 246',art:
     '<g class="nav-ink"><path d="M729 208H831L862 263V295H835V270L815 236H742L708 277V371L742 409H814L835 378V352H862V385L828 438H729L682 384V344L673 325L682 306V264Z M779 269H806L778 322L806 376H779L751 322Z"/><path transform="translate(1838 0) scale(-1 1)" d="M729 208H831L862 263V295H835V270L815 236H742L708 277V371L742 409H814L835 378V352H862V385L828 438H729L682 384V344L673 325L682 306V264Z M779 269H806L778 322L806 376H779L751 322Z"/></g><path class="nav-accent" d="M835 309H1003V339H835Z"/>'},
   performance:{viewBox:'140 720 401 316',art:
-    '<path class="nav-accent" d="M395 870L508 759H530V780L410 895Z"/><path class="nav-ink" d="M149 757L176 728V999H533L505 1028H149Z"/><path class="nav-ink" fill-rule="evenodd" d="M193 969L276 888H340L362 858H393L413 891L392 923H361L341 904H285L210 984H193Z M369 876H385L393 891L385 905H369L360 891Z"/>'},
+    '<path class="nav-ink" d="M149 757L176 728V999H533L505 1028H149Z"/><path class="nav-ink-line" d="M204 974L281 897H357" stroke-width="28" stroke-linecap="butt" stroke-linejoin="miter"/><path class="nav-accent-line" d="M405 879L519 765" stroke-width="28" stroke-linecap="butt" stroke-linejoin="miter"/><path class="nav-ink" fill-rule="evenodd" d="M340 897L358 865H395L414 897L395 929H358Z M359 897L369 880H385L395 897L385 914H369Z"/>'},
   gains:{viewBox:'696 695 446 353',art:
     '<path class="nav-accent" d="M813 805L919 703L1025 805L919 747Z"/><g class="nav-ink"><path d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path transform="translate(1838 0) scale(-1 1)" d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path d="M793 833H844L919 862L996 833H1045L919 896Z"/></g>'}
 };
 function homeNavIcon(name){
   var icon=HOME_NAV_ART[name],el=h('div',{class:'aic home-nav-icon home-nav-icon-'+name,'aria-hidden':'true'});
-  el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+icon.viewBox+'" aria-hidden="true" focusable="false" data-home-icon="'+name+'">'+icon.art+'</svg>';
+  // One vertical material gradient per colour per icon, using the same theme
+  // tokens as the title and buttons. User-space coordinates keep the finish
+  // consistent across separate or mirrored path segments.
+  var bounds=icon.viewBox.split(' ').map(Number),top=bounds[1],bottom=top+bounds[3];
+  function grad(part){
+    return '<linearGradient id="home-'+part+'-'+name+'" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="'+top+'" y2="'+bottom+'"><stop offset="0" class="nav-'+part+'-top"/><stop offset=".47" class="nav-'+part+'-middle"/><stop offset="1" class="nav-'+part+'-bottom"/></linearGradient>';
+  }
+  el.style.setProperty('--nav-ink-fill','url(#home-ink-'+name+')');
+  el.style.setProperty('--nav-accent-fill','url(#home-accent-'+name+')');
+  el.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+icon.viewBox+'" aria-hidden="true" focusable="false" data-home-icon="'+name+'"><defs>'+grad('ink')+grad('accent')+'</defs>'+icon.art+'</svg>';
   return el;
 }
 function viewHome(){
