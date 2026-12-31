@@ -20,5 +20,7 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
   assert.ok(home.includes('homeNavIcon(b[0])'));
   assert.ok(html.includes('.home-nav-icon .nav-ink{fill:var(--txt)}'));
   assert.ok(html.includes('.home-nav-icon .nav-accent{fill:var(--acc)}'));
-  assert.match(art.workout.art,/translate\(1840 0\) scale\(-1 1\)/);
+  assert.match(art.workout.art,/translate\(1838 0\) scale\(-1 1\)/);
+  assert.match(art.workout.art,/L682 384V344L673 325L682 306V264Z/);
+  assert.ok(html.includes('.home-grid .home-nav-icon-workout{width:2.8em}'));
 });
