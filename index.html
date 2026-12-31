@@ -1127,6 +1127,8 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .training-confirm.rest-cancel-dialog .card{width:min(100%,280px);padding:12px 16px;text-align:center}
 .rest-cancel-dialog h3{margin:0}
 .training-confirm.rest-cancel-dialog .row{margin-top:8px}
+.training-confirm.rest-mute-dialog .card{width:min(100%,340px);padding:20px;text-align:center}
+.rest-mute-dialog h3{margin:0 0 8px}.rest-mute-dialog p{margin:0 0 16px}.rest-mute-dialog .row{justify-content:center;flex-wrap:wrap;gap:10px}.rest-mute-dialog .btn{flex:1;min-width:120px;margin:0}
 .saved-workout-tile>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;cursor:pointer;list-style:none}
 .saved-workout-tile>summary::-webkit-details-marker{display:none}
 .saved-workout-tile .saved-workout-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;color:var(--acc)}
@@ -1760,13 +1762,38 @@ function syncRestMute(){
     setRestSettingsSwitch(button,!muted);
   });
 }
+function setRestMuted(muted){
+  S.settings.restMuted=muted;
+  lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();syncRestMute();
+  if(!muted)unlockRestAudio();
+  if(restEnd)restNativeAudioSync();
+}
+var closeRestMute=null;
+function confirmRestMute(trigger){
+  if(closeRestMute)return;
+  var overlay=h('div',{class:'training-confirm rest-duration-dialog rest-mute-dialog',role:'dialog','aria-modal':'true','aria-label':'Mute rest timer beeps?'});
+  function close(restoreFocus){
+    overlay.remove();document.removeEventListener('keydown',onKey);closeRestMute=null;
+    if(restoreFocus&&trigger.isConnected)trigger.focus({preventScroll:true});
+  }
+  function cancel(){close(true);}
+  function onKey(e){
+    if(e.key==='Escape'){e.preventDefault();cancel();}
+    else if(e.key==='Tab'){e.preventDefault();(document.activeElement===keep?mute:keep).focus();}
+  }
+  var keep=h('button',{type:'button',class:'btn pri',text:'Keep beeps on',onclick:cancel});
+  var mute=h('button',{type:'button',class:'btn',text:'Mute beeps',onclick:function(){close(true);setRestMuted(true);}});
+  overlay.appendChild(h('div',{class:'card'},[h('h3',{text:'Mute rest timer beeps?'}),h('p',{text:'You will no longer hear your rest timer alerts.'}),h('div',{class:'row'},[keep,mute])]));
+  overlay.addEventListener('click',function(e){if(e.target===overlay)cancel();});
+  overlay.gymBackDismiss=cancel;
+  closeRestMute=close;
+  document.body.appendChild(overlay);document.addEventListener('keydown',onKey);keep.focus();
+}
 function makeRestMuteSwitch(inSettings=false){
   var muted=!!S.settings.restMuted;
   return h('button',{type:'button',class:(inSettings?'training-recovery-switch mmap-mode-switch seasonal-features-switch rest-mute-settings-switch':'rest-mute-switch')+(!muted?' on':''),role:'switch','aria-label':inSettings?'Rest timer beeps':'Beeps','aria-checked':String(!muted),onclick:function(){
-    S.settings.restMuted=!S.settings.restMuted;
-    lsSet('gl-settings',JSON.stringify(S.settings));saveSettings();syncRestMute();
-    if(!S.settings.restMuted)unlockRestAudio();
-    if(restEnd)restNativeAudioSync();
+    if(!inSettings&&!S.settings.restMuted){confirmRestMute(this);return;}
+    setRestMuted(!S.settings.restMuted);
   }},inSettings?[h('span',{text:muted?'Off':'On'})]:[h('span',{class:'rest-mute-label',text:'Beeps'}),h('span',{class:'rest-mute-track','aria-hidden':'true'})]);
 }
 var restChange=h('button',{class:'btn rest-change',text:'Change rest timer duration'});
@@ -1923,9 +1950,9 @@ function syncRestPageHelp(){
   if(button)button.disabled=visible;
 }
 var closeRestCancel=null;
-function stopRest(){hideRestAd();if(restEnd)restNativeAudioStop();else {++restNativeAudioRequest;restNativeAudio=false;}restLockStop();if(closeRestCancel)closeRestCancel(false);clearRestWarnings();restSuperset=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';}
+function stopRest(){hideRestAd();if(restEnd)restNativeAudioStop();else {++restNativeAudioRequest;restNativeAudio=false;}restLockStop();if(closeRestCancel)closeRestCancel(false);if(closeRestMute)closeRestMute(false);clearRestWarnings();restSuperset=null;restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');document.getElementById('rest').style.setProperty('--rest-progress','1');document.body.classList.remove('rest-timer-visible');syncRestPageHelp();restEnd=0;cancelAnimationFrame(restTick);clearTimeout(restAlarm);restTick=null;restAlarm=null;document.getElementById('rest').style.display='none';restControls.style.display='none';restClearance.style.height='0';}
 function startRest(superset=null,exerciseName=null){
-  if(closeRestCancel)closeRestCancel(false);
+  if(closeRestCancel)closeRestCancel(false);if(closeRestMute)closeRestMute(false);
   restSuperset=superset;restExerciseName=exerciseName;
   restGlowOverlay.style.display='none';clearTimeout(restFinishTimeout);restFinishTimeout=null;document.getElementById('rest').classList.remove('rest-finished');
   var secs=superset?restForSuperset(superset):exerciseName?restDuration(exerciseName):+S.settings.restSecs;if(!secs){stopRest();return;}document.body.classList.add('rest-timer-visible');syncRestPageHelp();

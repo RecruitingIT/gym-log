@@ -119,3 +119,22 @@ test('DEV launch targets three seconds with a synchronised scan, title and home 
  assert.ok(!html.includes('2000-(Date.now()-loadingSince)'));
  assert.ok(html.includes('if(updatePending||(!ready&&Date.now()-loadingSince<15000))'));
 });
+test('workout beep muting requires confirmation while unmuting and Settings remain immediate',()=>{
+ const writes=[],sync=[],dialog=[];
+ const c=vm.createContext({S:{settings:{restMuted:false}},restEnd:123,
+  lsSet:(k,v)=>writes.push(JSON.parse(v).restMuted),
+  saveSettings(){},syncRestMute:()=>sync.push('switch'),
+  unlockRestAudio:()=>sync.push('unlock'),restNativeAudioSync:()=>sync.push('native'),
+  h:(tag,attrs,kids)=>({tag,attrs,kids}),confirmRestMute:trigger=>dialog.push(trigger)});
+ vm.runInContext(fn('setRestMuted')+'\n'+fn('makeRestMuteSwitch'),c);
+ const workout=c.makeRestMuteSwitch(),settings=c.makeRestMuteSwitch(true);
+ workout.attrs.onclick.call(workout);
+ assert.equal(c.S.settings.restMuted,false);assert.deepEqual(writes,[]);assert.deepEqual(sync,[]);assert.deepEqual(dialog,[workout]);
+ c.setRestMuted(true);assert.equal(c.S.settings.restMuted,true);assert.deepEqual(writes,[true]);assert.deepEqual(sync,['switch','native']);
+ workout.attrs.onclick.call(workout);assert.equal(c.S.settings.restMuted,false);assert.equal(dialog.length,1);assert.deepEqual(writes,[true,false]);assert.deepEqual(sync,['switch','native','switch','unlock','native']);
+ settings.attrs.onclick.call(settings);assert.equal(c.S.settings.restMuted,true);assert.equal(dialog.length,1);
+ assert.match(fn('confirmRestMute'),/text:'Keep beeps on',onclick:cancel/);
+ assert.match(fn('confirmRestMute'),/text:'Mute beeps',onclick:function\(\)\{close\(true\);setRestMuted\(true\);\}/);
+ assert.match(fn('confirmRestMute'),/overlay.gymBackDismiss=cancel/);
+ assert.match(fn('stopRest'),/if\(closeRestMute\)closeRestMute\(false\)/);
+});
