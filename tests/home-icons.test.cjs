@@ -30,3 +30,21 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
   assert.match(art.workout.art,/L682 384V344L673 325L682 306V264Z/);
   assert.ok(html.includes('.home-grid .home-nav-icon-workout{width:2.8em}'));
 });
+test('Performance menu uses four branded gradient vectors without changing routes or labels',()=>{
+  const html=fs.readFileSync('index.html','utf8');
+  const code=html.slice(html.indexOf('var HOME_NAV_ART='),html.indexOf('function homeNavIcon('));
+  const art=vm.runInNewContext(code+'\nHOME_NAV_ART;');
+  const menu=html.slice(html.indexOf('function viewPerformance(){'),html.indexOf('function workoutAchievements('));
+  for(const [label,route,name] of [
+    ['Activity History','hist','history'],['Weights Progression','weightsProgression','weights'],
+    ['Heart Rate','fitness','heart'],['Achievements','achievements','achievement']
+  ]){
+    assert.ok(menu.includes("['"+label+"','"+route+"','"+name+"']"));
+    assert.ok(art[name].viewBox);
+    assert.match(art[name].art,/class="nav-ink"/);
+    assert.match(art[name].art,/class="nav-accent(?:-line)?"/);
+    assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
+  }
+  assert.ok(menu.includes('homeNavIcon(item[2])'));
+  assert.match(html,/\.performance-menu \.home-nav-icon\{[^}]*width:40px;height:40px/);
+});

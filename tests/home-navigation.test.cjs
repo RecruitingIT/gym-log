@@ -34,7 +34,10 @@ test('Android Back ignores startup and non-Android, falls back safely on an orph
 test('Button face is inset, responsive, depressed rather than scaled, and respects motion settings',()=>{
  assert.match(html,/#app \.home-grid \.ab:not\(\.wide\)::before\{\s*content:"";position:absolute;inset:2\.5%/);
  assert.match(html,/transform:translateY\(var\(--home-press-depth\)\)/);
- assert.match(html,/setTimeout\(openPage,150\)/);
+ assert.match(html,/setTimeout\(openPage,hold\+releaseDuration\)/);
+ assert.match(html,/var minimumPress=42,releaseDuration=72/);
+ assert.match(html,/button.addEventListener\('pointerdown'/);
+ assert.match(html,/home-press-down/);
  assert.doesNotMatch(html,/home-touch-ripple/);
  assert.match(html,/prefers-reduced-motion:reduce/);
  const java=fs.readFileSync('scripts/GymNavigationPlugin.java','utf8');

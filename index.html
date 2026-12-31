@@ -495,7 +495,7 @@ html:has(.schedule-page),body:has(.schedule-page){overflow-x:clip;overscroll-beh
 .home-grid .aic{font-size:calc(var(--home-unit)*12)}
 .home-grid .home-nav-icon{display:flex;align-items:center;justify-content:center;width:2em;height:1.6em;flex:none}
 .home-grid .home-nav-icon-workout{width:2.8em}
-.home-grid .home-nav-icon svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 -.35px 0 rgba(255,255,255,.24)) drop-shadow(0 1.8px 1.4px rgba(0,0,0,.32))}
+.home-nav-icon svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 -.35px 0 rgba(255,255,255,.24)) drop-shadow(0 1.8px 1.4px rgba(0,0,0,.32))}
 .home-nav-icon .nav-ink{fill:var(--nav-ink-fill,var(--txt))}
 .home-nav-icon .nav-accent{fill:var(--nav-accent-fill,var(--acc))}
 .home-nav-icon .nav-ink-line{fill:none;stroke:var(--nav-ink-fill,var(--txt))}
@@ -826,22 +826,22 @@ html,body,#app{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;
   content:"";position:absolute;inset:2.5%;border-radius:inherit;pointer-events:none;z-index:0;
   background:linear-gradient(165deg,color-mix(in srgb,var(--cardA) 89%,var(--txt)),var(--cardA) 55%,color-mix(in srgb,var(--cardA) 88%,var(--cardB)));
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--txt) 32%,transparent),0 var(--home-press-depth) 0 color-mix(in srgb,var(--cardB) 70%,#000),0 7px 12px #0004;
-  transition:transform 150ms cubic-bezier(.2,.8,.25,1.12),box-shadow 150ms ease-out;
+  transition:transform 78ms cubic-bezier(.2,.75,.3,1.1),box-shadow 78ms ease-out;
 }
-#app .home-grid .ab:not(.wide)>.aic,#app .home-grid .ab:not(.wide)>.alb{position:relative;z-index:1;transition:transform 150ms cubic-bezier(.2,.8,.25,1.12)}
+#app .home-grid .ab:not(.wide)>.aic,#app .home-grid .ab:not(.wide)>.alb{position:relative;z-index:1;transition:transform 78ms cubic-bezier(.2,.75,.3,1.1)}
 #app .home-grid .ab:not(.wide):active:enabled{filter:none;scale:none}
-#app .home-grid .ab:not(.wide):active:enabled::before{
+#app .home-grid .ab:not(.wide).home-press-down:enabled::before{
   transform:translateY(var(--home-press-depth));
   box-shadow:inset 0 2px 5px #0003,0 1px 2px #0003;
-  transition-duration:60ms;
+  transition-duration:32ms;
 }
-#app .home-grid .ab:not(.wide):active:enabled>.aic,#app .home-grid .ab:not(.wide):active:enabled>.alb{
-  transform:translateY(var(--home-press-depth));transition-duration:60ms;
+#app .home-grid .ab:not(.wide).home-press-down:enabled>.aic,#app .home-grid .ab:not(.wide).home-press-down:enabled>.alb{
+  transform:translateY(var(--home-press-depth));transition-duration:32ms;
 }
 #app .home-grid .ab:not(.wide):focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){
   #app .home-grid .ab:not(.wide)::before,#app .home-grid .ab:not(.wide)>.aic,#app .home-grid .ab:not(.wide)>.alb{transition:none}
-  #app .home-grid .ab:not(.wide):active:enabled::before,#app .home-grid .ab:not(.wide):active:enabled>.aic,#app .home-grid .ab:not(.wide):active:enabled>.alb{transform:none}
+  #app .home-grid .ab:not(.wide).home-press-down:enabled::before,#app .home-grid .ab:not(.wide).home-press-down:enabled>.aic,#app .home-grid .ab:not(.wide).home-press-down:enabled>.alb{transform:none}
 }
 button:not(.workout-drag-handle):not(.schedule-drag-handle){touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active:enabled{scale:none}button.app-press-feedback{animation:appPressFeedback 220ms ease-out}@keyframes appPressFeedback{0%{filter:brightness(1.23)}100%{filter:brightness(1)}}@media(prefers-reduced-motion:reduce){button.app-press-feedback{animation:none}}
 .history-set-grid{display:grid;row-gap:4px;margin-top:3px;color:#fff}.history-set-grid>span{min-width:0;overflow-wrap:anywhere}.history-set-number{color:rgb(255 255 255 / .6);padding-inline-end:8px}
@@ -961,7 +961,7 @@ html[data-appearance] .superset-question button.superset-yes{color:var(--appeara
 .preview-replace-actions{display:flex;flex-direction:column;gap:10px}
 .preview-replace-list{max-height:45dvh;overflow:auto;overscroll-behavior:contain;margin-bottom:14px}
 .preview-replace-list .btn{display:block;width:100%;margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
-.performance-menu{max-width:390px;margin:56px auto 0;display:grid;gap:24px}.performance-menu .ab{min-height:78px;height:auto;padding:18px 16px;gap:16px;margin-bottom:0;border-radius:16px}.performance-menu .aic{font-size:32px;flex:none}.performance-menu .alb{font-size:clamp(19px,5.5vw,23px);line-height:1.2;max-width:none}.performance-placeholder p{font-size:calc(18px + var(--text-increase, 0px));line-height:1.4;margin:10px 0 0}
+.performance-menu{max-width:390px;margin:56px auto 0;display:grid;gap:24px}.performance-menu .ab{min-height:78px;height:auto;padding:18px 16px;gap:16px;margin-bottom:0;border-radius:16px}.performance-menu .aic{font-size:32px;flex:none}.performance-menu .home-nav-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none}.performance-menu .alb{font-size:clamp(19px,5.5vw,23px);line-height:1.2;max-width:none}.performance-placeholder p{font-size:calc(18px + var(--text-increase, 0px));line-height:1.4;margin:10px 0 0}
 
 /* Web-only appearance preferences. Classic is unchanged by default. */
 html[data-appearance="electric"]{--appearance-accent:#C3F53A;--appearance-accent-dark:#9BC42D;--appearance-accent-soft:#DDFB83;--appearance-base:#3F066D;--appearance-base-dark:#260441;--appearance-card:#542380;--appearance-card-dark:#35105A;--appearance-ink:#260441;--appearance-text:#F4F2F6;--appearance-line:#9878B6;--appearance-secondary:#D8C7EA;--appearance-muted:#D8C7EA}
@@ -6066,8 +6066,8 @@ function viewFitness(){
 }
 function viewPerformance(){
   var root=h('div',{},[h('h1',{text:'Performance'})]), stack=h('div',{class:'stack performance-menu'});
-  [['Activity History','hist','📋'],['Weights Progression','weightsProgression','📈'],['Heart Rate','fitness','❤️'],['Achievements','achievements','🏆']].forEach(function(item){
-    stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;navigateForActivity(item[1]);render();window.scrollTo(0,0);}},[h('span',{class:'aic','aria-hidden':'true',text:item[2]}),h('span',{class:'alb',text:item[0]})]));
+  [['Activity History','hist','history'],['Weights Progression','weightsProgression','weights'],['Heart Rate','fitness','heart'],['Achievements','achievements','achievement']].forEach(function(item){
+    stack.appendChild(h('button',{type:'button',class:'ab c3',onclick:function(){historyEditing=false;navigateForActivity(item[1]);render();window.scrollTo(0,0);}},[homeNavIcon(item[2]),h('span',{class:'alb',text:item[0]})]));
   });
   root.appendChild(stack);return root;
 }
@@ -6320,7 +6320,16 @@ var HOME_NAV_ART={
   performance:{viewBox:'140 720 401 316',art:
     '<path class="nav-ink" d="M149 757L176 728V999H533L505 1028H149Z"/><path class="nav-ink-line" d="M204 974L281 897H357" stroke-width="28" stroke-linecap="butt" stroke-linejoin="miter"/><path class="nav-accent-line" d="M405 879L519 765" stroke-width="28" stroke-linecap="butt" stroke-linejoin="miter"/><path class="nav-ink" fill-rule="evenodd" d="M340 897L358 865H395L414 897L395 929H358Z M359 897L369 880H385L395 897L385 914H369Z"/>'},
   gains:{viewBox:'696 695 446 353',art:
-    '<path class="nav-accent" d="M813 805L919 703L1025 805L919 747Z"/><g class="nav-ink"><path d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path transform="translate(1838 0) scale(-1 1)" d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path d="M793 833H844L919 862L996 833H1045L919 896Z"/></g>'}
+    '<path class="nav-accent" d="M813 805L919 703L1025 805L919 747Z"/><g class="nav-ink"><path d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path transform="translate(1838 0) scale(-1 1)" d="M823 768L750 775L704 818V905L769 960L731 895V831L759 802H797Z M782 867L828 912L875 1039H851L813 947L794 924Z"/><path d="M793 833H844L919 862L996 833H1045L919 896Z"/></g>'},
+  history:{viewBox:'144 240 212 206',art:
+    '<path class="nav-ink" d="M182 248H315L346 278V349L332 335V284L310 262H188L165 284V399L179 412H235L254 426H176L152 405V278Z M197 305H281L286 313L278 320H186V315Z M197 346H262L268 353L260 361H186V356Z"/><path class="nav-accent" d="M270 372L292 350H327L349 372V403L328 424H285V438L256 412L285 388V413H323L338 399V377L323 361H296L270 383Z"/><path class="nav-ink" d="M302 369H309V387H323V394H302Z"/>'},
+  weights:{viewBox:'118 566 260 190',art:
+    '<path class="nav-ink" d="M154 693L158 690H164L168 694V708H187L194 715V723H127V715L134 708H154Z M127 731H194V739L187 747H135L127 739Z M240 666L244 662H249L253 666V681H274L281 688V696H213V688L220 681H240Z M213 704H281V712L274 720H220L213 712Z M213 731H281V739L274 747H220L213 739Z"/><path class="nav-accent" d="M141 672L333 588L316 575H353V610L342 599Z M328 634L332 630H337L341 634V649H364L371 657V665H299V657L306 649H328Z M299 674H371V682L364 690H306L299 682Z M299 700H371V708L364 716H306L299 708Z M299 727H371V739L364 747H306L299 739Z"/>'},
+  heart:{viewBox:'141 892 222 190',art:
+    '<path class="nav-ink" fill-rule="evenodd" d="M185 900H226L252 927L278 900H318L354 937V986L264 1074H241L149 986V937Z M191 913H220L252 944L284 913H311L341 942V981L259 1061H246L162 981V942Z"/><path class="nav-accent-line" d="M180 985H219L235 957L255 1018L274 985H325" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt"/>'},
+  achievement:{viewBox:'135 1201 232 190',art:
+    '<path class="nav-ink" fill-rule="evenodd" d="M178 1209H323V1271L316 1297L296 1318L259 1337V1366H289L306 1383H196L213 1366H241V1337L207 1318L186 1297L178 1271Z M191 1223V1270L198 1290L215 1308L250 1327L285 1308L302 1290L310 1270V1223Z"/><path class="nav-ink" d="M143 1230H171V1243H154V1271L189 1305H173L143 1277Z M359 1230H331V1243H347V1271L312 1305H328L359 1277Z"/><path class="nav-accent" d="M251 1237L262 1259L286 1271L262 1282L251 1306L240 1282L215 1271L240 1259Z"/>'}
+
 };
 function homeNavIcon(name){
   var icon=HOME_NAV_ART[name],el=h('div',{class:'aic home-nav-icon home-nav-icon-'+name,'aria-hidden':'true'});
@@ -6341,6 +6350,43 @@ function homeButtonHaptic(){
   if(window.Capacitor?.getPlatform()!=='android')return;
   try{window.Capacitor.Plugins.GymNavigation?.homePress()?.catch(function(){});}catch(e){}
 }
+function wireHomePress(button,grid,openPage){
+  var downAt=null,releaseTimer=0,fromPointer=false;
+  var minimumPress=42,releaseDuration=72;
+  function depress(){
+    clearTimeout(releaseTimer);
+    downAt=performance.now();
+    button.classList.add('home-press-down');
+    homeButtonHaptic();
+  }
+  function release(){
+    if(downAt===null)return 0;
+    clearTimeout(releaseTimer);
+    var hold=Math.max(0,minimumPress-(performance.now()-downAt));
+    function lift(){button.classList.remove('home-press-down');downAt=null;releaseTimer=0;}
+    if(hold>0)releaseTimer=setTimeout(lift,hold);else lift();
+    return Math.ceil(hold);
+  }
+  // Touch and mouse feedback start at pointerdown, not on the delayed click.
+  button.addEventListener('pointerdown',function(e){
+    if(!e.isPrimary||e.button!==0||grid.dataset.opening)return;
+    fromPointer=true;depress();
+  });
+  button.addEventListener('pointerup',release);
+  button.addEventListener('pointercancel',function(){fromPointer=false;release();});
+  button.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'){fromPointer=false;release();}});
+  button.addEventListener('blur',release);
+  button.addEventListener('click',function(){
+    if(grid.dataset.opening)return;
+    grid.dataset.opening='1';
+    // Keyboard/accessibility activation has no preceding pointerdown.
+    if(!fromPointer)depress();
+    fromPointer=false;
+    var hold=release();
+    if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){openPage();return;}
+    setTimeout(openPage,hold+releaseDuration);
+  });
+}
 function viewHome(){
   var st=S.settings, wrap=h('div',{class:'homewrap'});
   wrap.appendChild(h('div',{class:'htitle home-title'},[
@@ -6348,7 +6394,18 @@ function viewHome(){
   ]));
   var B=[['schedule',['Schedule'],'plan','c1'],['workout',['Workout'],'log','c3'],['performance',['Performance'],'performance','c2'],['gains',['Gains'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
-  B.forEach(function(b){grid.appendChild(h('button',{class:'ab '+b[3]+(b[2]==='performance'?' home-performance':''),onclick:function(e){if(grid.dataset.opening)return;grid.dataset.opening='1';homeButtonHaptic();var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;function openPage(){if(!grid.isConnected||tab!=='home')return;navigateForActivity(b[2]);render();window.scrollTo(0,0);if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){var build=app.querySelector('.schedule-page .training-action:not([hidden])');if(build&&build.textContent==='BUILD TRAINING PLAN'){setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);}}}if(reduced){openPage();return;}setTimeout(openPage,150);}},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]));});
+  B.forEach(function(b){
+    var button=h('button',{type:'button',class:'ab '+b[3]+(b[2]==='performance'?' home-performance':'')},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]);
+    function openPage(){
+      if(!grid.isConnected||tab!=='home')return;
+      navigateForActivity(b[2]);render();window.scrollTo(0,0);
+      if(tab==='plan'&&S.settings.scheduleAuto&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        var build=app.querySelector('.schedule-page .training-action:not([hidden])');
+        if(build&&build.textContent==='BUILD TRAINING PLAN')setTimeout(function(){if(build.isConnected&&tab==='plan'&&S.settings.scheduleAuto&&!build.hidden)build.classList.add('schedule-build-pulse');},500);
+      }
+    }
+    wireHomePress(button,grid,openPage);grid.appendChild(button);
+  });
   wrap.appendChild(grid);
   return wrap;
 }
