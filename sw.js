@@ -1,5 +1,5 @@
-const C='gymlog-v383';
-const FILES=['./','index.html','supabase.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','muscle-front.png','muscle-back.png','muscle-female-hd.png','Gerion-Demo.otf','Alatsi-Regular.ttf'];
+const C='gymlog-v384';
+const FILES=['./','index.html','supabase.js','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png','muscle-front.png','muscle-back.png','muscle-female-hd.png','Gerion-Demo.otf','Alatsi-Regular.ttf','gym-log-schedule.png','gym-log-workout.png','gym-log-performance.png','gym-log-gains.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 const shellUrl=new URL('index.html',self.registration.scope).href;
