@@ -104,3 +104,18 @@ test('restore backup confirms persisted writes and rejects malformed or failed i
  assert.ok(html.includes("restoreMsg.textContent='data import successful'"));
  assert.ok(html.includes("restoreMsg.textContent='import unsuccessful. Please try again or contact support.'"));
 });
+test('DEV launch targets three seconds with a synchronised scan, title and home fade',()=>{
+ const stage=Number(html.match(/animation:gsFigure ([\d.]+)s both/)[1])*1000;
+ const title=Number(html.match(/brand\.style\.transition='transform ([\d.]+)s/)[1])*1000;
+ const handoff=Number(html.match(/\},(\d+)\);\s*\},reduced\?350:(\d+)\)/)[1]);
+ const mainTimer=Number(html.match(/\},reduced\?350:(\d+)\)/)[1]);
+ const finish=Number(html.match(/target\.style\.visibility='';finish\(\);\},(\d+)\)/)[1]);
+ assert.equal(stage,mainTimer);assert.ok(handoff>=title);assert.equal(stage+handoff+finish,3000);
+ for(const name of ['gsActivate','gsScan','gsGym','gsLog','gsHatReveal'])assert.ok(html.includes('animation:'+name+' 2.05s both'));
+ assert.ok(html.includes('transition:opacity .4s ease'));
+ assert.ok(html.includes('loading.hidden=true;'));
+ assert.ok(html.includes('loadingHint=setTimeout(function(){loading.hidden=false;},1000)'));
+ assert.ok(html.includes('clearTimeout(loadingHint);loading.remove()'));
+ assert.ok(!html.includes('2000-(Date.now()-loadingSince)'));
+ assert.ok(html.includes('if(updatePending||(!ready&&Date.now()-loadingSince<15000))'));
+});

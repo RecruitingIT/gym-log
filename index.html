@@ -332,25 +332,25 @@ button.tile {
 
 
 #gym-splash{position:fixed;inset:0;z-index:9999;background:linear-gradient(165deg,var(--g0),var(--g1));display:grid;place-items:center;overflow:hidden;isolation:isolate}
-.gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 4.7s both;isolation:isolate;will-change:transform,opacity;backface-visibility:hidden}
+.gs-figure{position:absolute;height:min(72dvh,570px);aspect-ratio:322/812;animation:gsFigure 2.05s both;isolation:isolate;will-change:transform,opacity;backface-visibility:hidden}
 .gs-figure img,.gs-figure svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.gs-figure svg,.gs-figure .gs-activation{mix-blend-mode:color;animation:gsActivate 4.7s both;will-change:clip-path;backface-visibility:hidden}
+.gs-figure svg,.gs-figure .gs-activation{mix-blend-mode:color;animation:gsActivate 2.05s both;will-change:clip-path;backface-visibility:hidden}
 .gs-figure .gs-activation{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .gs-figure.gs-female .gs-activation{mix-blend-mode:normal}
 .gs-figure.gs-female{aspect-ratio:569/1383}.gs-figure.gs-female img{width:200%;max-width:none;right:auto;object-fit:fill;clip-path:inset(0 50% 0 0)}.gs-figure.gs-female svg{mix-blend-mode:normal}
-.gs-scan{position:absolute;top:0;left:-12%;width:124%;height:100%;pointer-events:none;animation:gsScan 4.7s both;will-change:transform,opacity;backface-visibility:hidden}
+.gs-scan{position:absolute;top:0;left:-12%;width:124%;height:100%;pointer-events:none;animation:gsScan 2.05s both;will-change:transform,opacity;backface-visibility:hidden}
 .gs-scan::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--appearance-accent,#FAA944);box-shadow:0 0 14px 3px var(--appearance-accent,#FAA944)}
 .gs-brand{position:absolute;text-align:center;font-family:Gerion,sans-serif;font-size:min(28vw,180px);font-weight:400;line-height:.85;letter-spacing:0}
-.gs-gym{color:var(--appearance-accent,#FAA944);animation:gsGym 4.7s both}.gs-log{color:var(--appearance-text,#DCE6F1);animation:gsLog 4.7s both}
+.gs-gym{color:var(--appearance-accent,#FAA944);animation:gsGym 2.05s both}.gs-log{color:var(--appearance-text,#DCE6F1);animation:gsLog 2.05s both}
 .gs-gym,.gs-log{will-change:transform,opacity;backface-visibility:hidden}
-@keyframes gsFigure{0%{opacity:0;transform:translate3d(0,0,0) scale(.94)}8%,63.64%{opacity:1;transform:translate3d(0,0,0) scale(1);animation-timing-function:cubic-bezier(.42,0,.58,1)}77.66%,100%{opacity:1;transform:translate3d(130vw,0,0) scale(1)}}
-@keyframes gsActivate{0%,8%{clip-path:inset(0 0 100% 0);animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,100%{clip-path:inset(0 0 0 0)}}
-@keyframes gsScan{0%,7%{transform:translate3d(0,0,0);opacity:0}8%{transform:translate3d(0,0,0);opacity:1;animation-timing-function:cubic-bezier(.42,0,.58,1)}53%,63.64%{transform:translate3d(0,100%,0);opacity:1}64.5%,100%{transform:translate3d(0,100%,0);opacity:0}}
-@keyframes gsGym{0%,63.64%{transform:translate3d(-130vw,0,0);opacity:0;animation-timing-function:cubic-bezier(.42,0,.2,1)}77.66%,100%{transform:translate3d(0,0,0);opacity:1}}
-@keyframes gsLog{0%,77.66%{transform:translate3d(130vw,0,0);opacity:0;animation-timing-function:cubic-bezier(.42,0,.2,1)}95.5%,100%{transform:translate3d(0,0,0);opacity:1}}
+@keyframes gsFigure{0%{opacity:0;transform:translate3d(0,0,0) scale(.94)}6%,57%{opacity:1;transform:translate3d(0,0,0) scale(1);animation-timing-function:cubic-bezier(.42,0,.58,1)}74%,100%{opacity:1;transform:translate3d(130vw,0,0) scale(1)}}
+@keyframes gsActivate{0%,6%{clip-path:inset(0 0 100% 0);animation-timing-function:cubic-bezier(.42,0,.58,1)}55%,100%{clip-path:inset(0 0 0 0)}}
+@keyframes gsScan{0%,5%{transform:translate3d(0,0,0);opacity:0}6%{transform:translate3d(0,0,0);opacity:1;animation-timing-function:cubic-bezier(.42,0,.58,1)}55%,57%{transform:translate3d(0,100%,0);opacity:1}58%,100%{transform:translate3d(0,100%,0);opacity:0}}
+@keyframes gsGym{0%,57%{transform:translate3d(-130vw,0,0);opacity:0;animation-timing-function:cubic-bezier(.42,0,.2,1)}74%,100%{transform:translate3d(0,0,0);opacity:1}}
+@keyframes gsLog{0%,74%{transform:translate3d(130vw,0,0);opacity:0;animation-timing-function:cubic-bezier(.42,0,.2,1)}97%,100%{transform:translate3d(0,0,0);opacity:1}}
 body.gs-running #app .home-title{visibility:hidden}
 body.gs-running #app .home-grid,body.gs-running #app .home-account,body.gs-running #app .cog,body.gs-running #app .hcap{opacity:0}
-body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal #app .cog,body.gs-reveal #app .hcap{opacity:1;transition:opacity .55s ease}
+body.gs-reveal #app .home-grid,body.gs-reveal #app .home-account,body.gs-reveal #app .cog,body.gs-reveal #app .hcap{opacity:1;transition:opacity .4s ease}
 @media(prefers-reduced-motion:reduce){#gym-splash,.gs-figure,.gs-figure svg,.gs-activation,.gs-scan,.gs-gym,.gs-log{animation:none}.gs-figure,.gs-scan{display:none}}
 .data-tile .data-tile-actions{margin:10px 0 0;min-height:58px;align-items:flex-end}
 .data-tile .data-tile-actions .btn{font-size:calc(18px + var(--text-increase, 0px));padding:13px 18px;min-height:46px}
@@ -1131,9 +1131,9 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .christmas-hat-crown{inset:0 2% 16% 4%;background:linear-gradient(135deg,#dd827a,#a83f4b 74%);clip-path:polygon(0 96%,14% 48%,34% 13%,57% 0,77% 9%,94% 36%,100% 65%,83% 57%,69% 47%,76% 100%)}
 .christmas-hat-brim{inset:68% 18% 3% 0;border-radius:18% / 38%;background:linear-gradient(#eee9e3,#c8cdd4);box-shadow:0 1px 2px #0005}
 .christmas-hat-pom{width:24%;aspect-ratio:1;right:-2%;top:39%;border-radius:50%;background:radial-gradient(at 35% 30%,#eee9e3 30%,#c8cdd4)}
-.gs-figure>.christmas-hat{animation:gsHatReveal 4.7s both}
+.gs-figure>.christmas-hat{animation:gsHatReveal 2.05s both}
 @keyframes gsHatReveal{0%,16%{opacity:0;animation-timing-function:ease-in-out}30%,100%{opacity:1}}
-.gs-christmas-snow{position:absolute;inset:0 -40vw;pointer-events:none;animation:gsActivate 4.7s both}
+.gs-christmas-snow{position:absolute;inset:0 -40vw;pointer-events:none;animation:gsActivate 2.05s both}
 .gs-christmas-snow>i{position:absolute;top:0;border-radius:50%;background:#fff;animation:gsSnowFall linear infinite both}
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
@@ -7122,11 +7122,13 @@ function showGymSplash(){
   layer.appendChild(h('div',{class:'gs-brand','aria-hidden':'true'},[h('div',{class:'gs-gym',text:'GYM'}),h('div',{class:'gs-log',text:'LOG'})]));
   layer.classList.add('gs-waiting');
   var loading=h('div',{class:'gs-loading','aria-label':'Loading'},['LOADING',h('span',{class:'gs-dots','aria-hidden':'true'},[h('span',{text:'.'}),h('span',{text:'.'}),h('span',{text:'.'})])]);
+  // Fast starts do not display loading text; show it only if preparation is still in progress.
+  loading.hidden=true;
   layer.appendChild(loading);
   document.body.appendChild(layer);
-  var loadingSince=Date.now();
+  var loadingSince=Date.now(),loadingHint=setTimeout(function(){loading.hidden=false;},1000);
   var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function finish(){layer.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;touchGymActivity();}
+  function finish(){clearTimeout(loadingHint);layer.remove();document.body.classList.remove('gs-running','gs-reveal');splashRunning=false;touchGymActivity();}
   // Check the deployed app shell while the launch screen is visible.
   var today=new Date().toDateString(),checkKey='gymlog-last-launch-update';
   var updatePending=false,updateReloading=false;
@@ -7145,6 +7147,7 @@ function showGymSplash(){
       await reg.update();
       var candidate=reg.installing||reg.waiting;
       if(candidate&&candidate.state!=='activated'&&candidate.state!=='redundant'){
+        loading.hidden=false;
         loading.textContent='INSTALLING LATEST UPDATE…';
         loading.classList.add('gs-installing');
         await new Promise(function(resolve){
@@ -7173,7 +7176,6 @@ function showGymSplash(){
   function begin(failed){
     if(started)return;started=true;clearTimeout(loadTimeout);
     figureImage.removeEventListener('load',loaded);figureImage.removeEventListener('error',failedLoad);
-    setTimeout(function(){
     async function revealWhenReady(){
     if(updateReloading)return;
     if(updatePending||(!ready&&Date.now()-loadingSince<15000)){setTimeout(revealWhenReady,100);return;}
@@ -7183,7 +7185,7 @@ function showGymSplash(){
     if(!failed&&!reduced){
       await Promise.race([Promise.all([prepareSplashOverlay().catch(function(){}),document.fonts?.load('48px Gerion').catch(function(){})]),new Promise(function(resolve){setTimeout(resolve,900);})]);
     }
-    loading.remove();if(failed||!figureImage.naturalWidth)figure.style.display='none';
+    clearTimeout(loadingHint);loading.remove();if(failed||!figureImage.naturalWidth)figure.style.display='none';
     // Allow the compositor to establish the animation layers before movement.
     await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
     layer.classList.remove('gs-waiting');
@@ -7198,19 +7200,18 @@ function showGymSplash(){
     brand.style.transformOrigin='center center';
     brand.style.willChange='transform';
     requestAnimationFrame(function(){
-      brand.style.transition='transform 1s cubic-bezier(.65,0,.35,1)';
+      brand.style.transition='transform .5s cubic-bezier(.65,0,.35,1)';
       brand.style.transform='translate3d('+dx+'px,'+dy+'px,0) scale('+scale+')';
     });
     setTimeout(function(){
       document.body.classList.add('gs-reveal');
       layer.style.background='transparent';layer.style.pointerEvents='none';
       target.style.visibility='visible';brand.style.visibility='hidden';
-      setTimeout(function(){target.style.visibility='';finish();},600);
-    },1080);
-  },reduced?350:4700);
+      setTimeout(function(){target.style.visibility='';finish();},400);
+    },550);
+  },reduced?350:2050);
     }
     revealWhenReady();
-    },Math.max(0,2000-(Date.now()-loadingSince)));
   }
   function loaded(){if(figureImage.decode)figureImage.decode().then(function(){begin(false);},function(){begin(false);});else begin(false);}
   function failedLoad(){begin(true);}
