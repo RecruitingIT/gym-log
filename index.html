@@ -1247,6 +1247,14 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 #app .card,#app .stack .ab{margin-bottom:var(--tile-gap)}
 #app .card + .card.workout-exercise{margin-top:0}
 #app :is(.home-grid,.performance-menu){gap:var(--tile-gap)}
+/* Centre the widest icon/label pair and share its starting column across the list. */
+@supports (grid-template-columns:subgrid){
+  #app .performance-menu{grid-template-columns:minmax(16px,1fr) 43.2px 16px minmax(0,max-content) minmax(16px,1fr);column-gap:0}
+  #app .performance-menu>.ab{display:grid;grid-column:1/-1;grid-template-columns:subgrid;gap:0;padding-inline:0;min-width:0;justify-content:normal}
+  #app .performance-menu>.ab>.home-nav-icon{grid-column:2;grid-row:1;justify-self:start}
+  #app .performance-menu>.ab>.alb{grid-column:4;grid-row:1;justify-self:start;min-width:0;overflow-wrap:anywhere}
+}
+
 #app .training-plan-page{
   display:flex;
   flex-direction:column;

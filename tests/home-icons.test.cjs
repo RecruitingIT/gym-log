@@ -48,3 +48,11 @@ test('Performance menu uses four branded gradient vectors without changing route
   assert.ok(menu.includes('homeNavIcon(item[2])'));
   assert.match(html,/\.performance-menu \.home-nav-icon\{[^}]*width:43.2px;height:43.2px/);
 });
+
+test('Performance menu centres its widest label and shares the icon and label columns',()=>{
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(html,/\.performance-menu\{grid-template-columns:minmax\(16px,1fr\) 43\.2px 16px minmax\(0,max-content\) minmax\(16px,1fr\);column-gap:0/);
+  assert.match(html,/\.performance-menu>\.ab\{display:grid;grid-column:1\/-1;grid-template-columns:subgrid/);
+  assert.match(html,/\.performance-menu>\.ab>\.home-nav-icon\{grid-column:2/);
+  assert.match(html,/\.performance-menu>\.ab>\.alb\{grid-column:4/);
+});
