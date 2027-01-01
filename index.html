@@ -1326,8 +1326,6 @@ body:has(#app :is(.schedule-page,.weekly-preview-scroll)) :is(.saved-plan-dialog
 .training-plan-preview-page .projected-stage>.weekly-preview-panel{padding:0}
 .weekly-preview-panel>.weekly-preview-scroll{background:none;border:0;margin:0;padding:20px}
 .weekly-preview-panel .weekly-preview-heading{margin-top:0;margin-bottom:5px}
-#app .home-grid .home-performance{container-type:inline-size}
-#app .home-grid .home-performance .alb{font-size:min(calc(var(--home-unit)*5.4 + var(--text-increase,0px)),12cqw)}
 .achievement-reward{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:12px;padding-block:9px}
 .achievement-medal{display:grid;place-items:center;width:48px;aspect-ratio:1;border-radius:50%;box-sizing:border-box;border:2px solid var(--medal);background:radial-gradient(circle at 35% 25%,color-mix(in srgb,var(--medal) 34%,var(--cardA)),var(--cardB) 75%);box-shadow:inset 0 0 0 3px var(--cardB),0 2px 5px #0005;color:var(--medal);font-size:22px;line-height:1}
 .achievement-medal-number{font-size:17px;font-weight:700}
@@ -6120,7 +6118,7 @@ function viewFitness(){
   draw();return root;
 }
 function viewPerformance(){
-  var root=h('div',{},[h('h1',{text:'Performance'})]), stack=h('div',{class:'stack performance-menu'});
+  var root=h('div',{},[h('h1',{text:'Results'})]), stack=h('div',{class:'stack performance-menu'});
   [['Activity History','hist','history'],['Weights Progression','weightsProgression','weights'],['Heart Rate','fitness','heart'],['Achievements','achievements','achievement']].forEach(function(item){
     var button=h('button',{type:'button',class:'ab c3'},[homeNavIcon(item[2]),h('span',{class:'alb',text:item[0]})]);
     wireHomePress(button,stack,function(){if(!stack.isConnected||tab!=='performance')return;historyEditing=false;navigateForActivity(item[1]);render();window.scrollTo(0,0);});
@@ -6449,10 +6447,10 @@ function viewHome(){
   wrap.appendChild(h('div',{class:'htitle home-title'},[
     gymLiftTitle(),h('div',{text:'LOG'})
   ]));
-  var B=[['schedule',['Schedule'],'plan','c1'],['workout',['Workout'],'log','c3'],['performance',['Performance'],'performance','c2'],['gains',['Gains'],'muscle','c1']];
+  var B=[['schedule',['Schedule'],'plan','c1'],['workout',['Workout'],'log','c3'],['performance',['Results'],'performance','c2'],['gains',['Gains'],'muscle','c1']];
   var grid=h('div',{class:'home-grid'});
   B.forEach(function(b){
-    var button=h('button',{type:'button',class:'ab '+b[3]+(b[2]==='performance'?' home-performance':'')},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]);
+    var button=h('button',{type:'button',class:'ab '+b[3]},[homeNavIcon(b[0]),h('div',{class:'alb'},b[1].map(function(line){return h('span',{text:line});}))]);
     function openPage(){
       if(!grid.isConnected||tab!=='home')return;
       navigateForActivity(b[2]);render();window.scrollTo(0,0);

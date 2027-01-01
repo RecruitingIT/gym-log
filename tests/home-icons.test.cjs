@@ -9,7 +9,7 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
   const home=html.slice(html.indexOf('function viewHome(){'),html.indexOf('/* ---------- muscle map ---------- */'));
   for(const [name,label,route] of [
     ['schedule','Schedule','plan'],['workout','Workout','log'],
-    ['performance','Performance','performance'],['gains','Gains','muscle']
+    ['performance','Results','performance'],['gains','Gains','muscle']
   ]){
     assert.ok(home.includes(JSON.stringify([name,[label],route]).replaceAll('"',"'").slice(0,-1)));
     assert.ok(art[name].viewBox);
@@ -18,6 +18,7 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
     assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
   }
   assert.ok(home.includes('homeNavIcon(b[0])'));
+  assert.ok(!html.includes('home-performance'));
   assert.ok(html.includes('.home-nav-icon .nav-ink{fill:var(--nav-ink-fill,var(--txt))}'));
   assert.ok(html.includes('.home-nav-icon .nav-accent{fill:var(--nav-accent-fill,var(--acc))}'));
   assert.match(html,/gradientUnits="userSpaceOnUse"/);
@@ -46,6 +47,7 @@ test('Performance menu uses four branded gradient vectors without changing route
     assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
   }
   assert.ok(menu.includes('homeNavIcon(item[2])'));
+  assert.ok(menu.includes("h('h1',{text:'Results'})"));
   assert.match(html,/\.performance-menu \.home-nav-icon\{[^}]*width:43.2px;height:43.2px/);
 });
 
