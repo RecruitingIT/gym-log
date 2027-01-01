@@ -46,5 +46,5 @@ test('Performance menu uses four branded gradient vectors without changing route
     assert.doesNotMatch(art[name].art,/#(?:[0-9a-f]{3,8})\b/i);
   }
   assert.ok(menu.includes('homeNavIcon(item[2])'));
-  assert.match(html,/\.performance-menu \.home-nav-icon\{[^}]*width:40px;height:40px/);
+  assert.match(html,/\.performance-menu \.home-nav-icon\{[^}]*width:43.2px;height:43.2px/);
 });

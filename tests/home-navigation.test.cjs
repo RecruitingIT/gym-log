@@ -32,7 +32,9 @@ test('Android Back ignores startup and non-Android, falls back safely on an orph
  const web=context('web');web.render();assert.equal(web.c.window.gymLogAndroidBack(),true);assert.equal(web.entries.length,0);
 });
 test('Button face is inset, responsive, depressed rather than scaled, and respects motion settings',()=>{
- assert.match(html,/#app \.home-grid \.ab:not\(\.wide\)::before\{\s*content:"";position:absolute;inset:2\.5%/);
+ assert.match(html,/#app :is\(\.home-grid,\.performance-menu\) \.ab:not\(\.wide\)::before\{\s*content:"";position:absolute;inset:2\.5%/);
+ assert.ok(html.includes('wireHomePress(button,stack,function()'));
+ assert.ok(html.includes('>.alb{color:var(--appearance-text,var(--txt))}'));
  assert.match(html,/transform:translateY\(var\(--home-press-depth\)\)/);
  assert.match(html,/setTimeout\(openPage,hold\+releaseDuration\)/);
  assert.match(html,/var minimumPress=42,releaseDuration=72/);

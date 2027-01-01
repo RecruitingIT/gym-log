@@ -19,11 +19,19 @@ test('calf extension has a separate machine identity and correct muscle mapping'
  const c=vm.createContext({});vm.runInContext(['var LIB=','var EXERCISE_MACHINES=','var LEGACY_EXERCISE_NAMES=','var EXERCISE_MUSCLE_ROLES='].map(declaration).join('\n'),c);
  assert.ok(c.LIB.Legs.includes('Calf extension')&&c.LIB.Legs.includes('Standing calf raise'));assert.ok(c.EXERCISE_MACHINES.has('Calf extension'));assert.equal(c.LEGACY_EXERCISE_NAMES['Calf extension'],undefined);assert.equal(c.EXERCISE_MUSCLE_ROLES['calf extension'].p.join(','),'gast,sol');
 });
-test('favourites check both equipment categories, without mixing calf variants',()=>{
- const c=vm.createContext({S:{settings:{exerciseFavourites:['Dumbbell curl','Machine shoulder press','Calf extension']}}});
- vm.runInContext(declaration('var LEGACY_EXERCISE_NAMES=')+'\n'+fn('favouriteIdentity')+'\n'+fn('retiredExercise')+';'+fn('isFavourite'),c);
- assert.equal(c.isFavourite('Dumbbell curl'),true);assert.equal(c.isFavourite('Machine shoulder press'),true);assert.equal(c.isFavourite('Standing calf raise'),false);
- assert.ok(html.includes("equipmentAction('Favourites',function(){showExercises('favourites');})"));assert.ok(html.includes('favourites?isFavourite(option.value):EXERCISE_MACHINES.has(option.value)===machine'));
+test('favourites are correctly scoped to all, machine and free exercises without mixing calf variants',()=>{
+ const c=vm.createContext({S:{settings:{exerciseFavourites:['Dumbbell curl','Machine shoulder press','Calf extension','Exercise Bike']}}});
+ vm.runInContext(['var LEGACY_EXERCISE_NAMES=','var EXERCISE_MACHINES=','var CARDIO='].map(declaration).concat(['favouriteIdentity','retiredExercise','isFavourite','equipmentFavourite'].map(fn)).join('\n'),c);
+ for(const [name,machine] of [['Dumbbell curl',false],['Machine shoulder press',true],['Calf extension',true]]){
+  assert.equal(c.equipmentFavourite(name,null),true);
+  assert.equal(c.equipmentFavourite(name,machine),true);
+  assert.equal(c.equipmentFavourite(name,!machine),false);
+ }
+ assert.equal(c.equipmentFavourite('Exercise Bike',null),false);
+ assert.equal(c.equipmentFavourite('Standing calf raise',false),false);
+ assert.ok(html.includes("equipmentAction('Favourites',function(){showExercises(null,true);})"));
+ assert.ok(html.includes("equipmentAction('Favourites',function(){showExercises(machine,true);})"));
+ assert.ok(html.includes('favourites?equipmentFavourite(option.value,machine):EXERCISE_MACHINES.has(option.value)===machine'));
 });
 function saveContext(failOn){
  const key='2026-12-27-adhoc',archiveKey='2026-12-27-completed-123',draft={exercises:[{name:'Calf extension',sets:[{w:50,r:10}]}]},archived={...draft,sessionSubmitted:true},fresh={exercises:[]};
@@ -48,12 +56,21 @@ test('failed archive or reset never clears the active workout or claims success'
 test('history round numbering restarts and pending empty drafts are retried',()=>{
  assert.ok(html.includes('if(entry.roundStart)setNumber=0;'));assert.ok(html.includes('Array.from(new Set(localIds().concat(pend)))'));
 });
-test('all 21 cardio types allow duration and effort without optional readings',()=>{
+test('18 selectable cardio types and 3 legacy types allow duration and effort without optional readings',()=>{
  const c=vm.createContext({D:()=>'km',EFF:['','Easy','Moderate','Hard','Very hard','Max'],dconv:(x)=>x});
  const section=html.slice(html.indexOf('var CARDIO_METRICS='),html.indexOf('function cardiosOf('));
  vm.runInContext(declaration('var CARDIO=')+'\n'+section,c);
- assert.equal(c.CARDIO.length,21);
- for(const type of c.CARDIO){
+ assert.equal(c.CARDIO.length,18);
+ const legacy=['SkiErg','Air Bike','Vertical Climber'];
+ for(const type of legacy){
+  assert.ok(!c.CARDIO.includes(type));
+  assert.ok(!c.cardioOptions().includes(type));
+  assert.ok(c.cardioOptions(type).includes(type));
+  assert.ok(c.cardioFields({type}).some(f=>f[0]==='calories'));
+  assert.ok(c.cardioSummary({type,min:5,e:3,metrics:{calories:22}}).some(x=>x.includes('22')));
+ }
+ assert.ok(!c.cardioFields({type:'Skipping'}).some(f=>f[0]==='calories'));
+ for(const type of [...c.CARDIO,...legacy]){
    assert.ok(c.cardioFields({type}).length,type);
    assert.equal(c.cardioValid({type,min:'20',e:3}),true,type);
    assert.equal(c.cardioValid({type,min:'0',e:3}),false,type);
@@ -137,4 +154,24 @@ test('workout beep muting requires confirmation while unmuting and Settings rema
  assert.match(fn('confirmRestMute'),/text:'Mute beeps',onclick:function\(\)\{close\(true\);setRestMuted\(true\);\}/);
  assert.match(fn('confirmRestMute'),/overlay.gymBackDismiss=cancel/);
  assert.match(fn('stopRest'),/if\(closeRestMute\)closeRestMute\(false\)/);
+});
+
+test('display names preserve apostrophe casing and the shorter Cross Trainer name',()=>{
+ const c=vm.createContext({});vm.runInContext(fn('exerciseDisplayName')+'\n'+fn('cardioDisplayName'),c);
+ assert.equal(c.exerciseDisplayName("Farmer's carry"),"Farmer's Carry");
+ assert.equal(c.exerciseDisplayName("Farmer'S walk"),"Farmer's Walk");
+ assert.equal(c.cardioDisplayName('Cross Trainer'),'Cross Trainer');
+});
+test('quick jumps have an explicit faster bounded duration, without changing weight increments',()=>{
+ const c=vm.createContext({});vm.runInContext(fn('quickJumpDuration'),c);
+ assert.equal(c.quickJumpDuration(44),60);
+ assert.ok(c.quickJumpDuration(308)<160);
+ assert.ok(c.quickJumpDuration(880)<261);
+ assert.equal(c.quickJumpDuration(11000),350);
+ assert.ok(html.includes('jumpTo(Math.round((v-min)/inc)*step)'));
+});
+test('optional cardio metrics have accessible input labels but no duplicate visible field headings',()=>{
+ assert.ok(fn('cardioMetricInput').includes("'aria-label':label,placeholder:label"));
+ assert.ok(!fn('cardioAdditional').includes("h('label'"));
+ assert.ok(html.includes('grid-column:1/-1'));
 });
