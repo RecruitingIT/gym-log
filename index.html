@@ -1183,16 +1183,21 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
 
-.progression-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
-.progression-control{display:grid;gap:3px;min-width:0}
+.progression-controls{position:relative;z-index:3;overflow:visible;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.progression-control{position:relative;display:grid;gap:3px;min-width:0}
+.progression-control.open{z-index:6}
 .progression-control:first-child{grid-column:1/-1}
 .progression-control .sel{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:44px;text-align:left;padding:10px 8px;font-size:calc(14px + var(--text-increase,0px));cursor:pointer}
 .progression-control .sel>span:first-child{min-width:0;overflow-wrap:anywhere}
 .progression-picker-arrow{flex:none;color:var(--mut);font-size:.8em}
-.progression-picker-clip{display:grid;grid-template-rows:0fr;opacity:0}
-.progression-control.open .progression-picker-clip{grid-template-rows:1fr;opacity:1}
-.progression-picker-options{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
-.progression-picker-options>.btn{min-height:44px;width:100%;text-align:left;text-transform:none;white-space:normal;overflow-wrap:anywhere;padding:7px 8px;font-size:calc(14px + var(--text-increase,0px))}
+/* Anchored popover: animate only the overlay, never the layout underneath it. */
+.progression-picker-clip{position:absolute;z-index:5;top:calc(100% + 4px);inset-inline:0;display:grid;grid-template-rows:0fr;opacity:0;pointer-events:none;max-height:var(--progression-menu-height,none);overflow:hidden;border-radius:10px;background:var(--cardA);box-shadow:0 0 0 1px var(--line),0 7px 16px #0006}
+.progression-control.open .progression-picker-clip{grid-template-rows:1fr;opacity:1;pointer-events:auto}
+.progression-control.opens-up .progression-picker-clip{top:auto;bottom:calc(100% + 4px)}
+.progression-picker-options{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
+.progression-picker-options>.btn{flex:0 0 auto;min-height:44px;width:calc(100% - 8px);margin-inline:4px;text-align:left;text-transform:none;white-space:normal;overflow-wrap:anywhere;padding:7px 8px;font-size:calc(14px + var(--text-increase,0px))}
+.progression-picker-options>.btn:first-child{margin-top:4px}
+.progression-picker-options>.btn:last-child{margin-bottom:4px}
 .progression-picker-options>.btn[aria-pressed=true]{color:var(--acc);border-color:var(--acc);background:var(--inp)}
 @media(prefers-reduced-motion:no-preference){
   .progression-picker-clip{transition:grid-template-rows 300ms linear(0,-.035 13%,.02 25%,.42 56%,.85 82%,1),opacity 230ms ease}
@@ -5460,6 +5465,9 @@ document.addEventListener('pointerdown',function(event){
   document.querySelectorAll('.schedule-file-menu[open]').forEach(function(menu){
     if(!menu.contains(event.target))menu.open=false;
   });
+  document.querySelectorAll('.progression-control.open').forEach(function(menu){
+    if(!menu.contains(event.target))menu.gymBackDismiss?.();
+  });
 },true);
 function viewPlan(){
   var addedEntry=scheduleAddedEntry;scheduleAddedEntry=null;
@@ -6455,7 +6463,7 @@ function viewWeightsProgression(){
   );
   var guidance=h('p',{class:'small progression-guidance'});
   root.append(controls,guidance,list);
-  root.addEventListener('click',e=>{if(openPicker&&!controls.contains(e.target))openPicker.close();});
+  root.addEventListener('click',e=>{if(openPicker&&!e.target.closest('.progression-control'))openPicker.close();});
   paint();return root;
 
   function picker(label,key,options){
@@ -6468,9 +6476,16 @@ function viewWeightsProgression(){
     clip.inert=true;
     var box=h('div',{class:'progression-control'},[h('span',{class:'small',text:label}),trigger,clip]);
     var pickerState={close:function(){setOpen(false);}};
+    box.gymBackDismiss=function(){if(clip.contains(document.activeElement))trigger.focus({preventScroll:true});setOpen(false);};
     function setOpen(open){
       if(open){
         if(openPicker&&openPicker!==pickerState)openPicker.close();
+        // Stay within the usable viewport, including small displays and large text.
+        var viewport=window.visualViewport,top=viewport?.offsetTop||0,bottom=top+(viewport?.height||window.innerHeight);
+        var rect=box.getBoundingClientRect(),below=bottom-rect.bottom-12,above=rect.top-top-12;
+        var opensUp=below<120&&above>below;
+        box.classList.toggle('opens-up',opensUp);
+        clip.style.setProperty('--progression-menu-height',Math.max(44,Math.floor(opensUp?above:below))+'px');
         openPicker=pickerState;
       }else if(openPicker===pickerState)openPicker=null;
       box.classList.toggle('open',open);
@@ -7474,7 +7489,7 @@ window.addEventListener('popstate',function(event){
 window.gymLogAndroidBack=function(){
   if(!androidPageHistory()||!ready||splashRunning||androidBackPending)return true;
   if(closePageHelp){closePageHelp(true);return true;}
-  var overlays=document.querySelectorAll('.training-confirm,.effort-anchor-overlay');
+  var overlays=document.querySelectorAll('.training-confirm,.effort-anchor-overlay,.progression-control.open');
   var overlay=overlays[overlays.length-1];
   if(overlay){
     if(typeof overlay.gymBackDismiss==='function')overlay.gymBackDismiss();

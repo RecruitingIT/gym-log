@@ -68,3 +68,16 @@ test('progression screen renders controls, expandable groups and chart detail',(
  assert.match(view,/progression-picker-clip/);assert.match(view,/aria-expanded/);
  assert.match(view,/class:'progression-group'/);assert.match(view,/sparkline\(values\)/);assert.match(view,/drawProgressionGraph\(canvas,graphValues\)/);
 });
+
+test('progression picker options are anchored over the page, not laid out below their trigger',()=>{
+  assert.match(html,/\.progression-controls\{position:relative;z-index:3;overflow:visible/);
+  assert.match(html,/\.progression-control\{position:relative/);
+  assert.match(html,/\.progression-picker-clip\{position:absolute;z-index:5;top:calc\(100% \+ 4px\);inset-inline:0/);
+  assert.match(html,/grid-template-rows:0fr;opacity:0;pointer-events:none/);
+  assert.match(html,/\.progression-control\.open \.progression-picker-clip\{grid-template-rows:1fr;opacity:1;pointer-events:auto/);
+  assert.match(html,/transition:grid-template-rows 360ms linear/);
+  assert.match(fn('viewWeightsProgression'),/--progression-menu-height/);
+  assert.match(fn('viewWeightsProgression'),/box.gymBackDismiss=function/);
+  assert.match(html,/querySelectorAll\('\.progression-control\.open'\)/);
+  assert.match(html,/querySelectorAll\('\.training-confirm,\.effort-anchor-overlay,\.progression-control\.open'\)/);
+});
