@@ -76,3 +76,13 @@ test('whole-session activity labels use actual timed exercise windows including 
   assert.match(chart,/if\(wholeSession\)cursor.append\(guide\)/);
   assert.match(chart,/if\(wholeSession\)graph.append\(tooltip\)/);
 });
+
+test('moving whole-session label uses a recorded BPM, preserves its width and shows missing samples honestly',()=>{
+  const chart=fn('fitnessChart');
+  assert.match(chart,/let recordedBpm=null/);
+  assert.match(chart,/if\(index===0\)recordedBpm=p\.bpm/);
+  assert.match(chart,/recordedBpm===null\?'—':recordedBpm/);
+  assert.match(chart,/fitness-activity-bpm/);
+  assert.match(chart,/nameWidth=width-2\*padding-gap-bpmWidth/);
+  assert.match(chart,/if\(wholeSession\)graph.append\(tooltip\)/);
+});

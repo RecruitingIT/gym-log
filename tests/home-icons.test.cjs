@@ -26,7 +26,17 @@ test('home tiles use approved theme-aware SVGs with unchanged labels and routes'
   assert.match(html,/nav-accent-bottom\{stop-color:var\(--acc\);stop-color:color-mix/);
   assert.match(html,/filter:drop-shadow/);
   const chartStrokes=[...art.performance.art.matchAll(/class="nav-(?:ink|accent)-line"[^>]+stroke-width="(\d+)"/g)].map(m=>m[1]);
-  assert.deepEqual(chartStrokes,['28','28']);
+  assert.deepEqual(chartStrokes,['18','18']);
+  // A 22-unit axis is heavier than both equal-width trend segments.
+  assert.match(art.performance.art,/M149 750L171 728V1006H533L511 1028H149Z/);
+  assert.ok(Number(chartStrokes[0])<22);
+  const start=art.performance.art.match(/class="nav-ink-line" d="M(\d+) (\d+)/);
+  assert.equal(Number(start[1]),(149+171)/2);
+  assert.ok(Math.abs((1006-Number(start[2]))/(1006-728)-.2)<.005);
+  // Gains is the reference silhouette; other home artwork becomes lighter without changing the viewboxes.
+  assert.match(art.gains.art,/M813 805L919 703L1025 805L919 747Z/);
+  assert.match(art.schedule.art,/V437L190 475H419L401 453H199L174 428/);
+  assert.match(art.workout.art,/L862 263V295H840/);
   assert.match(art.workout.art,/translate\(1838 0\) scale\(-1 1\)/);
   assert.match(art.workout.art,/L682 384V344L673 325L682 306V264Z/);
   assert.ok(html.includes('.home-grid .home-nav-icon-workout{width:2.8em}'));
