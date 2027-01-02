@@ -1182,6 +1182,29 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .gs-christmas-snow>i{position:absolute;top:0;border-radius:50%;background:#fff;animation:gsSnowFall linear infinite both}
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
+
+.progression-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.progression-control{display:grid;gap:3px;min-width:0}
+.progression-control .sel{width:100%;min-width:0;box-sizing:border-box;text-align:left;padding:10px 6px;font-size:calc(14px + var(--text-increase,0px))}
+.progression-guidance{margin:0 0 12px}
+.progression-group-heading{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}
+.progression-group-heading::-webkit-details-marker{display:none}
+.progression-group-heading>.ex-n{flex:1}
+.progression-group-arrow::before{content:'▼'}
+.progression-group[open]>.progression-group-heading .progression-group-arrow::before{content:'▲'}
+.progression-group-content{padding-left:8px}
+.progression-exercise-heading{gap:8px}
+.progression-heading-main{flex:1;min-width:0}
+.progression-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.progression-title>.ex-n{min-width:0;overflow-wrap:anywhere}
+.progression-change{font-weight:700;white-space:nowrap;font-size:calc(14px + var(--text-increase,0px))}
+.progression-change.positive{color:var(--ok)}
+.progression-change.negative{color:#ff9c91}
+.progression-summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px}
+.progression-sparkline{margin-left:auto;flex:0 1 70px;width:70px;min-width:30px;height:25px;color:var(--acc)}
+.progression-current-load{white-space:normal}
+@media(max-width:355px){.progression-controls{grid-template-columns:1fr}}
+
 .progression-exercise.card{padding:0}
 .progression-exercise .hist-h{border-radius:13px 13px 0 0}
 .progression-weight-row{position:relative;margin:0 12px 12px}
@@ -6293,89 +6316,206 @@ function viewAchievements(){
   root.append(badges,milestones);
   return root;
 }
+var PROGRESSION_GROUPS=['Shoulders','Back','Chest','Biceps','Triceps','Forearms','Core','Legs','Other'];
+function progressionCutoff(range,today){
+  if(range==='all')return '';
+  var date=new Date(today+'T12:00:00');
+  if(range==='6m'){
+    var day=date.getDate();date.setDate(1);date.setMonth(date.getMonth()-6);
+    date.setDate(Math.min(day,new Date(date.getFullYear(),date.getMonth()+1,0).getDate()));
+  }else date.setDate(date.getDate()-(range==='30d'?29:89));
+  return localDateKey(date);
+}
+function progressionGroup(name,targets){
+  var group=muscleGroup(name);
+  if(PROGRESSION_GROUPS.includes(group))return group;
+  var primary=muscleTargets(name,group,targets)[0];
+  var groups={
+    shoulders:'Shoulders',front:'Shoulders',side:'Shoulders',rearDelts:'Shoulders',
+    upperTraps:'Back',middleTraps:'Back',lowerTraps:'Back',upperBack:'Back',lowerBack:'Back',rhomboids:'Back',lats:'Back',teresMajor:'Back',teresMinor:'Back',infraspinatus:'Back',
+    chest:'Chest',chestUpper:'Chest',chestMid:'Chest',chestLower:'Chest',chestInner:'Chest',serratusAnterior:'Chest',
+    biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',brachioradialis:'Forearms',ext:'Forearms',flex:'Forearms',
+    abs:'Core',obliques:'Core',quads:'Legs',hamstrings:'Legs',glutes:'Legs',glute:'Legs',calves:'Legs',gast:'Legs',sol:'Legs',add:'Legs',abd:'Legs'
+  };
+  return groups[primary]||'Other';
+}
+function progressionHistory(keys,cutoff){
+  var catalog=new Map();
+  Object.values(exerciseLibrary(true)).flat().forEach(function(name){catalog.set(favouriteIdentity(name),name);});
+  var history=new Map();
+  keys.forEach(function(key){
+    var ses=S.sessions[key],date=historyDate(key),session=new Map(),unit=ses.unit==='lb'?'lb':'kg';
+    if(cutoff&&date<cutoff)return;
+    (ses.exercises||[]).forEach(function(ex){
+      if(!ex.name||/\bplank\b/i.test(ex.name)||CARDIO.includes(ex.name))return;
+      var id=favouriteIdentity(ex.name),name=catalog.get(id)||LEGACY_EXERCISE_NAMES[ex.name]||ex.name;
+      var sets=(ex.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;}).map(function(s){
+        var raw=String(s.w??'').trim();
+        return {weight:raw===''?(optionalCoreWeight(name)||optionalCoreWeight(ex.name)?0:NaN):Number(raw),reps:Number(s.r)};
+      }).filter(function(s){return Number.isFinite(s.weight)&&(s.weight>=0||assistedExercise(name));});
+      if(!sets.length)return;
+      if(!session.has(id))session.set(id,{name:name,targets:ex.muscleTargets,sets:[]});
+      session.get(id).sets.push(...sets);
+    });
+    session.forEach(function(entry,id){
+      var name=entry.name,values=entry.sets.map(s=>s.weight),counts=new Map();
+      values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
+      // Most frequently logged weight; the last logged weight wins a tie.
+      var mode=values.slice().reverse().reduce((best,w)=>counts.get(w)>counts.get(best)?w:best);
+      var kg=unit==='lb'?mode/2.20462262185:mode;
+      // Estimated 1RM is only meaningful for positive external loads on conventional weighted exercises.
+      var strength=null;
+      if(!assistedExercise(name)&&!optionalCoreWeight(name)){
+        var estimates=entry.sets.filter(s=>s.weight>0&&Number.isInteger(s.reps)&&s.reps<=12).map(s=>{
+          var load=unit==='lb'?s.weight/2.20462262185:s.weight;
+          return s.reps===1?load:load*(1+s.reps/30);
+        });
+        if(estimates.length)strength=Math.max(...estimates);
+      }
+      if(!history.has(id))history.set(id,{name:name,group:progressionGroup(name,entry.targets),
+        machine:EXERCISE_MACHINES.has(name)||/^machine\b/i.test(name),sessions:[]});
+      history.get(id).sessions.push({date:date,time:historyTime(key),weight:mode,unit:unit,kg:kg,strength:strength});
+    });
+  });
+  return Array.from(history.values()).map(function(entry){entry.sessions.reverse();return entry;});
+}
+function progressionEntries(history,metric,filter,sort){
+  var entries=history.filter(function(entry){
+    return filter==='all'||(filter==='machine'&&entry.machine)||(filter==='free'&&!entry.machine)||(filter==='favourites'&&isFavourite(entry.name));
+  }).map(function(entry){
+    var sessions=metric==='strength'?entry.sessions.filter(s=>s.strength!==null):entry.sessions;
+    if(!sessions.length)return null;
+    var values=sessions.map(s=>metric==='strength'?s.strength:s.kg);
+    var first=values[0],last=values[values.length-1],change=values.length<2?null:last-first;
+    // Zero/assisted loads don't have a meaningful percentage baseline.
+    var percent=change!==null&&first>0&&!assistedExercise(entry.name)?100*change/first:null;
+    return {...entry,sessions:sessions,values:values,change:change,percent:percent,recent:sessions[sessions.length-1].date,recentTime:sessions[sessions.length-1].time};
+  }).filter(Boolean);
+  function alpha(a,b){return exerciseDisplayName(a.name).localeCompare(exerciseDisplayName(b.name));}
+  return entries.sort(function(a,b){
+    if(sort==='recent')return b.recent.localeCompare(a.recent)||b.recentTime-a.recentTime||alpha(a,b);
+    if(sort==='biggest'||sort==='smallest'){
+      if(a.percent===null||b.percent===null)return (a.percent===null)-(b.percent===null)||alpha(a,b);
+      return (sort==='biggest'?b.percent-a.percent:a.percent-b.percent)||alpha(a,b);
+    }
+    if(sort==='group')return PROGRESSION_GROUPS.indexOf(a.group)-PROGRESSION_GROUPS.indexOf(b.group)||alpha(a,b);
+    return alpha(a,b);
+  });
+}
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
-    var keys=newestHistoryKeys();
-    var history=new Map();
-    keys.forEach(function(k){
-      var ses=S.sessions[k], session=new Map();
-      (ses.exercises||[]).forEach(function(e){
-        if(/\bplank\b/i.test(e.name))return;
-        var values=(e.sets||[]).filter(function(s){return s.ok!==false&&Number(s.r)>0;}).map(function(s){
-          if(String(s.w??'').trim()==='')return optionalCoreWeight(e.name)?0:NaN;
-          return Number(s.w);
-        }).filter(function(w){return Number.isFinite(w)&&(w>=0||assistedExercise(e.name));});
-        var exerciseName=/^calf extension$/i.test(e.name)?'Calf extension':e.name;
-        if(values.length)session.set(exerciseName,(session.get(exerciseName)||[]).concat(values));
-      });
-      session.forEach(function(values,name){
-        var counts=new Map();
-        values.forEach(function(w){counts.set(w,(counts.get(w)||0)+1);});
-        // Reading sets in reverse makes the last logged weight win a tie.
-        var mode=values.slice().reverse().reduce(function(best,w){
-          return counts.get(w)>counts.get(best)?w:best;
-        });
-        if(!history.has(name))history.set(name,[]);
-        history.get(name).push({weight:mode,unit:ses.unit||'kg'});
-      });
+  var keys=newestHistoryKeys(),state={sort:'group',filter:'all',range:'all',metric:'weight'},openGroups=null;
+  var controls=h('section',{class:'card progression-controls'});
+  var list=h('div',{'aria-label':'Exercise progression'});
+  controls.append(
+    picker('Order','sort',[['group','Muscle group'],['biggest','Biggest improvement'],['smallest','Smallest improvement'],['recent','Recently performed'],['alpha','Alphabetical']]),
+    picker('Exercises','filter',[['all','All exercises'],['free','Free weights'],['machine','Machines'],['favourites','Favourites']]),
+    picker('Period','range',[['all','All time'],['30d','Last 30 days'],['90d','Last 90 days'],['6m','Last 6 months']]),
+    picker('Metric','metric',[['weight','Weight'],['strength','Estimated strength']])
+  );
+  var guidance=h('p',{class:'small progression-guidance'});
+  root.append(controls,guidance,list);
+  paint();return root;
+
+  function picker(label,key,options){
+    var select=h('select',{class:'sel','aria-label':label});
+    options.forEach(option=>select.appendChild(h('option',{value:option[0],text:option[1]})));
+    select.value=state[key];select.addEventListener('change',function(){state[key]=select.value;paint();});
+    return h('label',{class:'progression-control'},[h('span',{class:'small',text:label}),select]);
+  }
+  function paint(){
+    list.replaceChildren();
+    guidance.textContent=state.metric==='strength'?'Estimated one-rep max from weighted sets of 1–12 reps.':'Most frequent weight per session. Improvement is measured from first to latest session in this period.';
+    var history=progressionHistory(keys,progressionCutoff(state.range,todayKey()));
+    var entries=progressionEntries(history,state.metric,state.filter,state.sort);
+    if(!entries.length){
+      list.appendChild(h('div',{class:'card small',text:state.metric==='strength'?'No eligible weighted sets in this selection.':'No weight-based exercises in this selection.'}));return;
+    }
+    if(state.sort!=='group'){entries.forEach(entry=>list.appendChild(exerciseTile(entry)));return;}
+    var groups=PROGRESSION_GROUPS.filter(group=>entries.some(entry=>entry.group===group));
+    if(openGroups===null)openGroups=new Set(groups.slice(0,1));
+    groups.forEach(function(group){
+      var members=entries.filter(entry=>entry.group===group),section=h('details',{class:'progression-group'});
+      section.open=openGroups.has(group);
+      section.appendChild(h('summary',{class:'card progression-group-heading'},[
+        h('span',{class:'ex-n',text:group}),h('span',{class:'small',text:members.length+' '+(members.length===1?'exercise':'exercises')}),
+        h('span',{class:'progression-group-arrow small','aria-hidden':'true'})
+      ]));
+      var contents=h('div',{class:'progression-group-content'});
+      members.forEach(entry=>contents.appendChild(exerciseTile(entry)));
+      section.appendChild(contents);section.addEventListener('toggle',function(){if(!section.isConnected)return;if(section.open)openGroups.add(group);else openGroups.delete(group);});
+      list.appendChild(section);
     });
-  if(!history.size)root.appendChild(h('div',{class:'card small',text:'No weight-based exercises logged yet.'}));
-  Array.from(history.keys()).sort(function(a,b){return a.localeCompare(b);}).forEach(function(name,index){
-    var sessions=history.get(name).slice().reverse(),label=exerciseDisplayName(name);
-    var tile=h('section',{class:'card progression-exercise'+(index===0?' peek':'')});
-    var summary=h('summary',{class:'hist-h'},[
-      h('span',{class:'ex-n',text:label}),h('span',{class:'small history-session-arrow','aria-hidden':'true'})
+  }
+  function displayValue(kg,name){
+    var value=kg*(u==='lb'?2.20462262185:1),number=Math.round(Math.abs(value)*10)/10;
+    if(state.metric==='weight'&&kg===0&&(optionalCoreWeight(name)||assistedExercise(name)))return 'Bodyweight';
+    return (state.metric==='weight'&&kg<0?'Assisted ':'')+number+' '+u;
+  }
+  function signed(value){var rounded=Math.round(value*10)/10;return (rounded>0?'+':'')+rounded;}
+  function exerciseTile(entry){
+    var name=entry.name,label=exerciseDisplayName(name),values=entry.values,first=values[0],last=values[values.length-1];
+    var tile=h('section',{class:'card progression-exercise'});
+    var change=entry.percent!==null?signed(entry.percent)+'%':entry.change===null?'—':signed(entry.change*(u==='lb'?2.20462262185:1))+' '+u;
+    var title=h('div',{class:'progression-title'},[
+      h('span',{class:'ex-n',text:label}),
+      h('span',{class:'progression-change'+(entry.change>0?' positive':entry.change<0?' negative':''),text:change})
     ]);
-    var weights=sessions.map(function(session){return Number(conv(session.weight,session.unit,'kg'));});
-    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':label+' most frequent loads by session in kg: '+weights.join(', ')});
-    var details=h('details',{class:'history-session'},[summary,h('div',{class:'progression-graph'},[canvas])]);
+    var stats=h('div',{class:'progression-summary'},[
+      h('span',{class:'progression-baseline small',text:displayValue(first,name)}),
+      h('span',{class:'small','aria-hidden':'true',text:'→'}),
+      h('span',{class:'progression-current-load',text:displayValue(last,name)}),
+      sparkline(values)
+    ]);
+    var summary=h('summary',{class:'hist-h progression-exercise-heading'},[h('div',{class:'progression-heading-main'},[title,stats]),h('span',{class:'small history-session-arrow','aria-hidden':'true'})]);
+    var graphValues=values.map(v=>Math.round(v*(u==='lb'?2.20462262185:1)*10)/10);
+    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':label+' '+(state.metric==='strength'?'estimated one-rep max':'most frequent loads')+' by session in '+u+': '+graphValues.join(', ')});
+    var row=weightRow(entry);
+    var details=h('details',{class:'history-session'},[summary,h('div',{class:'progression-graph'},[canvas]),row]);
     details.addEventListener('toggle',function draw(){
       if(!details.open)return;
-      drawProgressionGraph(canvas,weights);
+      drawProgressionGraph(canvas,graphValues);
+      requestAnimationFrame(()=>{var loads=row.querySelector('.progression-loads');loads.scrollLeft=loads.scrollWidth;loads.dispatchEvent(new Event('scroll'));});
       details.removeEventListener('toggle',draw);
     });
-    tile.addEventListener('click',function(){tile.classList.remove('peek');});
-    tile.append(details,h('div',{class:'progression-peek','aria-hidden':'true'}),weightRow());
-    root.appendChild(tile);
-
-    function weightRow(){
-      var row=h('div',{class:'progression-weight-row'});
-      var loads=h('div',{class:'progression-loads',role:'group','aria-label':label+' session weights, oldest to newest'});
-      for(var i=sessions.length;i<5;i++)loads.appendChild(h('span',{class:'progression-load','aria-hidden':'true',text:'—'}));
-      sessions.forEach(function(session,i){
-        var weight=session.weight,load=conv(weight,session.unit,u);
-        var text=weight===0&&optionalCoreWeight(name)?'Bodyweight':(weight<0?'Assisted '+Math.abs(Number(load)):load)+' '+u;
-        var current=i===sessions.length-1;
-        loads.appendChild(h('span',{class:'progression-load'+(current?' progression-current-load':''),text:text,
-          ...(current?{'aria-label':'Current weight: '+text}:{})}));
-      });
-      row.appendChild(loads);
-      if(sessions.length<=5)return row;
-      loads.tabIndex=0;
-      var previous=arrow(-1,'◀','Show older weights'),next=arrow(1,'▶','Show newer weights');
-      row.append(previous,next);
-      loads.addEventListener('scroll',updateEdges,{passive:true});
-      requestAnimationFrame(function(){
-        if(!row.isConnected)return;
-        loads.scrollLeft=loads.scrollWidth;
-        updateEdges();
-      });
-      return row;
-
-      function arrow(direction,symbol,label){
-        return h('button',{class:'progression-scroll-arrow',type:'button',hidden:'','aria-label':label,text:symbol,onclick:function(){
-          loads.scrollBy({left:direction*loads.clientWidth*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-        }});
-      }
-      function updateEdges(){
-        var left=loads.scrollLeft>1,right=loads.scrollWidth-loads.clientWidth-loads.scrollLeft>1;
-        if((!left&&document.activeElement===previous)||(!right&&document.activeElement===next))loads.focus({preventScroll:true});
-        row.dataset.left=String(left);row.dataset.right=String(right);
-        previous.hidden=!left;next.hidden=!right;
-      }
+    tile.appendChild(details);
+    return tile;
+  }
+  function sparkline(values){
+    var svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 84 30');svg.setAttribute('class','progression-sparkline');svg.setAttribute('aria-hidden','true');
+    var min=Math.min(...values),max=Math.max(...values),span=max-min||1;
+    var points=values.map((v,i)=>[values.length===1?42:3+i*78/(values.length-1),max===min?15:27-(v-min)/span*24]);
+    var line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',points.map(p=>p.join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');line.setAttribute('stroke-width','2');line.setAttribute('stroke-linecap','round');line.setAttribute('stroke-linejoin','round');svg.appendChild(line);
+    var dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',points[points.length-1][0]);dot.setAttribute('cy',points[points.length-1][1]);dot.setAttribute('r','2.5');dot.setAttribute('fill','currentColor');svg.appendChild(dot);return svg;
+  }
+  function weightRow(entry){
+    var row=h('div',{class:'progression-weight-row'});
+    var loads=h('div',{class:'progression-loads',role:'group','aria-label':exerciseDisplayName(entry.name)+' session values, oldest to newest'});
+    for(var i=entry.values.length;i<5;i++)loads.appendChild(h('span',{class:'progression-load','aria-hidden':'true',text:'—'}));
+    entry.values.forEach(function(value,i){
+      var current=i===entry.values.length-1,text=displayValue(value,entry.name);
+      loads.appendChild(h('span',{class:'progression-load'+(current?' progression-current-load':''),text:text,...(current?{'aria-label':'Current: '+text}:{})}));
+    });
+    row.appendChild(loads);
+    if(entry.values.length<=5)return row;
+    loads.tabIndex=0;
+    var previous=arrow(-1,'◀','Show older values'),next=arrow(1,'▶','Show newer values');
+    row.append(previous,next);
+    loads.addEventListener('scroll',updateEdges,{passive:true});
+    return row;
+    function arrow(direction,symbol,label){
+      return h('button',{class:'progression-scroll-arrow',type:'button',hidden:'','aria-label':label,text:symbol,onclick:function(){
+        loads.scrollBy({left:direction*loads.clientWidth*.8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+      }});
     }
-  });
-  return root;
+    function updateEdges(){
+      var left=loads.scrollLeft>1,right=loads.scrollWidth-loads.clientWidth-loads.scrollLeft>1;
+      if((!left&&document.activeElement===previous)||(!right&&document.activeElement===next))loads.focus({preventScroll:true});
+      row.dataset.left=String(left);row.dataset.right=String(right);
+      previous.hidden=!left;next.hidden=!right;
+    }
+  }
 
   function drawProgressionGraph(canvas,weights){
     var ctx=canvas.getContext('2d'),style=getComputedStyle(canvas);
@@ -6388,7 +6528,7 @@ function viewWeightsProgression(){
     ctx.scale(2,2);
     ctx.font='12px sans-serif';
     ctx.fillStyle=style.color;
-    ctx.fillText('kg',12,16);
+    ctx.fillText(u,12,16);
     ctx.textAlign='right';
     for(var tick=low;tick<=high;tick+=step){
       var height=y(tick);
