@@ -1183,16 +1183,28 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 @keyframes gsSnowFall{0%{transform:translate(0,-4px);opacity:0}12%,82%{opacity:.82}100%{transform:translate(22px,min(72dvh,570px));opacity:0}}
 #gym-splash.gs-waiting :is(.christmas-hat,.gs-christmas-snow,.gs-christmas-snow>i){animation:none;visibility:hidden}
 
-.progression-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.progression-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
 .progression-control{display:grid;gap:3px;min-width:0}
-.progression-control .sel{width:100%;min-width:0;box-sizing:border-box;text-align:left;padding:10px 6px;font-size:calc(14px + var(--text-increase,0px))}
+.progression-control:first-child{grid-column:1/-1}
+.progression-control .sel{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-width:0;min-height:44px;text-align:left;padding:10px 8px;font-size:calc(14px + var(--text-increase,0px));cursor:pointer}
+.progression-control .sel>span:first-child{min-width:0;overflow-wrap:anywhere}
+.progression-picker-arrow{flex:none;color:var(--mut);font-size:.8em}
+.progression-picker-clip{display:grid;grid-template-rows:0fr;opacity:0}
+.progression-control.open .progression-picker-clip{grid-template-rows:1fr;opacity:1}
+.progression-picker-options{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+.progression-picker-options>.btn{min-height:44px;width:100%;text-align:left;text-transform:none;white-space:normal;overflow-wrap:anywhere;padding:7px 8px;font-size:calc(14px + var(--text-increase,0px))}
+.progression-picker-options>.btn[aria-pressed=true]{color:var(--acc);border-color:var(--acc);background:var(--inp)}
+@media(prefers-reduced-motion:no-preference){
+  .progression-picker-clip{transition:grid-template-rows 300ms linear(0,-.035 13%,.02 25%,.42 56%,.85 82%,1),opacity 230ms ease}
+  .progression-control.open .progression-picker-clip{transition:grid-template-rows 360ms linear(0,.15 9%,.39 20%,.67 33%,.87 45%,.99 55%,1.035 63%,1.045 69%,1.035 77%,1.012 88%,1),opacity 230ms ease}
+}
 .progression-guidance{margin:0 0 12px}
 .progression-group-heading{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}
 .progression-group-heading::-webkit-details-marker{display:none}
 .progression-group-heading>.ex-n{flex:1}
 .progression-group-arrow::before{content:'▼'}
 .progression-group[open]>.progression-group-heading .progression-group-arrow::before{content:'▲'}
-.progression-group-content{padding-left:8px}
+.progression-group-content{padding-left:clamp(20px,6vw,28px)}
 .progression-exercise-heading{gap:8px}
 .progression-heading-main{flex:1;min-width:0}
 .progression-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -1201,7 +1213,7 @@ html:is([data-text-size="large"],[data-text-size="extra-large"]) #app .page-head
 .progression-change.positive{color:var(--ok)}
 .progression-change.negative{color:#ff9c91}
 .progression-summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:5px}
-.progression-sparkline{margin-left:auto;flex:0 1 70px;width:70px;min-width:30px;height:25px;color:var(--acc)}
+.progression-sparkline{margin-left:5px;margin-right:auto;flex:0 1 64px;width:64px;min-width:38px;height:25px;color:var(--acc)}
 .progression-current-load{white-space:normal}
 @media(max-width:355px){.progression-controls{grid-template-columns:1fr}}
 
@@ -5953,7 +5965,15 @@ function fitnessElapsed(ms){
   const seconds=Math.round(ms/1000);
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
 }
-function fitnessChart(lines){
+function fitnessActivityLabel(groups,at){
+  const active=groups.filter(g=>g.window&&at>=g.window.from&&at<=g.window.to);
+  if(!active.length)return 'No exercise recorded';
+  // At a shared boundary show the activity that is starting; otherwise report overlapping windows honestly.
+  const starting=active.filter(g=>g.window.from===at);
+  const relevant=starting.length?active.filter(g=>g.window.to>at):active;
+  return Array.from(new Set((relevant.length?relevant:active).map(fitnessGroupLabel))).join(' / ');
+}
+function fitnessChart(lines,sessionGroups=null){
   const chart=h('div',{class:'fitness-chart'});
   const times=new Set();
   let low=Infinity,high=-Infinity,duration=1;
@@ -5979,16 +5999,17 @@ function fitnessChart(lines){
   const ordered=Array.from(times).sort((a,b)=>a-b);
   const step=Math.max(5,Math.ceil((high-low+8)/20)*5);
   const min=Math.max(0,Math.floor(((high+low)/2-2*step)/5)*5);
+  const wholeSession=Array.isArray(sessionGroups),headroom=wholeSession?26:0;
   let viewStart=0,viewSpan=duration;
   const minSpan=Math.min(duration,Math.max(1000,duration/24));
-  const x=t=>36+291*(t-viewStart)/viewSpan,y=bpm=>136-120*(bpm-min)/(4*step);
+  const x=t=>36+291*(t-viewStart)/viewSpan,y=bpm=>headroom+136-120*(bpm-min)/(4*step);
   function svg(tag,attrs,text){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [name,value] of Object.entries(attrs))el.setAttribute(name,value);
     if(text!=null)el.textContent=text;
     return el;
   }
-  const graph=svg('svg',{viewBox:'0 0 340 164',role:'img',tabindex:0,
+  const graph=svg('svg',{viewBox:'0 0 340 '+(164+headroom),role:'img',tabindex:0,
     'aria-label':'Heart rate from '+low+' to '+high+' bpm by elapsed time. Pinch to zoom time only. Use arrow keys to check readings, plus or minus to zoom, and Home to reset.'});
   const axis={fill:'var(--mut)','font-size':13};
   for(let i=0;i<=4;i++){
@@ -6000,14 +6021,18 @@ function fitnessChart(lines){
   graph.append(timeAxis);
   const clipId='fitness-plot-'+(fitnessChart.clipSerial=(fitnessChart.clipSerial||0)+1);
   const defs=svg('defs',{}),clip=svg('clipPath',{id:clipId});
-  clip.append(svg('rect',{x:36,y:0,width:291,height:148}));
+  clip.append(svg('rect',{x:36,y:headroom,width:291,height:148}));
   defs.append(clip);graph.append(defs);
   const plot=svg('g',{'clip-path':'url(#'+clipId+')'});
   graph.append(plot);
   const cursor=svg('g',{visibility:'hidden'});
-  const guide=svg('line',{y1:10,y2:136,stroke:'currentColor',opacity:.6,'stroke-dasharray':'3 3'});
-  const tooltip=svg('g',{visibility:'hidden','pointer-events':'none'}),tipBg=svg('rect',{rx:5,fill:'var(--inp)',stroke:'var(--mut)','stroke-width':.6}),tipText=svg('text',{fill:'currentColor','font-size':11});tooltip.append(tipBg,tipText);
-  cursor.append(guide);
+  const guide=svg('line',{class:'fitness-session-guide',y1:headroom,y2:headroom+136,stroke:'var(--acc)',opacity:.8,'stroke-dasharray':'3 3'});
+  const tooltip=svg('g',{class:'fitness-activity-label',visibility:'hidden','pointer-events':'none'}),
+    tipBg=svg('rect',{rx:5,fill:'var(--inp)',stroke:'var(--acc)','stroke-width':.8}),
+    tipPointer=svg('path',{fill:'var(--acc)'}),
+    tipText=svg('text',{fill:'var(--txt)','font-size':12,'font-weight':600});
+  tooltip.append(tipPointer,tipBg,tipText);
+  if(wholeSession)cursor.append(guide);
   const markers=[],traces=[];
   lines.forEach(({series},index)=>{
     if(!series?.points.length)return;
@@ -6026,7 +6051,7 @@ function fitnessChart(lines){
     const dot=svg('circle',{r:4.5,fill:color,stroke:'var(--inp)','stroke-width':2});
     cursor.append(dot);markers.push({dot,points,index});
   });
-  plot.append(cursor);graph.append(tooltip);
+  plot.append(cursor);if(wholeSession)graph.append(tooltip);
   const caption=h('div',{class:'fitness-caption','aria-live':'polite'});
   let position=-1;
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
@@ -6035,7 +6060,7 @@ function fitnessChart(lines){
     timeAxis.replaceChildren();
     for(let i=0;i<=ticks;i++){
       const elapsed=viewStart+i*viewSpan/ticks;
-      timeAxis.append(svg('text',{...axis,x:36+291*i/ticks,y:155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
+      timeAxis.append(svg('text',{...axis,x:36+291*i/ticks,y:headroom+155,'text-anchor':i===0?'start':i===ticks?'end':'middle'},fitnessElapsed(elapsed)));
     }
     for(const {path,points,dots} of traces){
       path.setAttribute('d',points.map(p=>(p.move?'M':'L')+x(p.elapsed).toFixed(2)+' '+y(p.bpm).toFixed(2)).join(' '));
@@ -6050,22 +6075,36 @@ function fitnessChart(lines){
     redraw();
   }
   function inspect(i,cursorTime){
-    if(i<0||i>=ordered.length||ordered[i]<viewStart||ordered[i]>viewStart+viewSpan)return;
+    if(cursorTime===undefined&&(i<0||i>=ordered.length||ordered[i]<viewStart||ordered[i]>viewStart+viewSpan))return;
     position=i;
-    const t=cursorTime??ordered[position],labels=[];
+    const t=clamp(cursorTime??ordered[position],viewStart,viewStart+viewSpan),labels=[];
     cursor.setAttribute('visibility','visible');
-    guide.setAttribute('x1',x(t));guide.setAttribute('x2',x(t));
+    if(wholeSession){guide.setAttribute('x1',x(t));guide.setAttribute('x2',x(t));}
     for(const {dot,points,index} of markers){
       const p=points.reduce((a,b)=>Math.abs(a.elapsed-t)<=Math.abs(b.elapsed-t)?a:b);
-      const visible=Math.abs(p.elapsed-t)<=GymHeartRate.tolerance&&p.elapsed>=viewStart&&p.elapsed<=viewStart+viewSpan;
+      // Do not imply a distant reading occurred at the cursor time (90s gaps break the trace).
+      const visible=Math.abs(p.elapsed-t)<=45000&&p.elapsed>=viewStart&&p.elapsed<=viewStart+viewSpan;
       dot.setAttribute('visibility',visible?'visible':'hidden');
       if(!visible)continue;
       dot.setAttribute('cx',x(p.elapsed));dot.setAttribute('cy',y(p.bpm));
       labels.push((lines.length>1?(index?'B · ':'A · '):'')+p.bpm+' bpm at '+fitnessClock(p.at));
     }
     caption.textContent=labels.join('  /  ');
-    const span=lines[0]?.series?.exercises?.find(r=>t>=r.from&&t<=r.to);
-    if(span){tipText.textContent=span.name;tooltip.setAttribute('visibility','visible');const width=Math.min(280,Math.max(40,tipText.getComputedTextLength()+12));const left=x(t)+5+width<=327?x(t)+5:Math.max(36,x(t)-5-width);tipBg.setAttribute('x',left);tipBg.setAttribute('y',10);tipBg.setAttribute('width',width);tipBg.setAttribute('height',21);tipText.setAttribute('x',left+6);tipText.setAttribute('y',24);if(tipText.getComputedTextLength()>width-12){tipText.setAttribute('textLength',width-12);tipText.setAttribute('lengthAdjust','spacingAndGlyphs');}else{tipText.removeAttribute('textLength');tipText.removeAttribute('lengthAdjust');}}else tooltip.setAttribute('visibility','hidden');
+    if(wholeSession){
+      const start=lines[0]?.series?.from;
+      tipText.textContent=fitnessActivityLabel(sessionGroups,start+t);
+      tooltip.setAttribute('visibility','visible');
+      tipText.removeAttribute('textLength');tipText.removeAttribute('lengthAdjust');
+      const natural=tipText.getComputedTextLength(),width=Math.min(291,Math.max(52,natural+14));
+      const anchor=x(t),left=clamp(anchor-width/2,36,327-width);
+      tipBg.setAttribute('x',left);tipBg.setAttribute('y',1);
+      tipBg.setAttribute('width',width);tipBg.setAttribute('height',21);
+      tipText.setAttribute('x',left+width/2);tipText.setAttribute('y',15);
+      tipText.setAttribute('text-anchor','middle');
+      if(natural>width-14){tipText.setAttribute('textLength',width-14);tipText.setAttribute('lengthAdjust','spacingAndGlyphs');}
+      const tail=clamp(anchor,left+5,left+width-5);
+      tipPointer.setAttribute('d','M '+(tail-4)+' 21 L '+(tail+4)+' 21 L '+anchor+' '+headroom+' Z');
+    }
   }
   function fraction(clientX){
     const box=graph.getBoundingClientRect();
@@ -6074,7 +6113,7 @@ function fitnessChart(lines){
   function locate(e){
     const t=viewStart+fraction(e.clientX)*viewSpan;
     const nearest=ordered.reduce((best,v,i)=>v>=viewStart&&v<=viewStart+viewSpan&&(best<0||Math.abs(v-t)<Math.abs(ordered[best]-t))?i:best,-1);
-    if(nearest>=0)inspect(nearest,lines[0]?.series?.exercises?t:undefined);
+    if(wholeSession)inspect(nearest,t);else if(nearest>=0)inspect(nearest);
   }
   const pointers=new Map();
   let pinch=null,suppressInspect=false;
@@ -6095,7 +6134,7 @@ function fitnessChart(lines){
     }
   });
   graph.addEventListener('pointermove',e=>{
-    if(!pointers.has(e.pointerId))return;
+    if(!pointers.has(e.pointerId)){if(e.pointerType==='mouse'&&!pointers.size)locate(e);return;}
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pinch&&pointers.size>=2){
       const p=pair(),span=clamp(pinch.span*pinch.distance/p.distance,minSpan,duration);
@@ -6110,6 +6149,11 @@ function fitnessChart(lines){
     }else pinch=null;
     if(!pointers.size)suppressInspect=false;
   }
+  graph.addEventListener('pointerleave',e=>{
+    if(e.pointerType==='mouse'&&!pointers.size){
+      cursor.setAttribute('visibility','hidden');tooltip.setAttribute('visibility','hidden');caption.textContent='';position=-1;
+    }
+  });
   graph.addEventListener('pointerup',endPointer);
   graph.addEventListener('pointercancel',endPointer);
   graph.addEventListener('lostpointercapture',endPointer);
@@ -6199,7 +6243,7 @@ function viewFitness(){
         if(failure){out.replaceChildren(heading,fitnessError(failure,()=>{cache.clear();draw(true);}));return;}
         if(!data.from){out.replaceChildren(heading,h('div',{class:'note',text:'This session has no recorded activity times.'}));return;}
         if(!samples){out.replaceChildren(heading,h('div',{class:'note',text:'Reading heart rate…'}));return;}
-        out.replaceChildren(heading,fitnessChart([{series:GymHeartRate.series(data,selected,samples)}]));
+        out.replaceChildren(heading,fitnessChart([{series:GymHeartRate.series(data,selected,samples)}],selected?null:data.groups));
       }
       for(const g of groups){
         const n=g?.count,subtitle=!g?'':g.kind==='Cardio'?'Cardio':n+(n===1?' set':' sets');
@@ -6363,29 +6407,20 @@ function progressionHistory(keys,cutoff){
       // Most frequently logged weight; the last logged weight wins a tie.
       var mode=values.slice().reverse().reduce((best,w)=>counts.get(w)>counts.get(best)?w:best);
       var kg=unit==='lb'?mode/2.20462262185:mode;
-      // Estimated 1RM is only meaningful for positive external loads on conventional weighted exercises.
-      var strength=null;
-      if(!assistedExercise(name)&&!optionalCoreWeight(name)){
-        var estimates=entry.sets.filter(s=>s.weight>0&&Number.isInteger(s.reps)&&s.reps<=12).map(s=>{
-          var load=unit==='lb'?s.weight/2.20462262185:s.weight;
-          return s.reps===1?load:load*(1+s.reps/30);
-        });
-        if(estimates.length)strength=Math.max(...estimates);
-      }
       if(!history.has(id))history.set(id,{name:name,group:progressionGroup(name,entry.targets),
         machine:EXERCISE_MACHINES.has(name)||/^machine\b/i.test(name),sessions:[]});
-      history.get(id).sessions.push({date:date,time:historyTime(key),weight:mode,unit:unit,kg:kg,strength:strength});
+      history.get(id).sessions.push({date:date,time:historyTime(key),weight:mode,unit:unit,kg:kg});
     });
   });
   return Array.from(history.values()).map(function(entry){entry.sessions.reverse();return entry;});
 }
-function progressionEntries(history,metric,filter,sort){
+function progressionEntries(history,filter,sort){
   var entries=history.filter(function(entry){
     return filter==='all'||(filter==='machine'&&entry.machine)||(filter==='free'&&!entry.machine)||(filter==='favourites'&&isFavourite(entry.name));
   }).map(function(entry){
-    var sessions=metric==='strength'?entry.sessions.filter(s=>s.strength!==null):entry.sessions;
+    var sessions=entry.sessions;
     if(!sessions.length)return null;
-    var values=sessions.map(s=>metric==='strength'?s.strength:s.kg);
+    var values=sessions.map(s=>s.kg);
     var first=values[0],last=values[values.length-1],change=values.length<2?null:last-first;
     // Zero/assisted loads don't have a meaningful percentage baseline.
     var percent=change!==null&&first>0&&!assistedExercise(entry.name)?100*change/first:null;
@@ -6404,32 +6439,63 @@ function progressionEntries(history,metric,filter,sort){
 }
 function viewWeightsProgression(){
   var root=h('div',{},[h('h1',{text:'Weights Progression'})]),u=U();
-  var keys=newestHistoryKeys(),state={sort:'group',filter:'all',range:'all',metric:'weight'},openGroups=null;
+  var keys=newestHistoryKeys(),state={sort:'group',filter:'all',range:'all'},openGroups=null,openPicker=null;
   var controls=h('section',{class:'card progression-controls'});
   var list=h('div',{'aria-label':'Exercise progression'});
   controls.append(
     picker('Order','sort',[['group','Muscle group'],['biggest','Biggest improvement'],['smallest','Smallest improvement'],['recent','Recently performed'],['alpha','Alphabetical']]),
     picker('Exercises','filter',[['all','All exercises'],['free','Free weights'],['machine','Machines'],['favourites','Favourites']]),
-    picker('Period','range',[['all','All time'],['30d','Last 30 days'],['90d','Last 90 days'],['6m','Last 6 months']]),
-    picker('Metric','metric',[['weight','Weight'],['strength','Estimated strength']])
+    picker('Period','range',[['all','All time'],['30d','Last 30 days'],['90d','Last 90 days'],['6m','Last 6 months']])
   );
   var guidance=h('p',{class:'small progression-guidance'});
   root.append(controls,guidance,list);
+  root.addEventListener('click',e=>{if(openPicker&&!controls.contains(e.target))openPicker.close();});
   paint();return root;
 
   function picker(label,key,options){
-    var select=h('select',{class:'sel','aria-label':label});
-    options.forEach(option=>select.appendChild(h('option',{value:option[0],text:option[1]})));
-    select.value=state[key];select.addEventListener('change',function(){state[key]=select.value;paint();});
-    return h('label',{class:'progression-control'},[h('span',{class:'small',text:label}),select]);
+    var shown=h('span',{text:options.find(option=>option[0]===state[key])[1]});
+    var arrow=h('span',{class:'progression-picker-arrow','aria-hidden':'true',text:'▼'});
+    var id='progression-options-'+key;
+    var trigger=h('button',{type:'button',class:'sel','aria-label':label+': '+shown.textContent,'aria-expanded':'false','aria-controls':id},[shown,arrow]);
+    var optionsList=h('div',{class:'progression-picker-options',role:'group','aria-label':label});
+    var clip=h('div',{id:id,class:'progression-picker-clip','aria-hidden':'true'},[optionsList]);
+    clip.inert=true;
+    var box=h('div',{class:'progression-control'},[h('span',{class:'small',text:label}),trigger,clip]);
+    var pickerState={close:function(){setOpen(false);}};
+    function setOpen(open){
+      if(open){
+        if(openPicker&&openPicker!==pickerState)openPicker.close();
+        openPicker=pickerState;
+      }else if(openPicker===pickerState)openPicker=null;
+      box.classList.toggle('open',open);
+      trigger.setAttribute('aria-expanded',String(open));
+      arrow.textContent=open?'▲':'▼';
+      clip.setAttribute('aria-hidden',String(!open));
+      clip.inert=!open;
+    }
+    var buttons=options.map(function(option){
+      return h('button',{type:'button',class:'btn',text:option[1],'aria-pressed':String(option[0]===state[key]),onclick:function(){
+        var changed=state[key]!==option[0];
+        state[key]=option[0];
+        shown.textContent=option[1];trigger.setAttribute('aria-label',label+': '+option[1]);
+        buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(options[i][0]===state[key])));
+        trigger.focus({preventScroll:true});
+        setOpen(false);
+        if(changed)paint();
+      }});
+    });
+    optionsList.append(...buttons);
+    trigger.addEventListener('click',()=>setOpen(openPicker!==pickerState));
+    box.addEventListener('keydown',e=>{if(e.key==='Escape'&&openPicker===pickerState){e.preventDefault();trigger.focus({preventScroll:true});setOpen(false);}});
+    return box;
   }
   function paint(){
     list.replaceChildren();
-    guidance.textContent=state.metric==='strength'?'Estimated one-rep max from weighted sets of 1–12 reps.':'Most frequent weight per session. Improvement is measured from first to latest session in this period.';
+    guidance.textContent='Most frequent weight per session. Improvement is measured from first to latest session in this period.';
     var history=progressionHistory(keys,progressionCutoff(state.range,todayKey()));
-    var entries=progressionEntries(history,state.metric,state.filter,state.sort);
+    var entries=progressionEntries(history,state.filter,state.sort);
     if(!entries.length){
-      list.appendChild(h('div',{class:'card small',text:state.metric==='strength'?'No eligible weighted sets in this selection.':'No weight-based exercises in this selection.'}));return;
+      list.appendChild(h('div',{class:'card small',text:'No weight-based exercises in this selection.'}));return;
     }
     if(state.sort!=='group'){entries.forEach(entry=>list.appendChild(exerciseTile(entry)));return;}
     var groups=PROGRESSION_GROUPS.filter(group=>entries.some(entry=>entry.group===group));
@@ -6449,8 +6515,8 @@ function viewWeightsProgression(){
   }
   function displayValue(kg,name){
     var value=kg*(u==='lb'?2.20462262185:1),number=Math.round(Math.abs(value)*10)/10;
-    if(state.metric==='weight'&&kg===0&&(optionalCoreWeight(name)||assistedExercise(name)))return 'Bodyweight';
-    return (state.metric==='weight'&&kg<0?'Assisted ':'')+number+' '+u;
+    if(kg===0&&(optionalCoreWeight(name)||assistedExercise(name)))return 'Bodyweight';
+    return (kg<0?'Assisted ':'')+number+' '+u;
   }
   function signed(value){var rounded=Math.round(value*10)/10;return (rounded>0?'+':'')+rounded;}
   function exerciseTile(entry){
@@ -6469,7 +6535,7 @@ function viewWeightsProgression(){
     ]);
     var summary=h('summary',{class:'hist-h progression-exercise-heading'},[h('div',{class:'progression-heading-main'},[title,stats]),h('span',{class:'small history-session-arrow','aria-hidden':'true'})]);
     var graphValues=values.map(v=>Math.round(v*(u==='lb'?2.20462262185:1)*10)/10);
-    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':label+' '+(state.metric==='strength'?'estimated one-rep max':'most frequent loads')+' by session in '+u+': '+graphValues.join(', ')});
+    var canvas=h('canvas',{width:720,height:460,role:'img','aria-label':label+' most frequent loads by session in '+u+': '+graphValues.join(', ')});
     var row=weightRow(entry);
     var details=h('details',{class:'history-session'},[summary,h('div',{class:'progression-graph'},[canvas]),row]);
     details.addEventListener('toggle',function draw(){

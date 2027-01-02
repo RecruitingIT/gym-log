@@ -18,7 +18,7 @@ function context(){
   const keys=Object.keys(sessions).reverse();return {c,keys};
 }
 test('default groups use catalogue order, known machine classification and completed sets only',()=>{
-  const {c,keys}=context(),history=c.progressionHistory(keys,''),entries=c.progressionEntries(history,'weight','all','group');
+  const {c,keys}=context(),history=c.progressionHistory(keys,''),entries=c.progressionEntries(history,'all','group');
   assert.equal(entries[0].group,'Shoulders');
   assert.equal(entries.find(e=>e.name==='Bench press').group,'Chest');
   assert.equal(entries.find(e=>e.name==='Calf extension').machine,true);
@@ -32,7 +32,7 @@ test('default groups use catalogue order, known machine classification and compl
 });
 test('biggest/smallest rank percentages and leave single-session and assisted/bodyweight results unranked',()=>{
   const {c,keys}=context(),history=c.progressionHistory(keys,'');
-  const biggest=c.progressionEntries(history,'weight','all','biggest'),smallest=c.progressionEntries(history,'weight','all','smallest');
+  const biggest=c.progressionEntries(history,'all','biggest'),smallest=c.progressionEntries(history,'all','smallest');
   assert.equal(biggest[0].name,'Bench press');
   assert.equal(smallest[0].name,'Calf extension');
   assert.equal(biggest.find(e=>e.name==='Assisted pull-ups').percent,null);
@@ -47,22 +47,24 @@ test('date filters, equipment and favourites use the selected subset and rebuild
   assert.equal(c.progressionCutoff('90d','2027-01-01'),'2026-10-04');
   assert.equal(c.progressionCutoff('6m','2027-08-31'),'2027-02-28');
   const history=c.progressionHistory(keys,c.progressionCutoff('30d','2027-01-01'));
-  const favourite=c.progressionEntries(history,'weight','favourites','recent');
+  const favourite=c.progressionEntries(history,'favourites','recent');
   assert.equal(favourite.length,1);assert.ok(Math.abs(favourite[0].values[0]-60)<.001);
   assert.equal(favourite[0].values.at(-1),70);
-  assert.ok(c.progressionEntries(history,'weight','machine','alpha').every(e=>e.machine));
-  assert.ok(c.progressionEntries(history,'weight','free','alpha').every(e=>!e.machine));
+  assert.ok(c.progressionEntries(history,'machine','alpha').every(e=>e.machine));
+  assert.ok(c.progressionEntries(history,'free','alpha').every(e=>!e.machine));
 });
-test('estimated strength reflects reps at the same load, excludes assisted/bodyweight work and normalises lb',()=>{
-  const {c,keys}=context(),history=c.progressionHistory(keys,''),entries=c.progressionEntries(history,'strength','all','biggest');
+test('only recorded loads are tracked, not estimates based on repetitions',()=>{
+  const {c,keys}=context(),history=c.progressionHistory(keys,''),entries=c.progressionEntries(history,'all','biggest');
   const bench=entries.find(e=>e.name==='Bench press');
-  assert.ok(Math.abs(bench.values[0]-55*(1+5/30))<.001);
-  assert.ok(bench.values[1]>bench.values[0]);
-  assert.ok(Math.abs(bench.values[2]-72)<.001);
-  assert.ok(!entries.some(e=>['Push-ups','Assisted pull-ups'].includes(e.name)));
+  assert.equal(bench.values[0],50);assert.equal(bench.values[1],50);
+  assert.ok(Math.abs(bench.values[2]-60)<.001);
+  assert.equal(bench.values.at(-1),70);
+  assert.ok(history.every(e=>e.sessions.every(s=>!('strength' in s))));
 });
 test('progression screen renders controls, expandable groups and chart detail',()=>{
  const view=fn('viewWeightsProgression');
- for(const label of ['Muscle group','Biggest improvement','Smallest improvement','Recently performed','Alphabetical','Favourites','Last 30 days','Last 90 days','Last 6 months','Estimated strength'])assert.ok(view.includes(label),label);
+ for(const label of ['Muscle group','Biggest improvement','Smallest improvement','Recently performed','Alphabetical','Favourites','Last 30 days','Last 90 days','Last 6 months'])assert.ok(view.includes(label),label);
+ assert.doesNotMatch(view,/Estimated strength|state\.metric|picker\('Metric'|h\('select'/);
+ assert.match(view,/progression-picker-clip/);assert.match(view,/aria-expanded/);
  assert.match(view,/class:'progression-group'/);assert.match(view,/sparkline\(values\)/);assert.match(view,/drawProgressionGraph\(canvas,graphValues\)/);
 });

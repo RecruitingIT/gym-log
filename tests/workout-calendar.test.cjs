@@ -54,3 +54,25 @@ test('both results pages share the calendar and Heart Rate has a single chart co
   assert.match(heart,/dayKeys\.length>1/);
   assert.equal((heart.match(/fitnessChart\(/g)||[]).length,1);
 });
+
+test('whole-session activity labels use actual timed exercise windows including cardio, supersets and gaps',()=>{
+  const c=vm.createContext({exerciseDisplayName:n=>n});
+  vm.runInContext([fn('fitnessGroupLabel'),fn('fitnessActivityLabel')].join('\n'),c);
+  const groups=[
+    {name:'Bench Press',kind:'Weights',round:1,window:{from:1000,to:2000}},
+    {name:'Calf Extension',kind:'Weights',round:2,window:{from:2000,to:3000}},
+    {name:'Rowing',kind:'Cardio',window:{from:4000,to:5000}},
+    {name:'Superset 1',kind:'Superset',window:{from:6000,to:7000}},
+    {name:'Untimed',kind:'Weights',round:1,window:null}
+  ];
+  assert.equal(c.fitnessActivityLabel(groups,1500),'Bench Press - Round 1');
+  assert.equal(c.fitnessActivityLabel(groups,2000),'Calf Extension - Round 2');
+  assert.equal(c.fitnessActivityLabel(groups,3500),'No exercise recorded');
+  assert.equal(c.fitnessActivityLabel(groups,4500),'Rowing');
+  assert.equal(c.fitnessActivityLabel(groups,6500),'Superset 1');
+  assert.equal(c.fitnessActivityLabel(groups,7500),'No exercise recorded');
+  const chart=fn('fitnessChart');
+  assert.match(chart,/wholeSession=Array.isArray\(sessionGroups\)/);
+  assert.match(chart,/if\(wholeSession\)cursor.append\(guide\)/);
+  assert.match(chart,/if\(wholeSession\)graph.append\(tooltip\)/);
+});
